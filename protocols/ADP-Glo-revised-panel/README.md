@@ -19,3 +19,17 @@ Research objective: dual CDK2/CDK4 inhibition with CDK6 sparing. This is a liter
 7. [Promega ADP-Glo technical manual TM313](https://www.promega.com/tbs/tm313/tm313.html)
 8. [WO 2023/173172, Example 2](https://patentimages.storage.googleapis.com/11/22/9e/0ddb314f59c80a/AU2023235704A1.pdf#page=19): alternative CDK4/D1 and CDK6/D3 ADP-Glo method with RB-CTF substrate; patent evidence.
 9. [Promega CDK6/D3 enzyme datasheet](https://www.promega.co.uk/-/media/files/resources/protocols/kinase-enzyme-datasheets/cdk6-cyclin-d3-ak-datasheet-v060-1.pdf)
+
+
+## Published methodological evidence
+
+The selection of ADP-Glo-based biochemical kinase assays for CDK2/cyclin E1, CDK4/cyclin D1 and CDK6/cyclin D3 is supported by published experimental studies that have employed these kinase–cyclin complexes to investigate kinase activity and inhibition. [Dunbar et al. (2023)](https://doi.org/10.1073/pnas.2310522120) employed CDK2/cyclin E1 for inhibitor characterization, while studies published in [Molecules (2020)](https://doi.org/10.3390/molecules25092177), [Li et al. (2022)](https://doi.org/10.1158/2159-8290.CD-20-1726), and [Chen et al. (2026)](https://doi.org/10.1038/s41388-026-03753-5) provide additional methodological precedents for CDK4 and CDK6 kinase activity assessment.
+
+![Published evidence matrix](published_evidence_matrix.svg)
+
+### References
+
+1. Dunbar et al. (2023). Resistance gene–guided genome mining reveals the roseopurpurins as inhibitors of cyclin-dependent kinases. *PNAS, 120*, e2310522120. [DOI](https://doi.org/10.1073/pnas.2310522120).
+2. Synthesis and biological evaluation of 2-substituted benzyl-/phenylethylamino-4-amino-5-aroylthiazoles as apoptosis-inducing anticancer agents. (2020). *Molecules, 25*, 2177. [DOI](https://doi.org/10.3390/molecules25092177). Section 4.2.4.
+3. Li et al. (2022). INK4 tumor suppressor proteins mediate resistance to CDK4/6 kinase inhibitors. *Cancer Discovery, 12*, 356–371. [DOI](https://doi.org/10.1158/2159-8290.CD-20-1726).
+4. Chen et al. (2026). PIAS4 inhibition induces cell cycle arrest and exhibits a synergistic effect in combination with CDK4/6 inhibitor in breast cancer treatment. *Oncogene, 45*, 1756–1770. [DOI](https://doi.org/10.1038/s41388-026-03753-5).
