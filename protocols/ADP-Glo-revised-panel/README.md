@@ -19,12 +19,3 @@ Research objective: dual CDK2/CDK4 inhibition with CDK6 sparing. This is a liter
 7. [Promega ADP-Glo technical manual TM313](https://www.promega.com/tbs/tm313/tm313.html)
 8. [WO 2023/173172, Example 2](https://patentimages.storage.googleapis.com/11/22/9e/0ddb314f59c80a/AU2023235704A1.pdf#page=19): alternative CDK4/D1 and CDK6/D3 ADP-Glo method with RB-CTF substrate; patent evidence.
 9. [Promega CDK6/D3 enzyme datasheet](https://www.promega.co.uk/-/media/files/resources/protocols/kinase-enzyme-datasheets/cdk6-cyclin-d3-ak-datasheet-v060-1.pdf)
-
-## Interpretation and limitations
-
-- Reported activity curves are published calibration anchors, not new experimental data.
-- Do not transplant IC50 values across MSA and ADP-Glo.
-- The ATP levels, substrates and cyclin partners differ. Cross-target selectivity requires assay-matched comparisons or explicit qualification.
-- Staurosporine is an assay activity reference, not a selective CDK2/CDK4 therapeutic benchmark.
-- CDK4/D1 ADP-Glo inhibitor IC50 and raw replicate RLU remain unverified.
-- Original source PDFs are linked rather than redistributed. The approved workbook is unchanged.
