@@ -3,11 +3,15 @@ from pathlib import Path
 import json
 import pandas as pd
 import numpy as np
-from tdc.single_pred import ADME
+import requests, io, hashlib
 from admet_ai import ADMETModel
 ROOT=Path(__file__).resolve().parent
 def main():
-    d=ADME(name="Caco2_Wang").get_data()
+    url="https://huggingface.co/datasets/scikit-fingerprints/TDC_caco2_wang/resolve/19942bc947aa290cd639911d3aa70b07106a8912/tdc_caco2_wang.csv"
+    r=requests.get(url,timeout=60);r.raise_for_status()
+    d=pd.read_csv(io.BytesIO(r.content)).rename(columns={"SMILES":"Drug"})
+    assert len(d)==910 and {"Drug","Y"}.issubset(d.columns)
+    print("SOURCE",url,"SHA256",hashlib.sha256(r.content).hexdigest(),"ROWS",len(d),flush=True)
     d=d.dropna(subset=["Drug","Y"]).sample(n=min(100,len(d)),random_state=2026)
     p=ADMETModel().predict(smiles=d.Drug.tolist())
     y=d.Y.to_numpy(float);x=p["Caco2_Wang"].to_numpy(float)
