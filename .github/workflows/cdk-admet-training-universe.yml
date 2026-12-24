@@ -17,7 +17,7 @@ jobs:
       - name: Install lightweight data dependencies
         run: |
           pip install --no-cache-dir --no-deps PyTDC==1.1.15
-          pip install --no-cache-dir pandas==2.2.3 numpy==1.26.4 rdkit==2025.9.4 requests tqdm scikit-learn scipy fuzzywuzzy seaborn matplotlib networkx packaging
+          pip install --no-cache-dir pandas==2.2.3 numpy==1.26.4 rdkit==2025.9.4 requests tqdm scikit-learn scipy fuzzywuzzy seaborn matplotlib networkx packaging huggingface_hub==0.36.0 pyyaml filelock fsspec
           python -c "from tdc.single_pred import ADME,Tox; from tdc.utils import retrieve_label_name_list"
           df -h
       - run: |
