@@ -1,0 +1,56 @@
+name: CDK ADMET training universe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-training-universe.yml'
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install PyTDC==1.1.15
+      - run: |
+          mkdir -p universe
+          pip freeze > universe/environment.txt
+          python - <<'PY'
+          import hashlib,json,pathlib,traceback
+          from tdc.single_pred import ADME,Tox
+          from tdc.utils import retrieve_label_name_list
+          from rdkit import Chem
+          import pandas as pd
+          root=pathlib.Path('universe')
+          adme='Caco2_Wang PAMPA_NCATS HIA_Hou Pgp_Broccatelli Bioavailability_Ma Lipophilicity_AstraZeneca Solubility_AqSolDB HydrationFreeEnergy_FreeSolv BBB_Martins PPBR_AZ VDss_Lombardo CYP2C19_Veith CYP2D6_Veith CYP3A4_Veith CYP1A2_Veith CYP2C9_Veith CYP2C9_Substrate_CarbonMangels CYP2D6_Substrate_CarbonMangels CYP3A4_Substrate_CarbonMangels Half_Life_Obach Clearance_Hepatocyte_AZ Clearance_Microsome_AZ'.split()
+          tox=['LD50_Zhu','hERG','herg_central','hERG_Karim','AMES','DILI','Skin Reaction','Carcinogens_Lagunin','Tox21','ToxCast','ClinTox']
+          audit=[]
+          for cls,names in [(ADME,adme),(Tox,tox)]:
+              for name in names:
+                  try:
+                      labels=retrieve_label_name_list(name) if name in ['Tox21','ToxCast'] else ['hERG_inhib'] if name=='herg_central' else [None]
+                      for label in labels:
+                          d=cls(name=name,label_name=label,path='tdc_cache').get_data()
+                          d=d[['Drug','Y']].dropna().copy()
+                          d.columns=['SMILES','Y']
+                          raw=len(d)
+                          d=d.drop_duplicates('SMILES',keep='last')
+                          p=root/(name.replace(' ','_')+('__'+str(label).replace('/','_') if label else '')+'.csv')
+                          d.to_csv(p,index=False)
+                          a=dict(dataset=name,label=label,rows=raw,unique_raw_smiles=len(d),sha256=hashlib.sha256(p.read_bytes()).hexdigest(),status='OK')
+                          audit.append(a)
+                          print('AUDIT',json.dumps(a),flush=True)
+                  except Exception as e:
+                      audit.append(dict(dataset=name,status='FAILED',error=str(e)))
+                      print('AUDIT FAILED',name,str(e),flush=True)
+          (root/'manifest.json').write_text(json.dumps({'pyt dc_version'.replace(' ',''):'1.1.15','membership':'SOURCE_UNIVERSE_ONLY_NOT_HISTORICAL_SPLITS','datasets':audit},indent=2))
+          assert len(audit)>0 and all(a['status']=='OK' for a in audit), 'Incomplete source universe'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-training-universe
+          path: universe/
