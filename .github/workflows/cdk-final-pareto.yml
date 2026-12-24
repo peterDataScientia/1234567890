@@ -1,0 +1,102 @@
+name: CDK final E1-E4 Pareto comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-final-pareto.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-rl-results
+          run-id: 51506750211
+          github-token: ${{ github.token }}
+          path: e2
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-rl-diversity-results
+          run-id: 51507835412
+          github-token: ${{ github.token }}
+          path: e3
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-rl-admet-results
+          run-id: 51539195703
+          github-token: ${{ github.token }}
+          path: e4
+      - run: |
+          pip install --no-cache-dir torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir admet-ai==2.0.1 pandas==2.2.3 numpy==2.3.5
+      - run: |
+          mkdir -p final_pareto
+          python - <<'PY'
+          import pathlib,json,sys
+          import pandas as pd,numpy as np
+          from admet_ai import ADMETModel
+          sys.path.insert(0,'De_Novo_Molecular_Design')
+          from pareto_selection import nondominated
+          out=pathlib.Path('final_pareto')
+          frames=[]
+          for folder,pattern,label,n in [('e3','baseline_*.csv','E1',3),('e2','RL_*.csv','E2',9),('e3','RL_*.csv','E3',9),('e4','E4_*.csv','E4',9)]:
+              paths=sorted(pathlib.Path(folder).rglob(pattern));assert len(paths)==n,(label,paths)
+              for p in paths:
+                  d=pd.read_csv(p);d['experiment']=label;d['run']=p.stem;frames.append(d)
+          d=pd.concat(frames,ignore_index=True)
+          u=d.drop_duplicates('SMILES').copy().reset_index(drop=True)
+          model=ADMETModel()
+          weights={'HIA_Hou':.05,'Solubility_AqSolDB':.10,'Caco2_Wang':.10,'CYP3A4_Veith':.10,'CYP2D6_Veith':.05,'CYP2C9_Veith':.05,'hERG':.20,'AMES':.15,'DILI':.20}
+          pred=[]
+          for i in range(0,len(u),256):
+              s=u.SMILES.iloc[i:i+256].tolist();p=model.predict(smiles=s)
+              assert list(p.index.astype(str))==s
+              pred.append(p[list(weights)].reset_index(drop=True))
+          p=pd.concat(pred,ignore_index=True)
+          des=np.zeros(len(u))
+          for k,w in weights.items():
+              x=p[k].to_numpy();assert np.isfinite(x).all()
+              u[k]=x
+              if k=='Solubility_AqSolDB':v=1/(1+np.exp(-np.clip(x+4,-60,60)))
+              elif k=='Caco2_Wang':v=1/(1+np.exp(-np.clip(2*(x+4.69897),-60,60)))
+              else:
+                  assert ((x>=0)&(x<=1)).all()
+                  v=x if k=='HIA_Hou' else 1-x
+              des+=w*v
+          u['ADMET_desirability']=des
+          u['neg_SA']=-u.SA_score
+          u['dual_lower']=np.minimum(u.CDK2_pIC50-1.7527680564,u.CDK4_pIC50-1.3342881651)
+          u['conservative_margin']=u.dual_lower-u.CDK6_pIC50-1.3002875743
+          u['point_feasible']=(u.dual_pIC50>=6)&(u.selectivity_margin>=1)&u.joint_in_AD&u.novel_known
+          u['robust_feasible']=u.point_feasible&(u.dual_lower>=6)&(u.conservative_margin>=1)
+          u['strict_feasible']=u.point_feasible&u.property_screen_pass
+          u['sources']=u.SMILES.map(d.groupby('SMILES').experiment.agg(lambda s:';'.join(sorted(set(s)))))
+          objectives=['dual_pIC50','selectivity_margin','ADMET_desirability','QED','neg_SA','joint_similarity']
+          assert np.isfinite(u[objectives].to_numpy()).all()
+          for name,pool in [('feasible',u[u.point_feasible]),('strict',u[u.strict_feasible]),('exploratory',u[u.novel_known&u.joint_in_AD&u.property_pass&u.alert_free])]:
+              front=pool.loc[nondominated(pool[objectives].to_numpy())]
+              front.to_csv(out/(name+'_front.csv'),index=False)
+              print('FRONT',json.dumps({'name':name,'pool':len(pool),'front':len(front),'robust':int(front.robust_feasible.sum())}),flush=True)
+          u.to_csv(out/'unique_population.csv',index=False)
+          u[u.point_feasible].to_csv(out/'point_candidates.csv',index=False)
+          u[u.robust_feasible].to_csv(out/'robust_candidates.csv',index=False)
+          z=d[['experiment','run','SMILES']].merge(u[['SMILES','ADMET_desirability','point_feasible','strict_feasible','robust_feasible']],on='SMILES',validate='many_to_one')
+          r=z.groupby(['experiment','run']).agg(n=('SMILES','size'),mean_ADMET=('ADMET_desirability','mean'),point_hits=('point_feasible','sum'),strict_hits=('strict_feasible','sum'),robust_hits=('robust_feasible','sum')).reset_index()
+          r.to_csv(out/'run_comparison.csv',index=False)
+          summary=r.groupby('experiment').agg(runs=('run','size'),mean_ADMET=('mean_ADMET','mean'),point_hits=('point_hits','sum'),strict_hits=('strict_hits','sum'),robust_hits=('robust_hits','sum')).reset_index()
+          summary.to_csv(out/'experiment_comparison.csv',index=False)
+          print('AUDIT',json.dumps({'records':len(d),'unique':len(u),'comparison':summary.to_dict('records'),'status':'exploratory_frozen_population_selection'}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-final-pareto
+          path: final_pareto/
