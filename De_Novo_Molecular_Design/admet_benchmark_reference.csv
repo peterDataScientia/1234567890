@@ -1,0 +1,10 @@
+category,id,name,size,task_type,units,minimum,maximum,species,AUPRC,AUROC,R^2,MAE,url
+Absorption,HIA_Hou,Human Intestinal Absorption,578,classification,-,0.0,1.0,human,0.9994842348250168,0.9940232101885412,,,https://tdcommons.ai/single_pred_tasks/adme/#hia-human-intestinal-absorption-hou-et-al
+Absorption,Solubility_AqSolDB,Aqueous Solubility,9980,regression,log(mol/L),-inf,inf,-,,,0.8166316273439673,0.6921369647155847,https://tdcommons.ai/single_pred_tasks/adme/#solubility-aqsoldb
+Absorption,Caco2_Wang,Cell Effective Permeability,906,regression,log(10^-6 cm/s),-inf,inf,human,,,0.7065060857230016,0.3114522384781544,https://tdcommons.ai/single_pred_tasks/adme/#caco-2-cell-effective-permeability-wang-et-al
+Metabolism,CYP2C9_Veith,CYP2C9 Inhibition,12092,classification,-,0.0,1.0,human,0.8223621973733012,0.9076776897689186,,,https://tdcommons.ai/single_pred_tasks/adme/#cyp-p450-2c9-inhibition-veith-et-al
+Metabolism,CYP2D6_Veith,CYP2D6 Inhibition,13130,classification,-,0.0,1.0,human,0.7255343259283761,0.8861374248891597,,,https://tdcommons.ai/single_pred_tasks/adme/#cyp-p450-2d6-inhibition-veith-et-al
+Metabolism,CYP3A4_Veith,CYP3A4 Inhibition,12328,classification,-,0.0,1.0,human,0.8733639396410531,0.9116457077306306,,,https://tdcommons.ai/single_pred_tasks/adme/#cyp-p450-3a4-inhibition-veith-et-al
+Toxicity,hERG,hERG Blocking,648,classification,-,0.0,1.0,human,0.9061997857102244,0.8387915076676851,,,https://tdcommons.ai/single_pred_tasks/tox/#herg-blockers
+Toxicity,AMES,Mutagenicity,7255,classification,-,0.0,1.0,salmonella typhimurium,0.8957980386551526,0.8815869913780047,,,https://tdcommons.ai/single_pred_tasks/tox/#ames-mutagenicity
+Toxicity,DILI,Drug Induced Liver Injury,475,classification,-,0.0,1.0,human,0.8777146999563998,0.8814562005384994,,,https://tdcommons.ai/single_pred_tasks/tox/#dili-drug-induced-liver-injury
