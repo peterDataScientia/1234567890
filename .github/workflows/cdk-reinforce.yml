@@ -1,0 +1,34 @@
+name: CDK reinforcement learning
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-reinforce.yml'
+      - 'De_Novo_Molecular_Design/cdk_reinforce.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install rdkit==2025.9.4 pandas==2.2.3 numpy==2.3.5 scikit-learn==1.8.0 joblib==1.5.3
+      - run: python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-trained-generator
+          run-id: 51502025224
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/training_outputs
+      - run: python De_Novo_Molecular_Design/prepare_dataset.py
+      - run: python De_Novo_Molecular_Design/cdk_reinforce.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-rl-results
+          path: De_Novo_Molecular_Design/rl_outputs/
+          if-no-files-found: error
