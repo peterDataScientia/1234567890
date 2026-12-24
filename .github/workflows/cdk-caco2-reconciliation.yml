@@ -1,0 +1,22 @@
+name: CDK Caco2 reconciliation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-caco2-reconciliation.yml'
+      - 'De_Novo_Molecular_Design/caco2_reconciliation.py'
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 pandas==2.2.3 requests==2.32.5
+      - run: python De_Novo_Molecular_Design/caco2_reconciliation.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-caco2-reconciliation
+          path: De_Novo_Molecular_Design/caco2_reconciliation_outputs/
+          if-no-files-found: error
