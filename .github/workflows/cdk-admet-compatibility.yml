@@ -1,0 +1,83 @@
+name: CDK external endpoint compatibility
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-compatibility.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-admet-source-candidates
+          run-id: 51528365569
+          github-token: ${{ github.token }}
+          path: batch_a
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-cyp
+          run-id: 51532726311
+          github-token: ${{ github.token }}
+          path: batch_b
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-ames-hia
+          run-id: 51533736763
+          github-token: ${{ github.token }}
+          path: batch_c
+      - run: pip install --no-cache-dir pandas==2.2.3 openpyxl rdkit==2025.9.4
+      - run: |
+          mkdir -p compatibility
+          python - <<'PY'
+          import pandas as pd,pathlib,json,hashlib
+          from rdkit import Chem,RDLogger
+          RDLogger.DisableLog('rdApp.*')
+          root=pathlib.Path('compatibility')
+          specs=[
+              ('Caco2_Wang','batch_a','logPapp_external_set.csv'),
+              ('Solubility_AqSolDB','batch_a','solubility_SC2_groundtruth.csv'),
+              ('hERG','batch_a','herg_cardiotox_groundtruth.csv'),
+              ('DILI','batch_a','dili_dilirank_groundtruth.csv'),
+              ('CYP_direct','batch_b','cyp-challenge-TRAIN_inhibition.csv'),
+              ('CYP_direct','batch_b','cyp-challenge-TEST-UNBLINDED_inhibition.csv'),
+              ('AMES','batch_c','ames_combine.xlsx'),
+              ('HIA_Hou','batch_c','GIA_FA_data.csv')]
+          reports=[]
+          for endpoint,folder,name in specs:
+              matches=list(pathlib.Path(folder).rglob(name));assert len(matches)==1,(name,matches)
+              p=matches[0]
+              tables=pd.read_excel(p,sheet_name=None) if p.suffix=='.xlsx' else {'csv':pd.read_csv(p,low_memory=False)}
+              for sheet,d in tables.items():
+                  d.columns=d.columns.map(str)
+                  a=dict(endpoint=endpoint,file=name,sheet=sheet,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),rows=len(d),columns=list(d.columns),exact_duplicate_rows=int(d.duplicated().sum()),fields={})
+                  for c in d.columns:
+                      v=d[c];num=pd.to_numeric(v,errors='coerce')
+                      field={'missing':int(v.isna().sum()),'unique':int(v.nunique()),'numeric_count':int(num.notna().sum())}
+                      if num.notna().any():field.update(min=float(num.min()),median=float(num.median()),max=float(num.max()))
+                      if v.nunique()<=15:field['value_counts']={str(k):int(n) for k,n in v.value_counts(dropna=False).items()}
+                      field['examples']=[str(x)[:160] for x in v.dropna().head(3)]
+                      a['fields'][c]=field
+                  smiles=[c for c in d.columns if 'smiles' in c.lower()]
+                  for c in smiles:
+                      unique=d[c].dropna().astype(str).unique()
+                      valid=sum(1 for s in unique if (m:=Chem.MolFromSmiles(s)) is not None and m.GetNumAtoms()>0)
+                      a.setdefault('structure_checks',{})[c]={'unique_raw':len(unique),'valid':valid,'invalid':len(unique)-valid}
+                  a['compatibility']='PENDING_SEMANTIC_REVIEW'
+                  reports.append(a)
+                  print('AUDIT',json.dumps(a,default=str),flush=True)
+          (root/'schema_audit.json').write_text(json.dumps(reports,indent=2,default=str))
+          pd.DataFrame([{k:v for k,v in a.items() if k not in ['fields','columns','structure_checks']} for a in reports]).to_csv(root/'inventory.csv',index=False)
+          print('AUDIT SUMMARY',json.dumps({'files':len(specs),'tables':len(reports),'status':'SCHEMA_INSPECTED_NOT_HARMONIZED'}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-compatibility-audit
+          path: compatibility/
