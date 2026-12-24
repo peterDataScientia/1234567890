@@ -1,0 +1,91 @@
+name: CDK ADMET consolidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-consolidate.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-mirror-inventory
+          run-id: 51523689049
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-missing-mirrors
+          run-id: 51524396924
+          github-token: ${{ github.token }}
+          path: recovery
+      - run: pip install --no-cache-dir pandas==2.2.3 pyarrow rdkit==2025.9.4
+      - run: |
+          mkdir -p consolidated
+          python - <<'PY'
+          import pandas as pd, pathlib,json,hashlib
+          from rdkit import Chem,RDLogger
+          from rdkit.Chem.MolStandardize import rdMolStandardize
+          from functools import lru_cache
+          RDLogger.DisableLog('rdApp.*')
+          root=pathlib.Path('consolidated')
+          prior=pathlib.Path('prior'); recovery=pathlib.Path('recovery')
+          manifest=json.loads((prior/'manifest.json').read_text())
+          rec=json.loads((recovery/'manifest.json').read_text())
+          frames=[]; audit=[]
+          for a in manifest['datasets']:
+              if a['status']!='MIRROR_ACQUIRED':continue
+              p=prior/(a['dataset']+'.csv')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==a['sha256']
+              d=pd.read_csv(p)
+              frames.append(pd.DataFrame({'family':a['dataset'].lower(),'task':a['dataset'].lower(),'SMILES':d.SMILES,'source':'scikit-fingerprints'}))
+          missing={'lipophilicity_astrazeneca','hydrationfreeenergy_freesolv','clearance_hepatocyte_az','herg_central','tox21','toxcast','clintox'}
+          for a in rec['files']:
+              p=recovery/a['path'].replace('/','__')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==a['sha256']
+              d=pd.read_parquet(p,columns=['Task','SMILES'])
+              t=d.Task.str.lower()
+              family=t.where(~t.str.startswith('tox21_'),'tox21')
+              family=family.where(~t.str.startswith('toxcast_'),'toxcast')
+              family=family.where(~t.str.startswith('herg_central_'),'herg_central')
+              mask=family.isin(missing)
+              frames.append(pd.DataFrame({'family':family[mask],'task':t[mask],'SMILES':d.loc[mask,'SMILES'],'source':'maomlab'}))
+          allrows=pd.concat(frames,ignore_index=True)
+          assert allrows.family.nunique()==33
+          @lru_cache(maxsize=None)
+          def identity(s):
+              if not isinstance(s,str):return (None,)*4
+              m=Chem.MolFromSmiles(s)
+              if m is None or not m.GetNumAtoms():return (None,)*4
+              try:
+                  key=Chem.MolToInchiKey(m)
+                  parent=rdMolStandardize.FragmentParent(m)
+                  pk=Chem.MolToInchiKey(parent)
+                  return Chem.MolToSmiles(m),key,Chem.MolToSmiles(parent,isomericSmiles=False),pk.split('-')[0] if pk else None
+              except Exception:return (None,)*4
+          refs=allrows[['family','task','SMILES','source']].drop_duplicates()
+          ids=pd.DataFrame([identity(s) for s in refs.SMILES],columns=['canonical','inchikey','parent_nonisomeric','parent_connectivity'],index=refs.index)
+          refs=pd.concat([refs,ids],axis=1)
+          refs.to_parquet(root/'reference_membership.parquet',index=False)
+          for family,g in refs.groupby('family'):
+              a={'family':family,'tasks':int(g.task.nunique()),'source_records':int((allrows.family==family).sum()),'unique_raw_smiles':int(g.SMILES.nunique()),'canonical':int(g.canonical.nunique()),'parent_connectivity':int(g.parent_connectivity.nunique()),'unresolved':int(g.parent_connectivity.isna().sum())}
+              audit.append(a);print('AUDIT',json.dumps(a),flush=True)
+          keys=refs[['canonical','inchikey','parent_nonisomeric','parent_connectivity']].drop_duplicates()
+          keys.to_parquet(root/'reference_identities.parquet',index=False)
+          summary={'families':len(audit),'tasks':int(refs.task.nunique()),'source_records':len(allrows),'canonical':int(keys.canonical.nunique()),'inchikey':int(keys.inchikey.nunique()),'parent_connectivity':int(keys.parent_connectivity.nunique()),'unresolved':int(refs.parent_connectivity.isna().sum()),'scope':'RECOVERED_SOURCE_PROXY_NOT_HISTORICAL_TRAINING_MEMBERSHIP','datasets':audit}
+          (root/'audit.json').write_text(json.dumps(summary,indent=2))
+          print('AUDIT SUMMARY',json.dumps({k:v for k,v in summary.items() if k!='datasets'}),flush=True)
+          assert summary['unresolved']==0,'Unresolved molecular identities require review'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-consolidated-universe
+          path: consolidated/
