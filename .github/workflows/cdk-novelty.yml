@@ -1,0 +1,31 @@
+name: CDK candidate novelty audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-novelty.yml'
+      - 'De_Novo_Molecular_Design/novelty_audit.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install rdkit==2025.9.4 pandas==2.2.3 numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-pareto-results
+          run-id: 51509327937
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/pareto_outputs
+      - run: python De_Novo_Molecular_Design/novelty_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-novelty-audit
+          path: De_Novo_Molecular_Design/novelty_outputs/
+          if-no-files-found: error
