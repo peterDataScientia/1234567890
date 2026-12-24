@@ -1,0 +1,36 @@
+name: CDK ADMET desirability audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-desirability.yml'
+      - 'De_Novo_Molecular_Design/admet_desirability.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-audit
+          run-id: 51512246143
+          github-token: ${{ github.token }}
+          path: admet_input
+      - run: |
+          find admet_input -type f
+          mkdir -p De_Novo_Molecular_Design/admet_outputs
+          cp "$(find admet_input -name candidate_admet.csv -print -quit)" De_Novo_Molecular_Design/admet_outputs/
+          cp "$(find admet_input -name admet_environment.txt -print -quit)" De_Novo_Molecular_Design/
+          python De_Novo_Molecular_Design/admet_desirability.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-admet-desirability
+          path: De_Novo_Molecular_Design/admet_desirability_outputs/
+          if-no-files-found: error
