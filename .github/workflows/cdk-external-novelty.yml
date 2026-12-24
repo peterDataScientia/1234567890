@@ -1,0 +1,32 @@
+name: CDK external novelty audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-external-novelty.yml'
+      - 'De_Novo_Molecular_Design/external_novelty.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install rdkit==2025.9.4 pandas==2.2.3 requests==2.32.5
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-novelty-audit
+          run-id: 51510704315
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/novelty_outputs
+      - run: python De_Novo_Molecular_Design/external_novelty.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-external-novelty
+          path: De_Novo_Molecular_Design/external_novelty_outputs/
+          if-no-files-found: error
