@@ -1,0 +1,78 @@
+name: CDK ADMET unresolved identity audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-unresolved.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-consolidated-universe
+          run-id: 51525453453
+          github-token: ${{ github.token }}
+          path: prior
+      - run: pip install --no-cache-dir pandas==2.2.3 pyarrow rdkit==2025.9.4
+      - run: |
+          mkdir -p unresolved_audit
+          python - <<'PY'
+          import pandas as pd,json,pathlib
+          from rdkit import Chem
+          from rdkit.Chem.MolStandardize import rdMolStandardize
+          root=pathlib.Path('unresolved_audit')
+          d=pd.read_parquet('prior/reference_membership.parquet')
+          bad=d[d.parent_connectivity.isna()].copy()
+          assert len(bad)==163
+          def diagnose(s):
+              out=dict(reason='',canonical=None,inchikey=None,parent_nonisomeric=None,parent_connectivity=None)
+              if not isinstance(s,str) or not s.strip():
+                  out['reason']='MISSING_OR_EMPTY';return out
+              m=Chem.MolFromSmiles(s,sanitize=False)
+              if m is None:
+                  out['reason']='PARSE_FAILURE';return out
+              if not m.GetNumAtoms():
+                  out['reason']='ZERO_ATOMS';return out
+              try:Chem.SanitizeMol(m)
+              except Exception as e:
+                  out['reason']='SANITIZATION_FAILURE: '+str(e);return out
+              try:
+                  out['canonical']=Chem.MolToSmiles(m)
+                  out['inchikey']=Chem.MolToInchiKey(m) or None
+                  parent=rdMolStandardize.FragmentParent(m)
+                  out['parent_nonisomeric']=Chem.MolToSmiles(parent,isomericSmiles=False)
+                  key=Chem.MolToInchiKey(parent)
+                  out['parent_connectivity']=key.split('-')[0] if key else None
+                  out['reason']='RECOVERED_WITH_STANDARD_PARSING' if key else 'EMPTY_PARENT_INCHIKEY'
+              except Exception as e:out['reason']='IDENTITY_FAILURE: '+str(e)
+              return out
+          unique=bad[['SMILES']].drop_duplicates()
+          diag=pd.DataFrame([diagnose(s) for s in unique.SMILES],index=unique.index)
+          unique=pd.concat([unique,diag],axis=1)
+          unique.to_csv(root/'unique_diagnostics.csv',index=False)
+          cols=['canonical','inchikey','parent_nonisomeric','parent_connectivity']
+          reviewed=bad.drop(columns=cols).merge(unique,on='SMILES',how='left',validate='many_to_one')
+          recovered=reviewed[reviewed.parent_connectivity.notna()]
+          quarantine=reviewed[reviewed.parent_connectivity.isna()]
+          quarantine.to_csv(root/'quarantine.csv',index=False)
+          recovered.to_csv(root/'recovered.csv',index=False)
+          clean=pd.concat([d[d.parent_connectivity.notna()],recovered[d.columns]],ignore_index=True)
+          assert len(clean)+len(quarantine)==len(d)
+          clean.to_parquet(root/'resolved_membership.parquet',index=False)
+          clean[cols].drop_duplicates().to_parquet(root/'resolved_identities.parquet',index=False)
+          summary={'original_unresolved_memberships':len(bad),'unique_unresolved_raw_smiles':len(unique),'recovered_memberships':len(recovered),'quarantined_memberships':len(quarantine),'quarantined_unique_raw_smiles':int(quarantine.SMILES.nunique(dropna=False)),'resolved_memberships':len(clean),'parent_connectivity':int(clean.parent_connectivity.nunique()),'diagnostics':unique.reason.value_counts().to_dict(),'scope':'PARTIAL_REFERENCE_PROXY_QUARANTINE_RETAINED','policy':'No speculative repairs; unresolved source records retained for review'}
+          (root/'audit.json').write_text(json.dumps(summary,indent=2))
+          print('AUDIT SUMMARY',json.dumps(summary),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-unresolved-audit
+          path: unresolved_audit/
