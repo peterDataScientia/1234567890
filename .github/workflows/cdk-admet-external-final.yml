@@ -1,0 +1,126 @@
+name: CDK consolidated external ADMET audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-external-final.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-admet-source-candidates
+          run-id: 51528365569
+          github-token: ${{ github.token }}
+          path: a
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-cyp
+          run-id: 51532726311
+          github-token: ${{ github.token }}
+          path: b
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-external-ames-hia
+          run-id: 51533736763
+          github-token: ${{ github.token }}
+          path: c
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-unresolved-audit
+          run-id: 51527220637
+          github-token: ${{ github.token }}
+          path: ref
+      - run: |
+          pip install --no-cache-dir torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir admet-ai==2.0.1 pandas openpyxl pyarrow scikit-learn
+      - run: |
+          mkdir -p final_audit
+          python - <<'PY'
+          import pathlib,json,math,pandas as pd,numpy as np
+          from rdkit import Chem,RDLogger
+          from rdkit.Chem.MolStandardize import rdMolStandardize
+          from sklearn.metrics import roc_auc_score,average_precision_score,mean_absolute_error,mean_squared_error,brier_score_loss
+          from admet_ai import ADMETModel
+          RDLogger.DisableLog('rdApp.*')
+          out=pathlib.Path('final_audit')
+          def locate(folder,name):
+              p=list(pathlib.Path(folder).rglob(name));assert len(p)==1,(name,p);return p[0]
+          ref=pd.read_parquet(locate('ref','resolved_identities.parquet'))
+          print('AUDIT REFERENCE COLUMNS',list(ref.columns),flush=True)
+          candidates=[c for c in ref.columns if 'connect' in c.lower() and 'parent' in c.lower()]
+          assert len(candidates)==1,candidates
+          known=set(ref[candidates[0]].dropna().astype(str));assert len(known)>=349365
+          quarantine=pd.read_csv(locate('ref','unique_diagnostics.csv'))
+          partial=set()
+          for c in quarantine.columns:
+              if 'inchikey' in c.lower() or 'inchi_key' in c.lower():
+                  partial.update(quarantine[c].dropna().astype(str).str.split('-').str[0])
+          known.update(partial)
+          def identity(s):
+              try:
+                  m=Chem.MolFromSmiles(str(s))
+                  if m is None or not m.GetNumAtoms():return None
+                  p=rdMolStandardize.FragmentParent(m)
+                  k=Chem.MolToInchiKey(p)
+                  return k.split('-')[0] if k else None
+              except Exception:return None
+          specs=[('Caco2_Wang','a','logPapp_external_set.csv','smiles','logPapp','regression'),('Solubility_AqSolDB','a','solubility_SC2_groundtruth.csv','smiles','y_true','regression'),('hERG','a','herg_cardiotox_groundtruth.csv','smiles','y_true','binary'),('DILI','a','dili_dilirank_groundtruth.csv','smiles','y_true','binary'),('AMES','c','ames_combine.xlsx','SMILES','label','binary'),('HIA_Hou','c','GIA_FA_data.csv','Canonical SMILES','FA (%)','hia')]
+          data=[]
+          for t,f,n,s,y,kind in specs:
+              p=locate(f,n);d=pd.read_excel(p) if p.suffix=='.xlsx' else pd.read_csv(p)
+              z=pd.DataFrame({'endpoint':t,'source':n,'smiles':d[s],'raw_y':pd.to_numeric(d[y],errors='coerce'),'kind':kind})
+              data.append(z)
+          for n in ['cyp-challenge-TRAIN_inhibition.csv','cyp-challenge-TEST-UNBLINDED_inhibition.csv']:
+              d=pd.read_csv(locate('b',n))
+              for t in ['CYP2C9','CYP2D6','CYP3A4']:
+                  data.append(pd.DataFrame({'endpoint':t+'_Veith','source':n,'smiles':d.SMILES,'raw_y':pd.to_numeric(d[t+'_pIC50_direct_inhibition'],errors='coerce'),'kind':'cyp'}))
+          d=pd.concat(data,ignore_index=True)
+          cache={s:identity(s) for s in d.smiles.dropna().unique()}
+          d['parent_key']=d.smiles.map(cache)
+          d['overlap']=d.parent_key.isin(known)
+          d['y']=d.raw_y
+          d.loc[d.kind=='hia','y']=(d.loc[d.kind=='hia','raw_y']>30).astype(float)
+          c=d.kind=='cyp';d.loc[c,'y']=np.where(d.loc[c,'raw_y']>=5,1,np.where(d.loc[c,'raw_y']< -math.log10(57e-6),0,np.nan))
+          d.loc[d.raw_y.isna(),'y']=np.nan
+          d['status']=np.select([d.parent_key.isna(),d.overlap,d.y.isna()],['invalid','reference_overlap','missing_or_intermediate'],default='eligible')
+          d.to_csv(out/'all_records.csv',index=False)
+          model=ADMETModel()
+          results=[]
+          for t,g in d.groupby('endpoint'):
+              e=g[g.status=='eligible'].copy()
+              kind=g.kind.iloc[0]
+              if kind!='regression':e=e[e.y.isin([0,1])]
+              # Exclude conflicting labels and differing continuous measurements conservatively.
+              counts=e.groupby('parent_key').y.nunique()
+              conflict=set(counts[counts>1].index)
+              e=e[~e.parent_key.isin(conflict)].drop_duplicates('parent_key').copy()
+              a={'endpoint':t,'records':len(g),'invalid':int((g.status=='invalid').sum()),'overlap':int(g.overlap.sum()),'conflicting_parents':len(conflict),'retained':len(e),'interpretation':'exploratory_only','metrics':{}}
+              if len(e):
+                  pred=model.predict(smiles=e.smiles.tolist())
+                  assert len(pred)==len(e) and t in pred.columns
+                  assert list(pred.index.astype(str))==e.smiles.astype(str).tolist(),'Prediction index mismatch'
+                  e['prediction']=pred[t].to_numpy()
+                  assert np.isfinite(e.prediction).all()
+                  if kind=='regression':
+                      a['metrics']={'MAE':mean_absolute_error(e.y,e.prediction),'RMSE':mean_squared_error(e.y,e.prediction)**.5}
+                  elif e.y.nunique()==2:
+                      a['metrics']={'AUROC':roc_auc_score(e.y,e.prediction),'AUPRC':average_precision_score(e.y,e.prediction),'Brier':brier_score_loss(e.y,e.prediction),'positive':int(e.y.sum())}
+              e.to_csv(out/(t+'.csv'),index=False)
+              results.append(a);print('AUDIT',json.dumps(a),flush=True)
+              (out/'summary.json').write_text(json.dumps(results,indent=2))
+          print('AUDIT COMPLETE exploratory only; no calibrated safety or exact historical independence claims')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-external-final
+          path: final_audit/
