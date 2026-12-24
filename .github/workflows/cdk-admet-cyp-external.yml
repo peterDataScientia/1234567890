@@ -15,15 +15,23 @@ jobs:
       - run: |
           mkdir -p cyp_external
           python - <<'PY'
-          import requests,pandas as pd,pathlib,hashlib,json
+          import requests,pandas as pd,pathlib,hashlib,json,time
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          session=requests.Session()
+          session.mount('https://',HTTPAdapter(max_retries=Retry(total=7,backoff_factor=3,status_forcelist=[429,500,502,503,504],respect_retry_after_header=True)))
           root=pathlib.Path('cyp_external')
           repo='openadmet/cyp-challenge-train-test'
-          r=requests.get('https://huggingface.co/api/datasets/'+repo,timeout=60);r.raise_for_status()
+          r=session.get('https://huggingface.co/api/datasets/'+repo,timeout=60);r.raise_for_status()
           meta=r.json();sha=meta['sha'];audit=[]
-          for name in ['README.md','cyp-challenge-TRAIN_inhibition.csv','cyp-challenge-TEST-UNBLINDED_inhibition.csv']:
+          files=[x['rfilename'] for x in meta.get('siblings',[])]
+          print('AUDIT AVAILABLE FILES',json.dumps(files),flush=True)
+          wanted=['cyp-challenge-TRAIN_inhibition.csv','cyp-challenge-TEST-UNBLINDED_inhibition.csv']
+          selected=[next(p for p in files if p.split('/')[-1]==name) for name in wanted]
+          for name in selected:
               url=f'https://huggingface.co/datasets/{repo}/resolve/{sha}/{name}'
-              r=requests.get(url,timeout=180);r.raise_for_status()
-              p=root/name;p.write_bytes(r.content)
+              r=session.get(url,timeout=180);r.raise_for_status()
+              p=root/pathlib.Path(name).name;p.write_bytes(r.content)
               a={'file':name,'url':url,'sha256':hashlib.sha256(r.content).hexdigest(),'revision':sha}
               if name.endswith('.csv'):
                   d=pd.read_csv(p);assert 'SMILES' in d
@@ -31,7 +39,8 @@ jobs:
                   a['label_counts']={t:int(pd.to_numeric(d[t+'_pIC50_direct_inhibition'],errors='coerce').notna().sum()) for t in ['CYP2C9','CYP2D6','CYP3A4']}
                   assert all(a['label_counts'].values())
               audit.append(a);print('AUDIT',json.dumps(a),flush=True)
-          (root/'manifest.json').write_text(json.dumps(audit,indent=2))
+              (root/'manifest.json').write_text(json.dumps(audit,indent=2))
+              time.sleep(5)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
