@@ -1,0 +1,72 @@
+name: CDK external AMES HIA acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-ames-hia.yml'
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --no-cache-dir requests pandas==2.2.3 beautifulsoup4
+      - run: |
+          mkdir -p ames_hia
+          python - <<'PY'
+          import requests,pathlib,json,hashlib,pandas as pd
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          root=pathlib.Path('ames_hia')
+          s=requests.Session()
+          s.mount('https://',HTTPAdapter(max_retries=Retry(total=5,backoff_factor=2,status_forcelist=[429,500,502,503,504])))
+          audit=[]
+          def get(url):
+              r=s.get(url,timeout=180);r.raise_for_status();return r
+          def save(endpoint,url,path,revision=None):
+              raw=get(url).content
+              assert raw and not raw.lstrip().lower().startswith((b'<!doctype html',b'<html'))
+              p=root/endpoint/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+              a=dict(endpoint=endpoint,url=url,path=str(p),revision=revision,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),status='ACQUIRED_UNREVIEWED')
+              if p.suffix.lower()=='.csv':
+                  try:
+                      d=pd.read_csv(p,low_memory=False);a.update(rows=len(d),columns=list(d.columns[:30]))
+                  except Exception as e:a['parse_warning']=str(e)
+              audit.append(a);print('AUDIT',json.dumps(a),flush=True)
+          for endpoint,repo in [('AMES','smyoon96/Genotox_model_v2'),('HIA','nczub/HIA_5-HT')]:
+              try:
+                  base='https://api.github.com/repos/'+repo
+                  meta=get(base).json();sha=get(base+'/commits/'+meta['default_branch']).json()['sha']
+                  tree=get(base+'/git/trees/'+sha+'?recursive=1').json()
+                  assert not tree.get('truncated')
+                  for f in tree['tree']:
+                      p=f['path'];low=p.lower()
+                      if f['type']!='blob' or f.get('size',0)>120000000:continue
+                      if not low.endswith(('.csv','.xlsx','.xls','.sdf','.tsv','.md')):continue
+                      if endpoint=='AMES' and not ('ames' in low or 'readme' in low):continue
+                      if endpoint=='HIA' and any(x in low for x in ['prediction','result','model_output']):continue
+                      try:save(endpoint,'https://raw.githubusercontent.com/'+repo+'/'+sha+'/'+p,repo.replace('/','__')+'/'+p,sha)
+                      except Exception as e:audit.append(dict(endpoint=endpoint,path=p,status='FAILED',error=str(e)))
+              except Exception as e:audit.append(dict(endpoint=endpoint,repo=repo,status='FAILED',error=str(e)))
+          base='https://biomed.bas.bg/qsarmm/Human_intestinal_absorption_and_bioavalability/'
+          for name in ['GIA_FA_data.csv','Dataset_description.pdf']:
+              try:save('HIA',base+name,'biomed/'+name)
+              except Exception as e:audit.append(dict(endpoint='HIA',path=name,status='FAILED',error=str(e)))
+          try:
+              files=get('https://api.mendeley.com/datasets/ktc6gbfsbh/versions/1/files').json()
+              for f in files:
+                  if f.get('filename','').lower().endswith(('.csv','.txt')):
+                      url=f.get('content_details',{}).get('download_url')
+                      if url:save('AMES',url,'isstox/'+f['filename'],'1')
+          except Exception as e:audit.append(dict(endpoint='AMES',source='Mendeley',status='FAILED',error=str(e)))
+          (root/'manifest.json').write_text(json.dumps(audit,indent=2))
+          counts={t:sum(a['endpoint']==t and a['status']=='ACQUIRED_UNREVIEWED' and a.get('path','').lower().endswith(('.csv','.xlsx','.xls','.sdf','.tsv')) for a in audit) for t in ['AMES','HIA']}
+          print('AUDIT SUMMARY',json.dumps(counts),flush=True)
+          assert all(counts.values()),'Missing candidate data files'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-external-ames-hia
+          path: ames_hia/
