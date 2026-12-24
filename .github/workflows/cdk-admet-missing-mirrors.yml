@@ -1,0 +1,54 @@
+name: CDK ADMET missing mirrors
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-missing-mirrors.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-admet-mirror-inventory
+          run-id: 51523689049
+          github-token: ${{ github.token }}
+          path: prior
+      - run: pip install --no-cache-dir requests pandas==2.2.3 pyarrow
+      - run: |
+          mkdir -p recovery
+          python - <<'PY'
+          import requests,pandas as pd, pathlib,json,hashlib,io
+          root=pathlib.Path('recovery')
+          repo='maomlab/TDC'
+          r=requests.get('https://huggingface.co/api/datasets/'+repo,timeout=60);r.raise_for_status()
+          meta=r.json();rev=meta['sha']
+          files=[x['rfilename'] for x in meta['siblings'] if x['rfilename'].endswith('.parquet') and any('/'+cat+'/' in x['rfilename'] for cat in ['ADME','Tox'])]
+          print('AUDIT FILES',files,flush=True)
+          assert files
+          audit=[]
+          for f in files:
+              url=f'https://huggingface.co/datasets/{repo}/resolve/{rev}/{f}'
+              r=requests.get(url,timeout=300);r.raise_for_status()
+              raw=r.content
+              assert raw[:4]==b'PAR1'
+              d=pd.read_parquet(io.BytesIO(raw))
+              p=root/(f.replace('/','__'));p.write_bytes(raw)
+              a={'path':f,'url':url,'sha256':hashlib.sha256(raw).hexdigest(),'rows':len(d),'columns':list(d.columns)}
+              for c in d.columns:
+                  if any(k in c.lower() for k in ['dataset','task','label','assay']):
+                      a[c+'_values']=list(map(str,d[c].dropna().unique()[:1000]))
+              audit.append(a);print('AUDIT',json.dumps(a),flush=True)
+          (root/'manifest.json').write_text(json.dumps({'revision':rev,'files':audit,'scope':'STANDARDIZED_MIRROR_NOT_EXACT_HISTORICAL_DATA'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-missing-mirrors
+          path: recovery/
