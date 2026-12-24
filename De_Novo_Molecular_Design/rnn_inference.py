@@ -60,7 +60,7 @@ def generate(model, count=40, max_length=120, temperature=1.0, seed=2026):
             stats["unfinished"]+=1
             continue
         mol=Chem.MolFromSmiles("".join(s))
-        if mol is None:
+        if mol is None or mol.GetNumAtoms() == 0:
             stats["invalid"]+=1
             continue
         smi=Chem.MolToSmiles(mol,isomericSmiles=True)
