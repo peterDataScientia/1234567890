@@ -1,0 +1,57 @@
+name: CDK ADMET mirror inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-mirror-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --no-cache-dir requests pandas==2.2.3
+      - run: |
+          mkdir -p mirror_inventory
+          python - <<'PY'
+          import requests,pandas as pd,hashlib,json,io,pathlib
+          root=pathlib.Path('mirror_inventory')
+          names='Caco2_Wang PAMPA_NCATS HIA_Hou Pgp_Broccatelli Bioavailability_Ma Lipophilicity_AstraZeneca Solubility_AqSolDB HydrationFreeEnergy_FreeSolv BBB_Martins PPBR_AZ VDss_Lombardo CYP2C19_Veith CYP2D6_Veith CYP3A4_Veith CYP1A2_Veith CYP2C9_Veith CYP2C9_Substrate_CarbonMangels CYP2D6_Substrate_CarbonMangels CYP3A4_Substrate_CarbonMangels Half_Life_Obach Clearance_Hepatocyte_AZ Clearance_Microsome_AZ LD50_Zhu hERG herg_central hERG_Karim AMES DILI Skin_Reaction Carcinogens_Lagunin Tox21 ToxCast ClinTox'.split()
+          expected=dict(Caco2_Wang=906,HIA_Hou=578,Solubility_AqSolDB=9980,CYP3A4_Veith=12328,CYP2D6_Veith=13130,CYP2C9_Veith=12092,hERG=648,AMES=7255,DILI=475)
+          session=requests.Session()
+          def get(url):
+              r=session.get(url,timeout=120);r.raise_for_status();return r
+          catalog=get('https://huggingface.co/api/datasets?author=scikit-fingerprints&limit=500').json()
+          ids={x['id'].lower():x['id'] for x in catalog}
+          audit=[]
+          for name in names:
+              a={'dataset':name,'status':'UNRESOLVED'}
+              try:
+                  rid=ids['scikit-fingerprints/tdc_'+name.lower()]
+                  meta=get('https://huggingface.co/api/datasets/'+rid).json()
+                  rev=meta['sha']
+                  files=[x['rfilename'] for x in meta['siblings'] if x['rfilename'].endswith('.csv')]
+                  assert len(files)==1,files
+                  url=f'https://huggingface.co/datasets/{rid}/resolve/{rev}/{files[0]}'
+                  raw=get(url).content
+                  assert not raw.lstrip().startswith(b'<')
+                  d=pd.read_csv(io.BytesIO(raw))
+                  assert 'SMILES' in d and len(d)>0 and d.SMILES.notna().all()
+                  assert len(d.columns)>1
+                  p=root/(name+'.csv');p.write_bytes(raw)
+                  a.update(status='MIRROR_ACQUIRED',repo=rid,revision=rev,url=url,sha256=hashlib.sha256(raw).hexdigest(),rows=len(d),unique_raw_smiles=int(d.SMILES.nunique()),columns=list(d.columns),reported_size=expected.get(name),size_match=(int(d.SMILES.nunique())==expected[name]) if name in expected else None)
+              except Exception as e:
+                  a['error']=str(e)
+              audit.append(a);print('AUDIT',json.dumps(a),flush=True)
+          (root/'manifest.json').write_text(json.dumps({'scope':'MIRROR_SOURCE_INVENTORY_NOT_HISTORICAL_TRAINING_MEMBERSHIP','datasets':audit},indent=2))
+          print('AUDIT SUMMARY',len(names),sum(a['status']=='MIRROR_ACQUIRED' for a in audit))
+          assert all(a['status']=='MIRROR_ACQUIRED' for a in audit),'Incomplete mirror coverage'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-admet-mirror-inventory
+          path: mirror_inventory/
