@@ -1,0 +1,53 @@
+name: CDK external ADMET acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-external-acquisition.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --no-cache-dir requests
+      - run: |
+          mkdir -p external_sources
+          python - <<'PY'
+          import requests,pathlib,json,hashlib
+          root=pathlib.Path('external_sources')
+          session=requests.Session()
+          def get(url):
+              r=session.get(url,timeout=180);r.raise_for_status();return r
+          audit=[]
+          for repo in ['Duke-W91/Caco2_prediction','sagaraqgrawal/admet-bench']:
+              try:
+                  base='https://api.github.com/repos/'+repo
+                  meta=get(base).json()
+                  sha=get(base+'/commits/'+meta['default_branch']).json()['sha']
+                  tree=get(base+'/git/trees/'+sha+'?recursive=1').json()
+                  assert not tree.get('truncated')
+                  for f in tree['tree']:
+                      p=f['path']
+                      if f['type']!='blob' or not p.lower().endswith(('.csv','.xlsx','.xls','.tsv','.sdf','.md','.txt')):continue
+                      if f.get('size',0)>50000000:continue
+                      url='https://raw.githubusercontent.com/'+repo+'/'+sha+'/'+p
+                      raw=get(url).content
+                      dest=root/repo.replace('/','__')/p
+                      dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)
+                      a=dict(repo=repo,revision=sha,path=p,url=url,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),status='ACQUIRED_UNREVIEWED')
+                      audit.append(a);print('AUDIT',json.dumps(a),flush=True)
+              except Exception as e:
+                  audit.append(dict(repo=repo,status='FAILED',error=str(e)))
+          (root/'manifest.json').write_text(json.dumps(audit,indent=2))
+          print('AUDIT SUMMARY',sum(a['status']=='ACQUIRED_UNREVIEWED' for a in audit),flush=True)
+          assert any(a['status']=='ACQUIRED_UNREVIEWED' for a in audit)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-external-admet-source-candidates
+          path: external_sources/
