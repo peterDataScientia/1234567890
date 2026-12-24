@@ -1,0 +1,31 @@
+name: Audit CDK reward function
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-reward-audit.yml'
+      - 'De_Novo_Molecular_Design/reward_function.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas==2.2.3 numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-property-audit
+          run-id: 51505821917
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/property_outputs
+      - run: python De_Novo_Molecular_Design/reward_function.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-reward-audit
+          path: De_Novo_Molecular_Design/reward_outputs/
+          if-no-files-found: error
