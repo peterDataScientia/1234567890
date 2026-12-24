@@ -1,0 +1,41 @@
+name: CDK ADMET frozen inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-admet-frozen-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir -p inventory
+          python -m pip download --no-deps --only-binary=:all: admet-ai==2.0.1 -d inventory
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          p=next(pathlib.Path('inventory').glob('*.whl'))
+          digest=lambda b: hashlib.sha256(b).hexdigest()
+          h=digest(p.read_bytes())
+          assert h=='fef3527f637abb00d272cf824e8eef0136fe31ebde6c56881f1a8c02c0417806'
+          with zipfile.ZipFile(p) as z:
+              models=[{'path':n,'sha256':digest(z.read(n)),'bytes':z.getinfo(n).file_size} for n in z.namelist() if n.endswith('.pt')]
+              assert len(models)==10
+              assert sum('admet_classification/' in m['path'] for m in models)==5
+              assert sum('admet_regression/' in m['path'] for m in models)==5
+              for n in z.namelist():
+                  if n.endswith('/admet.csv') or n.endswith('.dist-info/METADATA'):
+                      pathlib.Path('inventory',n.split('/')[-1]).write_bytes(z.read(n))
+              report={'version':'2.0.1','wheel_sha256':h,'models':models,'reported_training_source':'PyTDC 1.1.15 (Zenodo v2.0.0 release)','training_membership':'UNVERIFIED','source':'https://zenodo.org/records/18673143'}
+              pathlib.Path('inventory/checkpoints.json').write_text(json.dumps(report,indent=2))
+              print('AUDIT',json.dumps(report))
+          p.unlink()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-admet-frozen-inventory
+          path: inventory/
