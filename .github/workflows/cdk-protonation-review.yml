@@ -1,0 +1,47 @@
+name: CDK protonation review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-protonation-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: curated-receptor-*
+          run-id: 51734741552
+          github-token: ${{ github.token }}
+          path: recovered
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import csv,json,math
+          out=Path('protonation_audit');out.mkdir()
+          files=list(Path('recovered').rglob('review.csv'))
+          assert len(files)==3,files
+          for p in files:
+              pdb=p.parent.name
+              rows=list(csv.DictReader(p.open()))
+              print('REVIEW '+pdb+' '+json.dumps(rows))
+              atoms=[]
+              for l in (p.parent/'reviewed_input.pdb').read_text().splitlines():
+                  if l.startswith(('ATOM  ','HETATM')):
+                      atoms.append(dict(res=l[21:27],name=l[17:20],atom=l[12:16].strip(),element=l[76:78].strip(),xyz=[float(l[i:i+8]) for i in (30,38,46)]))
+              contacts=[]
+              for a in atoms:
+                  if a['name']=='HIS' and a['atom'] in ('ND1','NE2'):
+                      near=[dict(res=b['res'],name=b['name'],atom=b['atom'],distance=round(math.dist(a['xyz'],b['xyz']),3)) for b in atoms if b['res']!=a['res'] and b['element'] in ('N','O','S') and math.dist(a['xyz'],b['xyz'])<=3.6]
+                      contacts.append(dict(site=a,neighbors=near))
+              print('HIS_CONTACTS '+pdb+' '+json.dumps(contacts))
+              (out/f'{pdb}_review.json').write_text(json.dumps(dict(rows=rows,contacts=contacts),indent=2))
+              (out/f'{pdb}_review.csv').write_text(p.read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-protonation-audit
+          path: protonation_audit/
