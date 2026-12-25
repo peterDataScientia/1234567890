@@ -50,14 +50,18 @@ jobs:
           rows=list(csv.DictReader(p.open()))
           print('REVIEW FIELDS',list(rows[0]))
           print('REVIEW SAMPLE',rows[0])
+          assert 'residue' in rows[0]
+          matched=set()
           for row in rows:
-              # Match exact chain/residue identifier, using the review schema.
-              chain=row.get('chain','A')
-              resid=row.get('residue_id',row.get('resid',row.get('residue_number',row.get('resnum',''))))
-              k=f'{chain}:{resid}'
-              if k in old: row['selected_state']=old[k]['state']
+              k=row['residue']
+              if k in old:
+                  assert row['residue_name']=='HIS'
+                  row['selected_state']=old[k]['state']
+                  matched.add(k)
               elif not row['selected_state']:
                   raise ValueError(f'Unresolved review row: {row}')
+          assert matched==set(old), (matched,set(old))
+          print('MATCHED HISTIDINES',sorted(matched))
           assert all(r['selected_state'] for r in rows)
           with p.open('w') as f:
               w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
