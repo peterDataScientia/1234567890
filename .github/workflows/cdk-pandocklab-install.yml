@@ -1,0 +1,33 @@
+name: CDK PanDockLab installation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-pandocklab-install.yml'
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir -p pandock_audit
+          python -m pip install pandocklab
+          python -m pip check
+          python -m pip freeze > pandock_audit/requirements-lock.txt
+          pandocklab --version | tee pandock_audit/version.txt
+          pandocklab --help > pandock_audit/pandocklab-help.txt
+          pandock --help > pandock_audit/pandock-help.txt
+          pandock prepare receptors --help > pandock_audit/receptor-help.txt
+          pandock prepare ligands --help > pandock_audit/ligand-help.txt
+          pandock grid --help > pandock_audit/grid-help.txt
+          pandock submit --help > pandock_audit/submit-help.txt
+          python -c "from pandocklab import dock; from vina import Vina; import meeko, rdkit; from importlib.metadata import version; print({p:version(p) for p in ['pandocklab','vina','meeko','rdkit']}); Vina(cpu=1,seed=42,verbosity=0); print('ENGINE_INIT_PASS')" | tee pandock_audit/engine.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pandocklab-installation-audit
+          path: pandock_audit/
