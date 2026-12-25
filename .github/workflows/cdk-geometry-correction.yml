@@ -1,0 +1,115 @@
+name: CDK restrained geometry correction
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-geometry-correction.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  correct:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: curated-receptor-${{ matrix.pdb }}
+          run-id: 51734741552
+          github-token: ${{ github.token }}
+          path: recovered
+      - run: |
+          export OPENMM_CPU_THREADS=2
+          python - <<'PY'
+          from pathlib import Path
+          import json,math
+          import openmm as mm
+          from openmm import unit
+          from openmm.app import PDBFile,ForceField,Modeller,Simulation,NoCutoff,HBonds
+          from pdbfixer import PDBFixer
+          pdb='${{ matrix.pdb }}'
+          root=Path('recovered')
+          raw=root/'structures/curated_input.pdb'
+          repaired=root/f'proteins/_review/{pdb}/reviewed_input.pdb'
+          def key(l): return (l[21],l[22:27].strip(),l[12:16].strip())
+          def records(p): return [l for l in p.read_text().splitlines() if l.startswith(('ATOM  ','HETATM'))]
+          observed={key(l) for l in records(raw)}
+          lines=records(repaired)
+          # Standard-residue surrogate: omit ACE, temporarily map TPO to THR.
+          # Original modified-residue coordinates are restored unchanged after minimization.
+          surrogate=[]
+          for l in lines:
+              if l[17:20]=='ACE': continue
+              if l[17:20]=='TPO':
+                  if l[12:16].strip() not in ('N','CA','C','O','CB','OG1','CG2'): continue
+                  l='ATOM  '+l[6:17]+'THR'+l[20:]
+              surrogate.append(l)
+          # Explicitly separate disconnected peptide segments; cap via standard terminal templates.
+          seg=[]; prev=None
+          for l in surrogate:
+              r=int(l[22:26])
+              if prev is not None and r!=prev and r!=prev+1: seg.append('TER')
+              seg.append(l);prev=r
+          Path('surrogate.pdb').write_text('\n'.join(seg)+'\nTER\nEND\n')
+          fixer=PDBFixer(filename='surrogate.pdb')
+          fixer.findMissingResidues();fixer.missingResidues={}
+          fixer.findMissingAtoms();fixer.addMissingAtoms()
+          ff=ForceField('amber14-all.xml','amber14/tip3pfb.xml')
+          model=Modeller(fixer.topology,fixer.positions)
+          model.addHydrogens(ff,pH=7.4)
+          system=ff.createSystem(model.topology,nonbondedMethod=NoCutoff,constraints=None)
+          restraint=mm.CustomExternalForce('0.5*k*((x-x0)^2+(y-y0)^2+(z-z0)^2)')
+          restraint.addGlobalParameter('k',100000.0)
+          for name in ('x0','y0','z0'): restraint.addPerParticleParameter(name)
+          def atomkey(a): return (a.residue.chain.id,a.residue.id.strip(),a.name)
+          positions=model.positions.value_in_unit(unit.nanometer)
+          # PDBFixer may change chain identifiers at TER; fail rather than mis-map.
+          heavy=[a for a in model.topology.atoms() if a.element.symbol!='H']
+          keys=[atomkey(a) for a in heavy]
+          assert len(keys)==len(set(keys)), 'Ambiguous atom mapping'
+          expected={key(l) for l in surrogate}
+          assert expected.issubset(set(keys)), 'Surrogate atom mapping changed'
+          for a in heavy:
+              if atomkey(a) in observed: restraint.addParticle(a.index,list(positions[a.index]))
+          system.addForce(restraint)
+          sim=Simulation(model.topology,system,mm.VerletIntegrator(0.001),mm.Platform.getPlatformByName('CPU'))
+          sim.context.setPositions(model.positions)
+          sim.minimizeEnergy(maxIterations=3000)
+          state=sim.context.getState(getPositions=True,getEnergy=True)
+          xyz=state.getPositions(asNumpy=True).value_in_unit(unit.angstrom)
+          mapping={atomkey(a):xyz[a.index] for a in heavy}
+          output=[]
+          for l in lines:
+              k=key(l)
+              if k not in observed and k in mapping and l[17:20] not in ('ACE','TPO'):
+                  x,y,z=mapping[k];l=l[:30]+f'{x:8.3f}{y:8.3f}{z:8.3f}'+l[54:]
+              output.append(l)
+          out=Path('corrected');out.mkdir()
+          (out/f'{pdb}.pdb').write_text('\n'.join(output)+'\nTER\nEND\n')
+          def pos(l): return [float(l[i:i+8]) for i in (30,38,46)]
+          clashes=[]
+          for i,a in enumerate(output):
+              for b in output[i+1:]:
+                  if key(a) in observed and key(b) in observed: continue
+                  d=math.dist(pos(a),pos(b))
+                  if d<1.15 or (a[22:27]!=b[22:27] and d<2.0 and not ({a[12:16].strip(),b[12:16].strip()}=={'C','N'} and abs(int(a[22:26])-int(b[22:26]))==1)):
+                      clashes.append([key(a),key(b),round(d,3)])
+          report=dict(pdb=pdb,remaining_close_contacts=clashes,observed_coordinates_preserved=True,method='Amber14 standard surrogate; ACE excluded and TPO temporarily THR; deposited modified chemistry restored unchanged; only rebuilt atoms transferred')
+          (out/'audit.json').write_text(json.dumps(report,indent=2))
+          print('AUDIT '+json.dumps(report))
+          assert not clashes,'Remaining rebuilt-atom clashes'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geometry-correction-${{ matrix.pdb }}
+          path: |
+            corrected/
+            surrogate.pdb
