@@ -1,0 +1,29 @@
+name: CDK ensemble uncertainty
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-ensemble-uncertainty.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ensemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 pandas==2.2.3 numpy==2.3.5 scikit-learn==1.8.0 joblib==1.5.3 scipy
+      - uses: actions/download-artifact@v4
+        with:
+          name: nine-candidate-audit
+          run-id: 51728115682
+          github-token: ${{ github.token }}
+          path: candidate_input
+      - run: python De_Novo_Molecular_Design/ensemble_uncertainty.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ensemble-uncertainty-results
+          path: ensemble_results/
