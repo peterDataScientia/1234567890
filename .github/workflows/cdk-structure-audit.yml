@@ -1,0 +1,57 @@
+name: CDK structure audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-structure-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - run: |
+          mkdir -p structure_audit
+          python - <<'PY'
+          import requests,json,hashlib
+          from pathlib import Path
+          import numpy as np
+          out=Path("structure_audit")
+          report=[]
+          for target,pdb,lig in [('CDK2','2R3Q','5SC'),('CDK4','7SJ3','6ZV'),('CDK6','5L2S','6ZV')]:
+              def get(url):
+                  r=requests.get(url,timeout=60);r.raise_for_status();return r
+              raw=get(f'https://files.rcsb.org/download/{pdb}.pdb').content
+              (out/f'{pdb}.pdb').write_bytes(raw)
+              entry=get(f'https://data.rcsb.org/rest/v1/core/entry/{pdb}').json()
+              entity=get(f'https://data.rcsb.org/rest/v1/core/polymer_entity/{pdb}/1').json()
+              chem=get(f'https://data.rcsb.org/rest/v1/core/chemcomp/{lig}').json()
+              for label,obj in [('entry',entry),('entity',entity),('ligand',chem)]:
+                  (out/f'{pdb}_{label}.json').write_text(json.dumps(obj,indent=2))
+              lines=raw.decode().splitlines()
+              atoms=[l for l in lines if l.startswith('HETATM') and l[17:20].strip()==lig and l[76:78].strip() not in ('H','D')]
+              assert atoms
+              instances=sorted(set(l[21:27] for l in atoms))
+              pockets=[]
+              for instance in instances:
+                  native=[l for l in atoms if l[21:27]==instance]
+                  xyz=lambda l:[float(l[30:38]),float(l[38:46]),float(l[46:54])]
+                  x=np.array([xyz(l) for l in native])
+                  near=set()
+                  for l in lines:
+                      if l.startswith('ATOM  ') and np.min(np.linalg.norm(x-np.array(xyz(l)),axis=1))<=5:
+                          near.add(l[17:27])
+                  pockets.append(dict(instance=instance,heavy_atom_records=len(native),center=x.mean(0).tolist(),extent=np.ptp(x,axis=0).tolist(),near_residues=sorted(near)))
+              row=dict(target=target,pdb=pdb,ligand=lig,sha256=hashlib.sha256(raw).hexdigest(),resolution=entry['rcsb_entry_info'].get('resolution_combined'),entity=entity.get('rcsb_polymer_entity',{}),missing_residue_records=[l for l in lines if l.startswith('REMARK 465')],missing_atom_records=[l for l in lines if l.startswith('REMARK 470')],pockets=pockets)
+              report.append(row)
+              print('AUDIT '+json.dumps(row))
+          (out/'audit.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-structure-audit
+          path: structure_audit/
