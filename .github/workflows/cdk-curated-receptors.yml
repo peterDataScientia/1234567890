@@ -1,0 +1,80 @@
+name: CDK curated receptor preparation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-curated-receptors.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3, 5L2S]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-structure-audit
+          run-id: 51732087626
+          github-token: ${{ github.token }}
+          path: source
+      - run: |
+          pandock init receptor_project
+          cd receptor_project
+          mkdir -p structures
+          python - <<'PY'
+          from pathlib import Path
+          from pdbfixer import PDBFixer
+          from openmm.app import PDBFile
+          import json
+          pdb='${{ matrix.pdb }}'
+          lines=Path(f'../source/{pdb}.pdb').read_text().splitlines()
+          selected=[]
+          for l in lines:
+              if not l.startswith(('ATOM  ','HETATM')) or l[21]!='A' or l[16] not in (' ','A'): continue
+              res=l[17:20].strip()
+              if l.startswith('HETATM') and res not in ('ACE','CSD','TPO'): continue
+              if l[76:78].strip() in ('H','D'): continue
+              if res=='CSD':
+                  assert pdb=='2R3Q' and l[22:26].strip()=='177'
+                  if l[12:16].strip() not in ('N','CA','C','O','CB','SG'): continue
+                  l='ATOM  '+l[6:17]+'CYS'+l[20:]
+              selected.append(l[:16]+' '+l[17:])
+          raw=Path('structures/curated_input.pdb')
+          raw.write_text('\n'.join(selected)+'\nTER\nEND\n')
+          fixer=PDBFixer(filename=str(raw))
+          fixer.findMissingResidues()
+          missing=str(fixer.missingResidues)
+          fixer.missingResidues={}
+          fixer.findMissingAtoms()
+          fixer.addMissingAtoms()
+          dest=Path(f'structures/{pdb}.pdb')
+          with dest.open('w') as f: PDBFile.writeFile(fixer.topology,fixer.positions,f,keepIds=True)
+          def atoms(lines):
+              return {(l[21:27],l[17:20],l[12:16].strip()) for l in lines if l.startswith(('ATOM  ','HETATM')) and l[76:78].strip() not in ('H','D')}
+          before=atoms(selected); after=atoms(dest.read_text().splitlines())
+          removed=sorted(before-after)
+          report=dict(pdb=pdb,missing_loops_not_built=missing,removed=removed,added=sorted(after-before),CSD_to_CYS=pdb=='2R3Q',retained_modified=sorted({l[17:27] for l in dest.read_text().splitlines() if l.startswith(('ATOM  ','HETATM')) and l[17:20] in ('ACE','TPO')}))
+          Path('curation_audit.json').write_text(json.dumps(report,indent=2))
+          print('AUDIT '+json.dumps(report))
+          assert not removed, 'Deposited heavy atom loss'
+          if pdb=='7SJ3': assert any('TPO' in x for x in report['retained_modified'])
+          PY
+          case "${{ matrix.pdb }}" in
+            2R3Q) pandock prepare receptors --input structures/2R3Q.pdb --chain A --ph 7.4 --alternate A --retain-cofactors ACE ;;
+            7SJ3) pandock prepare receptors --input structures/7SJ3.pdb --chain A --ph 7.4 --alternate A --retain-cofactors ACE TPO ;;
+            5L2S) pandock prepare receptors --input structures/5L2S.pdb --chain A --ph 7.4 --alternate A --protein-only ;;
+          esac
+          find proteins -name review.csv -exec cat {} \\;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: curated-receptor-${{ matrix.pdb }}
+          path: receptor_project/
