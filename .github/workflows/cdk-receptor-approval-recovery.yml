@@ -1,0 +1,52 @@
+name: CDK receptor approval recovery
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-receptor-approval-recovery.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3, 5L2S]
+        variant: [primary, alternate]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: 51735862920
+          github-token: ${{ github.token }}
+          path: recovered
+      - run: |
+          pandock init receptor_project
+          cp -a recovered/. receptor_project/
+          cd receptor_project
+          ls -la
+          test -s proteins/_review/${{ matrix.pdb }}/review.csv
+          pandock review --approve
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          files=list(Path('proteins').rglob('*.pdbqt'))
+          assert files,'No receptor PDBQT produced'
+          for p in files:
+              b=p.read_bytes()
+              n=sum(l.startswith((b'ATOM  ',b'HETATM')) for l in b.splitlines())
+              assert n>0,p
+              print('PREPARED '+json.dumps(dict(path=str(p),atoms=n,sha256=hashlib.sha256(b).hexdigest())))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: receptor_project/
+          include-hidden-files: true
