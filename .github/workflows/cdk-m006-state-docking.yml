@@ -1,0 +1,100 @@
+name: CDK M006 ligand state sensitivity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-m006-state-docking.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dock:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3, 5L2S]
+        variant: [primary, alternate]
+        state: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.pdb == '5L2S' && 'approved' || 'corrected' }}-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: ${{ matrix.pdb == '5L2S' && '51736480688' || '51738652479' }}
+          github-token: ${{ github.token }}
+          path: receptor
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-redock-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: 51739649378
+          github-token: ${{ github.token }}
+          path: reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: ligand-state-audit
+          run-id: 51822982174
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          mkdir -p ligand
+          python - <<'PY'
+          import pandas as pd,json
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import AllChem
+          from meeko import MoleculePreparation,PDBQTWriterLegacy
+          from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers,StereoEnumerationOptions
+          row=next(r for r in json.loads(Path('input/states.json').read_text()) if r['id']=='CDK-M-006')
+          states=sorted(set(Chem.MolToSmiles(m,isomericSmiles=True) for st in row['states'] for m in EnumerateStereoisomers(Chem.MolFromSmiles(st['smiles']),options=StereoEnumerationOptions(onlyUnassigned=True,unique=True))))
+          assert len(states)==8,states
+          smiles=states[int('${{ matrix.state }}')]
+          m=Chem.MolFromSmiles(smiles)
+          assert all(str(x.specified)=='Specified' for x in Chem.FindPotentialStereo(m))
+          Path('ligand/all_states.json').write_text(json.dumps(states,indent=2))
+          assert m is not None
+          stereo=[str(x.specified) for x in Chem.FindPotentialStereo(m)]
+          m=Chem.AddHs(m)
+          p=AllChem.ETKDGv3()
+          p.randomSeed=2026
+          ids=AllChem.EmbedMultipleConfs(m,numConfs=20,params=p)
+          assert len(ids)
+          assert AllChem.MMFFHasAllMoleculeParams(m)
+          opt=AllChem.MMFFOptimizeMoleculeConfs(m,maxIters=1000,mmffVariant='MMFF94s')
+          valid=[(e,int(i)) for i,(status,e) in zip(ids,opt) if status==0]
+          assert valid,'No converged conformer'
+          energy,cid=min(valid)
+          conf=Chem.Conformer(m.GetConformer(cid))
+          m.RemoveAllConformers()
+          m.AddConformer(conf,assignId=True)
+          Chem.MolToMolFile(m,'ligand/prepared.sdf')
+          setups=MoleculePreparation().prepare(m)
+          assert len(setups)==1
+          s,ok,msg=PDBQTWriterLegacy.write_string(setups[0])
+          assert ok,msg
+          Path('ligand/ligand.pdbqt').write_text(s)
+          Path('ligand/preparation.json').write_text(json.dumps(dict(id='CDK-M-006',state=int('${{ matrix.state }}'),smiles=smiles,stereo=stereo,formal_charge=Chem.GetFormalCharge(m),protonation='Dimorphite-DL pH 7.4 enumeration; no population weighting',energy=energy,converged_conformers=len(valid)),indent=2))
+          PY
+          read -r x y z < <(cat reference/native/center.txt; echo)
+          pandocklab dock --receptor receptor/proteins/${{ matrix.pdb }}.pdbqt --ligand ligand/ligand.pdbqt --center "$x" "$y" "$z" --size 24 24 24 --output docking_run --cpu 2 --seed 2026 --exhaustiveness 32
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          poses=[p for p in Path('docking_run').rglob('*.pdbqt') if 'VINA RESULT' in p.read_text(errors='replace')]
+          assert len(poses)==1
+          scores=[float(l.split()[3]) for l in poses[0].read_text().splitlines() if l.startswith('REMARK VINA RESULT:')]
+          assert scores
+          report=dict(candidate='CDK-M-006',state=int('${{ matrix.state }}'),pdb='${{ matrix.pdb }}',variant='${{ matrix.variant }}',top_score=scores[0],scores=scores)
+          Path('ligand/docking_audit.json').write_text(json.dumps(report,indent=2))
+          print('DOCKING AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m006-state-${{ matrix.state }}-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: |
+            ligand/
+            docking_run/
