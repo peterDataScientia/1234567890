@@ -1,0 +1,69 @@
+name: CDK D2 million generation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-million.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4
+      - run: pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-dyramo-results
+          run-id: 51611116030
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/dyramo_outputs
+      - run: python De_Novo_Molecular_Design/generate_million.py --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: million-shard-${{ matrix.shard }}
+          path: De_Novo_Molecular_Design/million_outputs/
+  merge:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: million-shard-*
+          merge-multiple: true
+          path: shards
+      - run: |
+          python - <<'PY'
+          import gzip,json,pathlib
+          p=pathlib.Path('shards')
+          files=sorted(p.glob('shard_*.json'))
+          assert len(files)==20
+          rows=[json.loads(f.read_text()) for f in files]
+          assert {r['shard'] for r in rows}==set(range(20))
+          n=sum(r['requested'] for r in rows)
+          assert n==1000000
+          seen=set()
+          for f in p.glob('*.smi.gz'):
+              with gzip.open(f,'rt') as g:seen.update(s.strip() for s in g if s.strip())
+          valid=n-sum(r['invalid']+r['unfinished'] for r in rows)
+          pathlib.Path('results').mkdir()
+          with gzip.open('results/unique_molecules.smi.gz','wt') as f:
+              for s in sorted(seen):f.write(s+'\n')
+          report=dict(attempts=n,valid=valid,unique=len(seen),duplicates=valid-len(seen),shards=rows)
+          pathlib.Path('results/audit.json').write_text(json.dumps(report,indent=2))
+          print('AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-million-results
+          path: results/
