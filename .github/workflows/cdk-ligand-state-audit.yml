@@ -1,0 +1,49 @@
+name: CDK ligand state audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/cdk-ligand-state-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4 dimorphite-dl
+      - uses: actions/download-artifact@v4
+        with:
+          name: nine-candidate-audit
+          run-id: 51728115682
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          mkdir audit
+          python - <<'PY'
+          import json,pandas as pd
+          from rdkit import Chem
+          from dimorphite_dl import protonate_smiles
+          from pathlib import Path
+          rows=[]
+          for _,r in pd.read_csv('input/nine_candidates.csv').iterrows():
+              if r.ID not in ['CDK-M-006','CDK-M-009']: continue
+              m=Chem.MolFromSmiles(r.SMILES)
+              states=protonate_smiles(r.SMILES,ph_min=7.4,ph_max=7.4,precision=1.0)
+              states=sorted(set(Chem.MolToSmiles(Chem.MolFromSmiles(s)) for s in states))
+              assert states
+              stereo=[dict(type=str(x.type),center=int(x.centeredOn),specified=str(x.specified)) for x in Chem.FindPotentialStereo(m)]
+              row=dict(id=r.ID,input_smiles=Chem.MolToSmiles(m),input_charge=Chem.GetFormalCharge(m),stereo=stereo,states=[dict(smiles=s,charge=Chem.GetFormalCharge(Chem.MolFromSmiles(s))) for s in states])
+              rows.append(row)
+          assert len(rows)==2
+          Path('audit/states.json').write_text(json.dumps(rows,indent=2))
+          print('STATE AUDIT '+json.dumps(rows))
+          PY
+          pip freeze > audit/environment.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ligand-state-audit
+          path: audit/
