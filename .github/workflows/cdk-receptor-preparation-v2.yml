@@ -1,0 +1,62 @@
+name: CDK receptor preparation v2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-receptor-preparation-v2.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pdb: 2R3Q
+            ligand: 5SC
+          - pdb: 7SJ3
+            ligand: 6ZV
+          - pdb: 5L2S
+            ligand: 6ZV
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-structure-audit
+          run-id: 51732087626
+          github-token: ${{ github.token }}
+          path: source
+      - run: |
+          pandock init receptor_project
+          cd receptor_project
+          mkdir -p structures
+          cp ../source/${{ matrix.pdb }}.pdb structures/
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          from collections import Counter
+          p=Path('structures/${{ matrix.pdb }}.pdb')
+          ligand='${{ matrix.ligand }}'
+          lines=p.read_text().splitlines()
+          het=[l for l in lines if l.startswith('HETATM')]
+          counts=Counter(l[17:20].strip() for l in het)
+          native=[l for l in het if l[17:20].strip()==ligand and l[21]=='A']
+          Path('native_ligand.pdb').write_text('\n'.join(native)+'\nEND\n')
+          unexpected=sorted(set(counts)-{ligand,'HOH','DOD'})
+          report=dict(components=dict(counts),native_ligand=ligand,native_records=len(native),requires_review=unexpected)
+          Path('component_audit.json').write_text(json.dumps(report,indent=2))
+          print('AUDIT '+json.dumps(report))
+          assert native, 'Native ligand absent'
+          assert not unexpected, 'Additional components require explicit review'
+          PY
+          pandock prepare receptors --input structures/${{ matrix.pdb }}.pdb --chain A --ph 7.4 --repair --alternate A --protein-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receptor-review-v2-${{ matrix.pdb }}
+          path: receptor_project/
