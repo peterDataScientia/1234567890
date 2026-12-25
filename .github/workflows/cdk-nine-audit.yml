@@ -1,0 +1,64 @@
+name: CDK nine candidate audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-nine-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 pandas==2.2.3 requests
+      - uses: actions/download-artifact@v4
+        with:
+          name: million-screen-final
+          run-id: 51726233148
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          python - <<'PY'
+          import pandas as pd, requests,time,pathlib,json
+          from rdkit import Chem
+          from rdkit.Chem import Draw
+          d=pd.read_csv('input/qualified.csv').sort_values('SMILES').reset_index(drop=True)
+          assert len(d)==9
+          d['ID']=[f'CDK-M-{i+1:03d}' for i in range(len(d))]
+          mols=[Chem.MolFromSmiles(s) for s in d.SMILES]
+          d['InChIKey']=[Chem.MolToInchiKey(m) for m in mols]
+          def lookup(url,kind):
+              for _ in range(3):
+                  try:
+                      r=requests.get(url,timeout=30)
+                      if kind=='PubChem' and r.status_code==404:return 'NO_MATCH' if r.json().get('Fault',{}).get('Code')=='PUGREST.NotFound' else 'UNRESOLVED'
+                      if r.status_code==200:
+                          j=r.json()
+                          if kind=='PubChem':return 'MATCH:'+','.join(map(str,j['IdentifierList']['CID']))
+                          return 'MATCH:'+','.join(x['molecule_chembl_id'] for x in j['molecules']) if j['molecules'] else 'NO_MATCH'
+                  except Exception:pass
+                  time.sleep(2)
+              return 'UNRESOLVED'
+          for i,k in enumerate(d.InChIKey):
+              d.loc[i,'PubChem']=lookup(f'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/inchikey/{k}/cids/JSON','PubChem')
+              d.loc[i,'ChEMBL']=lookup(f'https://www.ebi.ac.uk/chembl/api/data/molecule.json?molecule_structures__standard_inchi_key={k}','ChEMBL')
+          for t in ['CDK2','CDK4','CDK6']:d[t+'_IC50_nM']=10**(9-d[t+'_pIC50'])
+          out=pathlib.Path('results');out.mkdir()
+          d.to_csv(out/'nine_candidates.csv',index=False)
+          Draw.MolsToGridImage(mols,molsPerRow=3,subImgSize=(400,300),legends=d.ID.tolist()).save(str(out/'structures.png'))
+          w=Chem.SDWriter(str(out/'candidates.sdf'))
+          for m,(_,row) in zip(mols,d.iterrows()):
+              m.SetProp('_Name',row.ID)
+              for k,v in row.items():m.SetProp(str(k),str(v))
+              w.write(m)
+          w.close()
+          print('AUDIT '+d.to_json(orient='records'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nine-candidate-audit
+          path: results/
