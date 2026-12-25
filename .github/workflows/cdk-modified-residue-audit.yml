@@ -1,0 +1,82 @@
+name: CDK modified residue audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-modified-residue-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-structure-audit
+          run-id: 51732087626
+          github-token: ${{ github.token }}
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          name: receptor-review-v2-5L2S
+          run-id: 51733577106
+          github-token: ${{ github.token }}
+          path: cdk6_review
+      - run: |
+          mkdir -p modified_audit
+          python - <<'PY'
+          from pathlib import Path
+          import json, numpy as np, requests
+          from collections import Counter
+          import meeko
+          out=Path('modified_audit')
+          reports=[]
+          for pdb,lig in [('2R3Q','5SC'),('7SJ3','6ZV'),('5L2S','6ZV')]:
+              lines=Path(f'source/{pdb}.pdb').read_text().splitlines()
+              het=[l for l in lines if l.startswith('HETATM')]
+              native=[l for l in het if l[17:20].strip()==lig and l[21]=='A']
+              heavy=lambda l:l[76:78].strip() not in ('H','D')
+              xyz=lambda l:[float(l[30:38]),float(l[38:46]),float(l[46:54])]
+              x=np.array([xyz(l) for l in native if heavy(l)])
+              mods=[]
+              for key in sorted(set(l[17:27] for l in het if l[17:20].strip() not in (lig,'HOH','DOD'))):
+                  atoms=[l for l in het if l[17:27]==key and heavy(l)]
+                  d=float(np.linalg.norm(np.array([xyz(l) for l in atoms])[:,None,:]-x[None,:,:],axis=2).min())
+                  code=key[:3].strip()
+                  r=requests.get(f'https://data.rcsb.org/rest/v1/core/chemcomp/{code}',timeout=30);r.raise_for_status()
+                  chem=r.json()['chem_comp']
+                  mods.append(dict(residue=key,minimum_distance_A=d,heavy_atoms=len(atoms),name=chem.get('name'),type=chem.get('type'),parent=chem.get('mon_nstd_parent_comp_id')))
+              row=dict(pdb=pdb,native_records=len(native),native_heavy_records=sum(map(heavy,native)),native_elements=dict(Counter(l[76:78].strip() for l in native)),native_instances=sorted(set(l[21:27] for l in native)),modified=mods,modres=[l for l in lines if l.startswith('MODRES')],links=[l for l in lines if l.startswith('LINK')])
+              reports.append(row)
+              print('AUDIT '+json.dumps(row))
+          (out/'audit.json').write_text(json.dumps(reports,indent=2))
+          root=Path(meeko.__file__).parent
+          matches=[]
+          for p in root.rglob('*.json'):
+              try:
+                  obj=json.loads(p.read_text())
+                  if isinstance(obj,dict):
+                      for k,v in obj.items():
+                          if isinstance(v,dict):
+                              keys=sorted(set(v)&{'ACE','CSD','TPO'})
+                              if keys: matches.append(dict(file=str(p.relative_to(root)),section=k,keys=keys))
+                      keys=sorted(set(obj)&{'ACE','CSD','TPO'})
+                      if keys: matches.append(dict(file=str(p.relative_to(root)),keys=keys))
+              except (ValueError,OSError): pass
+          print('TEMPLATE_INVENTORY '+json.dumps(matches))
+          (out/'template_inventory.json').write_text(json.dumps(matches,indent=2))
+          import shutil
+          for i,p in enumerate(Path('cdk6_review').rglob('review.csv')):
+              shutil.copyfile(p,out/f'CDK6_review_{i}.csv')
+              print('CDK6_REVIEW '+p.read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-modified-residue-audit
+          path: modified_audit/
