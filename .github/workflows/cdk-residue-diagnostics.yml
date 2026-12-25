@@ -1,0 +1,56 @@
+name: CDK residue chemistry diagnostics
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-residue-diagnostics.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: approved-receptor-*-primary
+          run-id: 51736480688
+          github-token: ${{ github.token }}
+          path: recovered
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-structure-audit
+          run-id: 51732087626
+          github-token: ${{ github.token }}
+          path: original
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import math,json
+          out=Path('diagnostics');out.mkdir()
+          for pdb,ids in [('2R3Q',{36,46,152}),('7SJ3',{86})]:
+              root=Path(f'recovered/approved-receptor-{pdb}-primary')
+              logs=list(root.rglob('preparation.log'))
+              assert logs
+              for i,p in enumerate(logs):
+                  s=p.read_text(errors='replace')
+                  print('ME EKO LOG',pdb,s)
+                  (out/f'{pdb}_{i}.log').write_text(s)
+              p=root/f'proteins/_review/{pdb}/reviewed_input.pdb'
+              def atoms(path):
+                  return [dict(line=l,res=int(l[22:26]),name=l[17:20],atom=l[12:16].strip(),xyz=[float(l[i:i+8]) for i in (30,38,46)]) for l in path.read_text().splitlines() if l.startswith(('ATOM  ','HETATM')) and l[21]=='A']
+              original=atoms(Path(f'original/{pdb}.pdb'))
+              repaired=atoms(p)
+              report=[]
+              for a in repaired:
+                  if a['res'] not in ids: continue
+                  near=[dict(res=b['res'],name=b['name'],atom=b['atom'],distance=round(math.dist(a['xyz'],b['xyz']),3)) for b in repaired if a is not b and math.dist(a['xyz'],b['xyz'])<2.0]
+                  report.append(dict(atom=a,contacts=near,original=[b for b in original if b['res']==a['res'] and b['atom']==a['atom']]))
+              print('GEOMETRY '+pdb+' '+json.dumps(report))
+              (out/f'{pdb}_geometry.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdk-residue-diagnostics
+          path: diagnostics/
