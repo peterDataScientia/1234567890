@@ -1,0 +1,85 @@
+name: CDK million library screening
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-million-screen.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 pandas==2.2.3 numpy==2.3.5 scikit-learn==1.8.0 joblib==1.5.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-million-results
+          run-id: 51724225837
+          github-token: ${{ github.token }}
+          path: De_Novo_Molecular_Design/million_library
+      - run: python De_Novo_Molecular_Design/screen_million.py --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: million-screen-${{ matrix.shard }}
+          path: De_Novo_Molecular_Design/million_screen/
+  prioritize:
+    needs: screen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 pandas==2.2.3 numpy==2.3.5 scikit-learn==1.8.0 joblib==1.5.3
+      - run: pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install admet-ai==2.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: million-screen-*
+          merge-multiple: true
+          path: shards
+      - run: python De_Novo_Molecular_Design/prepare_dataset.py
+      - run: |
+          PYTHONPATH=De_Novo_Molecular_Design python - <<'PY'
+          import json,pathlib,pandas as pd,numpy as np
+          from cdk_reinforce_admet import Scorer
+          p=pathlib.Path('shards');out=pathlib.Path('results');out.mkdir()
+          rows=[json.loads(f.read_text()) for f in p.glob('audit_*.json')]
+          assert len(rows)==20 and {r['shard'] for r in rows}==set(range(20))
+          report={k:sum(r[k] for r in rows) for k in ['n','dual','point','qualified','robust']}
+          assert report['n']==126268
+          hits=pd.concat([pd.read_csv(f) for f in sorted(p.glob('hits_*.csv'))],ignore_index=True)
+          assert len(hits)==report['point']
+          hits.to_csv(out/'point_hits.csv',index=False)
+          if len(hits):
+              scorer=Scorer()
+              scored=pd.concat([scorer(hits.SMILES.iloc[i:i+128].tolist()) for i in range(0,len(hits),128)],ignore_index=True)
+              assert list(scored.SMILES)==list(hits.SMILES)
+              for c in scored:
+                  if c not in hits:hits[c]=scored[c]
+              hits.to_csv(out/'profiled_hits.csv',index=False)
+              q=hits[hits.qualified].copy()
+              cols=['dual_pIC50','selectivity_margin','ADMET_desirability','joint_similarity','QED','SA_score']
+              x=q[cols].to_numpy();x[:,-1]*=-1
+              keep=[not np.any(np.all(x>=v,axis=1)&np.any(x>v,axis=1)) for v in x]
+              q.to_csv(out/'qualified.csv',index=False)
+              q.loc[keep].to_csv(out/'pareto.csv',index=False)
+              report['pareto']=int(sum(keep))
+          else:report['pareto']=0
+          (out/'audit.json').write_text(json.dumps(report,indent=2))
+          print('AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: million-screen-final
+          path: results/
