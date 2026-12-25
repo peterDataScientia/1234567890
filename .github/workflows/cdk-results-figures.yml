@@ -39,7 +39,7 @@ jobs:
               ax.plot([lo,hi],[lo,hi],'--',color='#555555',lw=1)
               ax.set(xlim=(lo,hi),ylim=(lo,hi),aspect='equal',title=t,xlabel='Experimental pIC₅₀',ylabel='Predicted pIC₅₀')
               style_axes(ax)
-              ax.text(.04,.96,f'n = {len(d)}\nR² = {r2:.3f}\nRMSE = {rmse:.3f}',transform=ax.transAxes,va='top',bbox=dict(facecolor='white',edgecolor='none',alpha=.9))
+              ax.text(.04,.96,f'R² = {r2:.3f}\nRMSE = {rmse:.3f}',transform=ax.transAxes,va='top',bbox=dict(facecolor='white',edgecolor='none',alpha=.9))
           pd.DataFrame(rows).to_csv('results_figures/figure5_metrics.csv',index=False)
           save_figure(fig,'Figure_5_QSAR_parity',output_dir='results_figures',dpi=600)
           plt.close(fig)
@@ -48,7 +48,7 @@ jobs:
           x=np.arange(3)
           for vals,offset,color,label,ns in [(inside,-.18,'#1769aa','Within AD',[439,242,152]),(outside,.18,'#b94b37','Outside AD',[9,9,6])]:
               bars=ax.bar(x+offset,vals,.34,color=color,label=label)
-              ax.bar_label(bars,labels=[f'{v:.3f}\n(n={n})' for v,n in zip(vals,ns)],padding=3,fontsize=9)
+              ax.bar_label(bars,labels=[f'{v:.3f}' for v,n in zip(vals,ns)],padding=3,fontsize=9)
           ax.set(xticks=x,xticklabels=targets,ylabel='RMSE (pIC₅₀ units)',ylim=(0,1.85))
           style_axes(ax)
           legend_bold(ax,loc='upper left')
