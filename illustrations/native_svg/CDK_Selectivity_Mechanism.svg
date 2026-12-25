@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="766" viewBox="0 0 800 766">
+<defs>
+<radialGradient id="eb" cx="30%" cy="20%" r="90%"><stop stop-color="#c6e6ff"/><stop offset=".5" stop-color="#4b98d5"/><stop offset="1" stop-color="#17477f"/></radialGradient><radialGradient id="ep" cx="30%" cy="20%" r="90%"><stop stop-color="#e8d8ff"/><stop offset=".5" stop-color="#a177d5"/><stop offset="1" stop-color="#57318c"/></radialGradient><radialGradient id="eg" cx="30%" cy="20%" r="90%"><stop stop-color="#c7f6db"/><stop offset=".5" stop-color="#52ae80"/><stop offset="1" stop-color="#176044"/></radialGradient><radialGradient id="ec" cx="30%" cy="20%" r="90%"><stop stop-color="#ffe8b3"/><stop offset=".5" stop-color="#eebd64"/><stop offset="1" stop-color="#b17b26"/></radialGradient><radialGradient id="en" cx="30%" cy="20%" r="90%"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#d9eaf4"/><stop offset="1" stop-color="#91b5cc"/></radialGradient>
+<linearGradient id="er"><stop stop-color="#f7cf83"/><stop offset="1" stop-color="#c8872f"/></linearGradient>
+<marker id="ea" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 Z" fill="#56708a"/></marker>
+<marker id="ega" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 Z" fill="#26815a"/></marker>
+<g id="ee"><path d="M-53 -6 C-67 -21 -49 -47 -28 -45 C-12 -61 11 -51 22 -42 C45 -49 65 -27 55 -8 C72 9 53 32 35 32 C20 52 -8 45 -19 37 C-45 47 -66 21 -53 -6Z" stroke="#30465b" stroke-opacity=".35" stroke-width="1.4"/><path d="M-46 -13 Q-30 -30 -15 -25 M5 -36 Q25 -43 38 -25 M-40 12 Q-23 30 -7 24 M22 10 Q37 4 45 18" stroke="white" stroke-width="1.6" stroke-opacity=".25" fill="none"/><ellipse cx="-27" cy="-30" rx="13" ry="6" fill="#fff" opacity=".24" transform="rotate(-25 -27 -30)"/></g>
+<g id="ecy"><path d="M-24 -5 C-34 -23 -10 -38 5 -28 C24 -37 39 -12 27 1 C42 19 16 36 0 27 C-23 37 -38 14 -24 -5Z" fill="url(#ec)" stroke="#a6772c"/></g></defs>
+<rect width="800" height="766" rx="18" fill="white"/>
+<g font-family="Tahoma,sans-serif" font-weight="700" fill="#172b42" text-anchor="middle">
+<text x="400" y="30" font-size="22" fill="#172b42" font-weight="800">Dual CDK2/CDK4 Inhibition with CDK6 Sparing</text>
+<text x="400" y="53" font-size="13" fill="#172b42" font-weight="700">Proposed selectivity strategy for HR+/HER2− breast cancer</text>
+<rect x="20" y="76" width="493" height="650" rx="17" fill="#f4f8fd" stroke="#b8cfe5"/>
+<rect x="527" y="76" width="253" height="650" rx="17" fill="#f1faf5" stroke="#b6d8c7"/>
+<rect x="35" y="90" width="463" height="34" rx="8" fill="#244e79" stroke="none"/>
+<rect x="542" y="90" width="223" height="34" rx="8" fill="#276b50" stroke="none"/>
+<text x="266" y="112" font-size="15" fill="white" font-weight="700">A. Targeted antitumour mechanism</text>
+<text x="653" y="112" font-size="15" fill="white" font-weight="700">B. CDK6 sparing</text>
+<rect x="145" y="141" width="243" height="65" rx="12" fill="white" stroke="#94a3b8"/>
+<g transform="translate(174 173)" fill="none" stroke="#345775" stroke-width="2"><path d="M-15 -8 L0 -17 L15 -8 L15 8 L0 17 L-15 8Z M15 -8 L30 -17 L45 -8 L45 8 L30 17 L15 8 M45 -8 L60 -17"/><path d="M-10 -5 L0 -11 M10 -4 V5 M0 11 L-10 5 M30 -11 L40 -5"/></g>
+<text x="305" y="168" font-size="14" fill="#172b42" font-weight="700">Proposed</text>
+<text x="305" y="186" font-size="14" fill="#172b42" font-weight="700">dual inhibitor</text>
+<path d="M266 206 V221 H139 V249 M266 221 H389 V249" fill="none" stroke="#c24141" stroke-width="2.8" />
+<path d="M125 249 H153 M375 249 H403" fill="none" stroke="#c24141" stroke-width="5" />
+<rect x="555" y="141" width="197" height="65" rx="12" fill="#e0f5e8" stroke="#78b394"/>
+<text x="653" y="167" font-size="15" fill="#172b42" font-weight="700">Relative selectivity</text>
+<text x="653" y="186" font-size="13" fill="#172b42" font-weight="700">Lower CDK6 inhibition</text>
+<path d="M653 206 V242" stroke="#26815a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ega)"/>
+<use href="#ecy" transform="translate(98 300)"/><use href="#ee" transform="translate(151 294)" fill="url(#eb)"/>
+<text x="151" y="301" font-size="24" fill="white" font-weight="800">CDK2</text>
+<text x="139" y="360" font-size="15" fill="#172b42" font-weight="700">Cyclin E–CDK2</text>
+<text x="139" y="378" font-size="12" fill="#b91c1c" font-weight="700">Targeted inhibition</text>
+<use href="#ecy" transform="translate(348 300)"/><use href="#ee" transform="translate(401 294)" fill="url(#ep)"/>
+<text x="401" y="301" font-size="24" fill="white" font-weight="800">CDK4</text>
+<text x="389" y="360" font-size="15" fill="#172b42" font-weight="700">Cyclin D–CDK4</text>
+<text x="389" y="378" font-size="12" fill="#b91c1c" font-weight="700">Targeted inhibition</text>
+<use href="#ecy" transform="translate(615 300)"/><use href="#ee" transform="translate(668 294)" fill="url(#eg)"/>
+<text x="668" y="301" font-size="24" fill="white" font-weight="800">CDK6</text>
+<text x="653" y="360" font-size="15" fill="#172b42" font-weight="700">Cyclin D–CDK6</text>
+<text x="653" y="378" font-size="12" fill="#21734f" font-weight="700">Relatively spared</text>
+<path d="M139 389 V402 H266 V419 M389 389 V402 H266" fill="none" stroke="#56708a" stroke-width="2" marker-end="url(#ea)"/>
+<rect x="61" y="422" width="411" height="135" rx="12" fill="white" stroke="#b7cadc"/>
+<text x="266" y="442" font-size="15" fill="#172b42" font-weight="700">Reduced RB phosphorylation</text>
+<path d="M151 465 C126 451 109 472 125 491 C113 516 149 529 166 512 C189 523 207 494 191 478 C186 461 169 454 151 465Z" fill="url(#er)" stroke="#b47c31"/><ellipse cx="189" cy="489" rx="26" ry="20" fill="url(#ep)" stroke="#8054ad"/>
+<text x="148" y="493" font-size="18" fill="#172b42" font-weight="700">RB</text>
+<text x="189" y="494" font-size="14" fill="white" font-weight="700">E2F</text>
+<g transform="translate(275 480)"><path d="M0 0 C20 -27 40 -27 60 0 S100 27 120 0 M0 0 C20 27 40 27 60 0 S100 -27 120 0" fill="none" stroke="#4188bd" stroke-width="4"/>
+<line x1="0" y1="0" x2="0" y2="0" stroke="#8a70b7" stroke-width="2"/>
+<line x1="10" y1="-9.999999999999998" x2="10" y2="9.999999999999998" stroke="#8a70b7" stroke-width="2"/>
+<line x1="20" y1="-17.32050807568877" x2="20" y2="17.32050807568877" stroke="#8a70b7" stroke-width="2"/>
+<line x1="30" y1="-20" x2="30" y2="20" stroke="#8a70b7" stroke-width="2"/>
+<line x1="40" y1="-17.320508075688775" x2="40" y2="17.320508075688775" stroke="#8a70b7" stroke-width="2"/>
+<line x1="50" y1="-9.999999999999998" x2="50" y2="9.999999999999998" stroke="#8a70b7" stroke-width="2"/>
+<line x1="60" y1="-1.1331077795295958e-14" x2="60" y2="1.1331077795295958e-14" stroke="#8a70b7" stroke-width="2"/>
+<line x1="70" y1="9.999999999999995" x2="70" y2="-9.999999999999995" stroke="#8a70b7" stroke-width="2"/>
+<line x1="80" y1="17.320508075688767" x2="80" y2="-17.320508075688767" stroke="#8a70b7" stroke-width="2"/>
+<line x1="90" y1="20" x2="90" y2="-20" stroke="#8a70b7" stroke-width="2"/>
+<line x1="100" y1="17.32050807568877" x2="100" y2="-17.32050807568877" stroke="#8a70b7" stroke-width="2"/>
+<line x1="110" y1="9.999999999999993" x2="110" y2="-9.999999999999993" stroke="#8a70b7" stroke-width="2"/>
+<line x1="120" y1="2.2662155590591917e-14" x2="120" y2="-2.2662155590591917e-14" stroke="#8a70b7" stroke-width="2"/>
+</g>
+<path d="M222 489 H257" fill="none" stroke="#b91c1c" stroke-width="2.5" />
+<path d="M257 478 V500" fill="none" stroke="#b91c1c" stroke-width="4" />
+<text x="165" y="540" font-size="12" fill="#172b42" font-weight="700">RB–E2F complex</text>
+<text x="335" y="521" font-size="12" fill="#172b42" font-weight="700">Reduced E2F-driven</text>
+<text x="335" y="536" font-size="12" fill="#172b42" font-weight="700">transcription</text>
+<path d="M266 557 V576" fill="none" stroke="#56708a" stroke-width="2" marker-end="url(#ea)"/>
+<g transform="translate(145 634)">
+<path d="M0 -45 A45 45 0 0 1 45 0" fill="none" stroke="#5d9ad1" stroke-width="16" />
+<path d="M45 0 A45 45 0 0 1 0 45" fill="none" stroke="#b6a0d7" stroke-width="16" />
+<path d="M0 45 A45 45 0 0 1 -45 0" fill="none" stroke="#87b8a4" stroke-width="16" />
+<path d="M-45 0 A45 45 0 0 1 0 -45" fill="none" stroke="#a8b6c7" stroke-width="16" />
+<text x="26" y="-25" font-size="13" fill="#172b42" font-weight="700">G1</text>
+<text x="28" y="31" font-size="13" fill="#172b42" font-weight="700">S</text>
+<text x="-27" y="31" font-size="13" fill="#172b42" font-weight="700">G2</text>
+<text x="-28" y="-25" font-size="13" fill="#172b42" font-weight="700">M</text>
+<path d="M34 0 H57" fill="none" stroke="#b91c1c" stroke-width="5" />
+<text x="0" y="4" font-size="12" fill="#172b42" font-weight="700">Arrest</text>
+</g>
+<text x="340" y="616" font-size="17" fill="#172b42" font-weight="700">G1/S restriction</text>
+<text x="340" y="639" font-size="13" fill="#172b42" font-weight="700">Suppression of cell-cycle</text>
+<text x="340" y="656" font-size="13" fill="#172b42" font-weight="700">progression</text>
+<rect x="57" y="686" width="418" height="28" rx="7" fill="#244e79" stroke="none"/>
+<text x="266" y="704" font-size="14" fill="white" font-weight="700">Expected suppression of tumour proliferation</text>
+<path d="M653 389 V418" fill="none" stroke="#26815a" stroke-width="2" marker-end="url(#ega)"/>
+<rect x="545" y="422" width="217" height="65" rx="10" fill="white" stroke="#a5cdb8"/>
+<text x="653" y="444" font-size="13" fill="#172b42" font-weight="700">Potential preservation of</text>
+<text x="653" y="461" font-size="13" fill="#172b42" font-weight="700">haematopoietic cell</text>
+<text x="653" y="477" font-size="13" fill="#172b42" font-weight="700">proliferation</text>
+<path d="M653 487 V511" fill="none" stroke="#26815a" stroke-width="2" marker-end="url(#ega)"/>
+<g transform="translate(653 566)"><circle r="47" fill="url(#en)" stroke="#6f9bb6" stroke-width="1.5"/><circle r="42" fill="none" stroke="#fff" stroke-opacity=".65"/><path d="M-20 -12 Q-5 -25 5 -7 Q12 8 23 13" fill="none" stroke="#8054ad" stroke-width="8"/><ellipse cx="-23" cy="-15" rx="15" ry="19" transform="rotate(25 -23 -15)" fill="url(#ep)"/><ellipse cx="9" cy="-13" rx="15" ry="19" transform="rotate(-35 9 -13)" fill="url(#ep)"/><ellipse cx="21" cy="18" rx="17" ry="14" transform="rotate(30 21 18)" fill="url(#ep)"/>
+<circle cx="28" cy="0" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-21.38441775069612" cy="19.588432235983376" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="2.624969503183392" cy="-29.88493826507522" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="18.85889075049991" cy="24.603703779323734" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-31.510011385412064" cy="-5.578456999135349" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="27.84718063817224" cy="-17.706906294014352" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-8.833790111267641" cy="32.83236440267545" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-16.12375055939769" cy="-31.06484617535266" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="33.81193248108735" cy="12.359337437516235" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-34.20545567182245" cy="14.106268191232909" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="16.118802278805884" cy="-34.41197775625171" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="11.657018348214393" cy="37.21711868521518" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-24.21971671896533" cy="-14.05010042857599" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="28.32657072413557" cy="-6.213323668580744" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-17.266514346040296" cy="24.532987635793255" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-3.966874378449545" cy="-30.74514445673659" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="24.45663101756097" cy="20.636695454235753" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-32.97266564959549" cy="1.3428774925455402" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="24.116068257674748" cy="-23.966961672084604" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-1.641126341646509" cy="34.96150317607574" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-23.04519622089119" cy="-27.657167807652005" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="36.66574754906838" cy="4.962152422889314" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-31.2101631593911" cy="21.67777007822037" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="8.591949035998985" cy="-38.04179821936387" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="13.899619853352057" cy="24.306389446651707" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="-27.619976432039532" cy="-8.839508011964284" r="1.8" fill="#7e9bb5" opacity=".65"/>
+<circle cx="27.245750938605543" cy="-12.556633935552762" r="1.8" fill="#7e9bb5" opacity=".65"/>
+</g>
+<text x="653" y="630" font-size="15" fill="#172b42" font-weight="700">Neutrophil</text>
+<rect x="545" y="674" width="217" height="40" rx="8" fill="#276b50" stroke="none"/>
+<text x="653" y="690" font-size="13" fill="white" font-weight="700">Potential reduction in</text>
+<text x="653" y="705" font-size="13" fill="white" font-weight="700">neutropenia risk</text>
+<path d="M54 748 H82 M82 740 V756" fill="none" stroke="#c24141" stroke-width="2.5" />
+<text x="122" y="752" font-size="12" fill="#172b42" font-weight="700">Inhibition</text>
+<path d="M206 748 H240" fill="none" stroke="#56708a" stroke-width="2" marker-end="url(#ea)"/>
+<text x="312" y="752" font-size="12" fill="#172b42" font-weight="700">Downstream effect</text>
+<path d="M401 748 H435" stroke="#26815a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ega)"/>
+<text x="513" y="752" font-size="12" fill="#172b42" font-weight="700">Relative sparing</text>
+</g></svg>
