@@ -1,0 +1,73 @@
+name: CDK corrected receptor approval
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-corrected-receptor-approval.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3]
+        variant: [primary, alternate]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: geometry-correction-${{ matrix.pdb }}
+          run-id: 51737220692
+          github-token: ${{ github.token }}
+          path: geometry
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: 51735862920
+          github-token: ${{ github.token }}
+          path: previous
+      - run: |
+          pandock init receptor_project
+          cp geometry/corrected/${{ matrix.pdb }}.pdb receptor_project/structures/
+          cd receptor_project
+          if [ "${{ matrix.pdb }}" = "2R3Q" ]; then
+            pandock prepare receptors --input structures/2R3Q.pdb --chain A --ph 7.4 --alternate A --retain-cofactors ACE
+          else
+            pandock prepare receptors --input structures/7SJ3.pdb --chain A --ph 7.4 --alternate A --retain-cofactors ACE TPO
+          fi
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          pdb='${{ matrix.pdb }}'
+          old=json.loads(Path('../previous/histidine_assignments.json').read_text())['assignments']
+          p=Path(f'proteins/_review/{pdb}/review.csv')
+          rows=list(csv.DictReader(p.open()))
+          print('REVIEW FIELDS',list(rows[0]))
+          print('REVIEW SAMPLE',rows[0])
+          for row in rows:
+              # Match exact chain/residue identifier, using the review schema.
+              chain=row.get('chain','A')
+              resid=row.get('residue_id',row.get('resid',row.get('residue_number',row.get('resnum',''))))
+              k=f'{chain}:{resid}'
+              if k in old: row['selected_state']=old[k]['state']
+              elif not row['selected_state']:
+                  raise ValueError(f'Unresolved review row: {row}')
+          assert all(r['selected_state'] for r in rows)
+          with p.open('w') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          PY
+          pandock review --approve
+          test -s proteins/${{ matrix.pdb }}.pdbqt
+          sha256sum proteins/${{ matrix.pdb }}.pdbqt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corrected-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: receptor_project/
+          include-hidden-files: true
