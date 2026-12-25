@@ -13,13 +13,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pandas==2.2.3 numpy==2.3.5 matplotlib==3.10.8 scikit-learn==1.8.0
+      - run: pip install pandas==2.2.3 numpy==2.3.5 matplotlib==3.10.8 scikit-learn==1.8.0 figentra==0.2.1
       - run: |
           mkdir -p results_figures
           python - <<'PY'
           import pandas as pd, numpy as np, matplotlib.pyplot as plt
           from sklearn.metrics import r2_score,mean_squared_error,mean_absolute_error
           from pathlib import Path
+          from figentra import apply_style, style_axes, legend_bold, save_figure
+          apply_style()
           root=Path('De_Novo_Molecular_Design/data')
           targets=['CDK2','CDK4','CDK6']
           colors=['#1769aa','#008b75','#b94b37']
@@ -27,8 +29,7 @@ jobs:
           assert [len(d) for d in ds]==[448,251,158]
           lo=np.floor(min(d[['observed','predicted']].min().min() for d in ds))
           hi=np.ceil(max(d[['observed','predicted']].max().max() for d in ds))
-          plt.rcParams.update({'font.family':'DejaVu Sans','font.size':11,'svg.fonttype':'none','axes.spines.top':False,'axes.spines.right':False})
-          fig,axs=plt.subplots(1,3,figsize=(11,4),layout='constrained')
+          fig,axs=plt.subplots(1,3,figsize=(15,5.5),layout='constrained')
           rows=[]
           for ax,t,d,c in zip(axs,targets,ds,colors):
               x,y=d.observed,d.predicted
@@ -37,19 +38,21 @@ jobs:
               ax.scatter(x,y,s=15,alpha=.55,color=c,edgecolors='none')
               ax.plot([lo,hi],[lo,hi],'--',color='#555555',lw=1)
               ax.set(xlim=(lo,hi),ylim=(lo,hi),aspect='equal',title=t,xlabel='Experimental pIC₅₀',ylabel='Predicted pIC₅₀')
+              style_axes(ax)
               ax.text(.04,.96,f'n = {len(d)}\nR² = {r2:.3f}\nRMSE = {rmse:.3f}',transform=ax.transAxes,va='top',bbox=dict(facecolor='white',edgecolor='none',alpha=.9))
           pd.DataFrame(rows).to_csv('results_figures/figure5_metrics.csv',index=False)
-          for ext in ['svg','png','pdf']: fig.savefig(f'results_figures/Figure_5_QSAR_parity.{ext}',dpi=600,bbox_inches='tight')
+          save_figure(fig,'Figure_5_QSAR_parity',output_dir='results_figures',dpi=600)
           plt.close(fig)
           inside=[.7929614,.7333735,.5512087]; outside=[1.3319231,1.4121920,.9937193]
-          fig,ax=plt.subplots(figsize=(6.5,4),layout='constrained')
+          fig,ax=plt.subplots(figsize=(7,5),layout='constrained')
           x=np.arange(3)
           for vals,offset,color,label,ns in [(inside,-.18,'#1769aa','Within AD',[439,242,152]),(outside,.18,'#b94b37','Outside AD',[9,9,6])]:
               bars=ax.bar(x+offset,vals,.34,color=color,label=label)
               ax.bar_label(bars,labels=[f'{v:.3f}\n(n={n})' for v,n in zip(vals,ns)],padding=3,fontsize=9)
           ax.set(xticks=x,xticklabels=targets,ylabel='RMSE (pIC₅₀ units)',ylim=(0,1.85))
-          ax.legend(frameon=False,loc='upper left')
-          for ext in ['svg','png','pdf']: fig.savefig(f'results_figures/Figure_6_AD_errors.{ext}',dpi=600,bbox_inches='tight')
+          style_axes(ax)
+          legend_bold(ax,loc='upper left')
+          save_figure(fig,'Figure_6_AD_errors',output_dir='results_figures',dpi=600)
           pd.DataFrame({'target':targets,'inside_rmse':inside,'outside_rmse':outside,'inside_n':[439,242,152],'outside_n':[9,9,6]}).to_csv('results_figures/figure6_metrics.csv',index=False)
           PY
       - uses: actions/upload-artifact@v4
