@@ -1,0 +1,62 @@
+name: CDK final receptor preparation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-final-receptors.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3, 5L2S]
+        variant: [primary, alternate]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: curated-receptor-${{ matrix.pdb }}
+          run-id: 51734741552
+          github-token: ${{ github.token }}
+          path: receptor_project
+      - run: |
+          cd receptor_project
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          pdb='${{ matrix.pdb }}'
+          variant='${{ matrix.variant }}'
+          maps={'2R3Q':({71,121,268},{60,119,125},{84,161,283,295}), '7SJ3':({30},{68,95,132,138,292},{27,281}), '5L2S':(set(),{73,100,137,143,297},{67,139,255})}
+          hid,hie,amb=maps[pdb]
+          p=Path(f'proteins/_review/{pdb}/review.csv')
+          rows=list(csv.DictReader(p.open()))
+          assignments={}
+          for r in rows:
+              if r['residue_name']=='HIS':
+                  n=int(r['residue'].split(':')[1])
+                  assert n in hid|hie|amb
+                  state='HID' if n in hid else 'HIE'
+                  if n in amb and variant=='alternate': state='HID'
+                  r['selected_state']=state
+                  assignments[r['residue']]=dict(state=state,ambiguous=n in amb,pKa=r['pKa'])
+              assert r['selected_state'],r
+          with p.open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          Path('histidine_assignments.json').write_text(json.dumps(dict(variant=variant,assignments=assignments,limitation='Contact-based provisional states; ambiguous residues assigned HIE in primary and HID in alternate; not experimentally resolved.'),indent=2))
+          print('ASSIGNMENTS '+json.dumps(assignments))
+          PY
+          pandock review --approve
+          test -s proteins/${{ matrix.pdb }}.pdbqt
+          sha256sum proteins/${{ matrix.pdb }}.pdbqt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: receptor_project/
