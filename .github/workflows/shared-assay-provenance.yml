@@ -1,0 +1,60 @@
+name: Shared assay provenance audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/shared-assay-provenance.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import csv,json,gzip,collections
+          from pathlib import Path
+          p=Path('results/shared_compound_audit');o=Path('results/shared_assay_provenance');o.mkdir(parents=True,exist_ok=True)
+          assays={r['assay_chembl_id']:r for r in json.loads((p/'assay_metadata.json').read_text())}
+          docs={r['document_chembl_id']:r for r in json.loads((p/'document_metadata.json').read_text())}
+          ids={r['activity_id'] for r in csv.DictReader((p/'shared_activities.csv').open())}
+          rows=[];raw=[]
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              with gzip.open(Path('data/cdk/overlap_raw' if g.startswith('CDK') else 'data/pi3k/raw')/(g+'_raw.json.gz'),'rt') as f:records=json.load(f)
+              for r in records:
+                  if str(r['activity_id']) not in ids:continue
+                  a=assays[r['assay_chembl_id']];d=docs.get(r.get('document_chembl_id'),{})
+                  flags=[]
+                  if r.get('assay_type')!='B':flags.append('non_binding_assay')
+                  if a.get('confidence_score')!=9:flags.append('confidence_not_9')
+                  if r.get('data_validity_comment'):flags.append('validity_comment')
+                  if str(r.get('potential_duplicate'))=='1':flags.append('potential_duplicate')
+                  if r.get('standard_relation')!='=' or r.get('standard_units')!='nM' or not r.get('standard_value'):flags.append('not_exact_nM')
+                  if g=='PIK3CA' and 'p110gamma' in str(r.get('assay_description')).lower():flags.append('target_description_mismatch')
+                  if 'Takeda global kinase panel' in str(r.get('assay_description')) and str(r.get('standard_value')) in ('1000','1000.0'):flags.append('uniform_1000_panel_value_requires_source_verification')
+                  row=dict(target=g,**r)
+                  row.update(confidence_score=a.get('confidence_score'),assay_parameters=json.dumps(a.get('assay_parameters')),assay_variant=json.dumps(a.get('variant_sequence')),document_title=d.get('title'),doi=d.get('doi'),flags=';'.join(flags))
+                  rows.append(row);raw.append(dict(target=g,activity=r,assay=a,document=d))
+          assert len(rows)==len(ids),(len(rows),len(ids))
+          fields=['target','molecule_chembl_id','activity_id','assay_chembl_id','document_chembl_id','document_title','doi','src_id','type','relation','value','units','standard_type','standard_relation','standard_value','standard_units','standard_flag','activity_comment','data_validity_comment','potential_duplicate','assay_type','confidence_score','assay_description','assay_parameters','assay_variant','flags']
+          with (o/'provenance.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader();w.writerows(rows)
+          (o/'full_provenance.json').write_text(json.dumps(raw,indent=2))
+          counts=collections.Counter(x for r in rows for x in r['flags'].split(';') if x)
+          panel=[r for r in rows if 'uniform_1000' in r['flags']]
+          with (o/'panel_values.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader();w.writerows(panel)
+          report=dict(records=len(rows),flags=dict(counts),panel_records=len(panel),panel_original_fields=dict(collections.Counter(str((r.get('type'),r.get('relation'),r.get('value'),r.get('units'),r.get('activity_comment'))) for r in panel)),interpretation='Uniform values flagged for review; original experimental protocol not independently verified.')
+          (o/'summary.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/shared_assay_provenance
+          git diff --cached --quiet || git commit -m "Audit original activity fields and assay provenance"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-assay-provenance
+          path: results/shared_assay_provenance/
