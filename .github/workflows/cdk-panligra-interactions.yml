@@ -1,0 +1,55 @@
+name: CDK PanLigra interactions
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-panligra-interactions.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: [CDK-M-006, CDK-M-009]
+        pdb: [2R3Q, 7SJ3, 5L2S]
+        variant: [primary, alternate]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y libopenbabel-dev openbabel swig libcairo2-dev pkg-config
+      - run: python -m pip install panligra==1.1.0rc11
+      - uses: actions/download-artifact@v4
+        with:
+          name: dock-${{ matrix.candidate }}-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: 51822197837
+          github-token: ${{ github.token }}
+          path: dock
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.pdb == '5L2S' && 'approved' || 'corrected' }}-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: ${{ matrix.pdb == '5L2S' && '51736480688' || '51738652479' }}
+          github-token: ${{ github.token }}
+          path: receptor
+      - run: |
+          mkdir -p results
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,subprocess
+          poses=[p for p in Path('dock').rglob('*.pdbqt') if 'REMARK VINA RESULT:' in p.read_text(errors='replace')]
+          assert len(poses)==1,poses
+          receptor=Path('receptor/proteins/${{ matrix.pdb }}.pdbqt')
+          assert receptor.is_file()
+          report={k:dict(path=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for k,p in [('receptor',receptor),('ligand',poses[0])]}
+          report.update(candidate='${{ matrix.candidate }}',pdb='${{ matrix.pdb }}',variant='${{ matrix.variant }}',pose=1)
+          Path('results/provenance.json').write_text(json.dumps(report,indent=2))
+          subprocess.run(['panligra','batch','--receptor',str(receptor),'--input',str(poses[0]),'--pose','1','--output','results/interactions.html'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panligra-${{ matrix.candidate }}-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: results/
