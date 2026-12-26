@@ -1,0 +1,86 @@
+residue,residue_name,pKa,pH,suggested_state,review_required,selected_state
+A:32,ASP,3.58,7.4,ASP,False,ASP
+A:81,ASP,3.32,7.4,ASP,False,ASP
+A:102,ASP,3.57,7.4,ASP,False,ASP
+A:104,ASP,3.71,7.4,ASP,False,ASP
+A:110,ASP,4.23,7.4,ASP,False,ASP
+A:124,ASP,3.98,7.4,ASP,False,ASP
+A:134,ASP,4.64,7.4,ASP,False,ASP
+A:145,ASP,3.63,7.4,ASP,False,ASP
+A:163,ASP,2.96,7.4,ASP,False,ASP
+A:201,ASP,2.69,7.4,ASP,False,ASP
+A:224,ASP,3.58,7.4,ASP,False,ASP
+A:226,ASP,1.93,7.4,ASP,False,ASP
+A:233,ASP,3.89,7.4,ASP,False,ASP
+A:242,ASP,2.71,7.4,ASP,False,ASP
+A:246,ASP,3.89,7.4,ASP,False,ASP
+A:268,ASP,4.03,7.4,ASP,False,ASP
+A:270,ASP,3.94,7.4,ASP,False,ASP
+A:275,ASP,1.94,7.4,ASP,False,ASP
+A:14,GLU,4.6,7.4,GLU,False,GLU
+A:18,GLU,3.65,7.4,GLU,False,GLU
+A:21,GLU,4.55,7.4,GLU,False,GLU
+A:61,GLU,4.64,7.4,GLU,False,GLU
+A:69,GLU,4.17,7.4,GLU,False,GLU
+A:72,GLU,4.71,7.4,GLU,False,GLU
+A:99,GLU,3.93,7.4,GLU,False,GLU
+A:114,GLU,2.87,7.4,GLU,False,GLU
+A:120,GLU,4.03,7.4,GLU,False,GLU
+A:189,GLU,4.68,7.4,GLU,False,GLU
+A:211,GLU,6.43,7.4,GLU,True,GLU
+A:240,GLU,4.65,7.4,GLU,False,GLU
+A:241,GLU,4.14,7.4,GLU,False,GLU
+A:263,GLU,3.02,7.4,GLU,False,GLU
+A:271,GLU,4.62,7.4,GLU,False,GLU
+A:67,HIS,6.18,7.4,neutral HIS (HID/HIE review),True,HID
+A:73,HIS,4.38,7.4,neutral HIS (HID/HIE review),True,HIE
+A:100,HIS,5.17,7.4,neutral HIS (HID/HIE review),True,HIE
+A:137,HIS,6.68,7.4,neutral HIS (HID/HIE review),True,HIE
+A:139,HIS,5.77,7.4,neutral HIS (HID/HIE review),True,HID
+A:143,HIS,5.84,7.4,neutral HIS (HID/HIE review),True,HIE
+A:255,HIS,6.26,7.4,neutral HIS (HID/HIE review),True,HID
+A:297,HIS,6.29,7.4,neutral HIS (HID/HIE review),True,HIE
+A:15,CYS,9.54,7.4,protonated CYS,False,KEEP
+A:83,CYS,10.24,7.4,protonated CYS,False,KEEP
+A:207,CYS,13.0,7.4,protonated CYS,False,KEEP
+A:280,CYS,12.13,7.4,protonated CYS,False,KEEP
+A:13,TYR,11.82,7.4,protonated TYR,False,KEEP
+A:24,TYR,11.14,7.4,protonated TYR,False,KEEP
+A:108,TYR,10.89,7.4,protonated TYR,False,KEEP
+A:185,TYR,14.89,7.4,protonated TYR,False,KEEP
+A:196,TYR,10.42,7.4,protonated TYR,False,KEEP
+A:292,TYR,10.18,7.4,protonated TYR,False,KEEP
+A:299,TYR,12.84,7.4,protonated TYR,False,KEEP
+A:26,LYS,11.72,7.4,LYS,False,LYS
+A:29,LYS,10.27,7.4,LYS,False,LYS
+A:34,LYS,10.46,7.4,LYS,False,LYS
+A:43,LYS,10.43,7.4,LYS,False,LYS
+A:93,LYS,10.04,7.4,LYS,False,LYS
+A:111,LYS,10.42,7.4,LYS,False,LYS
+A:123,LYS,11.53,7.4,LYS,False,LYS
+A:147,LYS,10.38,7.4,LYS,False,LYS
+A:160,LYS,9.95,7.4,LYS,False,LYS
+A:216,LYS,9.84,7.4,LYS,False,LYS
+A:230,LYS,11.23,7.4,LYS,False,LYS
+A:257,LYS,10.45,7.4,LYS,False,LYS
+A:264,LYS,10.34,7.4,LYS,False,LYS
+A:274,LYS,11.28,7.4,LYS,False,LYS
+A:279,LYS,11.37,7.4,LYS,False,LYS
+A:287,LYS,11.36,7.4,LYS,False,LYS
+A:31,ARG,12.28,7.4,protonated ARG,False,KEEP
+A:38,ARG,13.03,7.4,protonated ARG,False,KEEP
+A:44,ARG,12.5,7.4,protonated ARG,False,KEEP
+A:46,ARG,12.39,7.4,protonated ARG,False,KEEP
+A:60,ARG,12.28,7.4,protonated ARG,False,KEEP
+A:66,ARG,12.36,7.4,protonated ARG,False,KEEP
+A:78,ARG,12.61,7.4,protonated ARG,False,KEEP
+A:131,ARG,11.88,7.4,protonated ARG,False,KEEP
+A:140,ARG,12.43,7.4,protonated ARG,False,KEEP
+A:144,ARG,12.0,7.4,protonated ARG,False,KEEP
+A:186,ARG,12.56,7.4,protonated ARG,False,KEEP
+A:214,ARG,11.13,7.4,protonated ARG,False,KEEP
+A:215,ARG,14.01,7.4,protonated ARG,False,KEEP
+A:220,ARG,12.34,7.4,protonated ARG,False,KEEP
+A:245,ARG,12.4,7.4,protonated ARG,False,KEEP
+A:251,ARG,12.35,7.4,protonated ARG,False,KEEP
+A:288,ARG,12.23,7.4,protonated ARG,False,KEEP

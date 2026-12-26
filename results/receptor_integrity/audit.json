@@ -1,0 +1,72 @@
+{
+  "source_docking_run": 51824516621,
+  "artifact_count": 12,
+  "comparison": [
+    {
+      "pdb": "2R3Q",
+      "byte_identical": false,
+      "all_atoms_identical": false,
+      "primary_only_atoms": 4,
+      "alternate_only_atoms": 4,
+      "common_atoms": 2835,
+      "common_heavy_atoms": 2335,
+      "heavy_coordinate_rmsd_A": 0.0,
+      "max_heavy_displacement_A": 0.0,
+      "changed_atom_types": 8,
+      "changed_partial_charges": 20,
+      "changed_review_states": 4,
+      "review_available": true,
+      "grid_identical": true,
+      "grid_center_distance_A": 0.0,
+      "identical_full_score_vectors": 0,
+      "identical_top_scores": 1,
+      "n_states": 18
+    },
+    {
+      "pdb": "7SJ3",
+      "byte_identical": false,
+      "all_atoms_identical": false,
+      "primary_only_atoms": 2,
+      "alternate_only_atoms": 2,
+      "common_atoms": 2647,
+      "common_heavy_atoms": 2179,
+      "heavy_coordinate_rmsd_A": 0.0,
+      "max_heavy_displacement_A": 0.0,
+      "changed_atom_types": 4,
+      "changed_partial_charges": 10,
+      "changed_review_states": 2,
+      "review_available": true,
+      "grid_identical": true,
+      "grid_center_distance_A": 0.0,
+      "identical_full_score_vectors": 18,
+      "identical_top_scores": 18,
+      "n_states": 18
+    },
+    {
+      "pdb": "5L2S",
+      "byte_identical": false,
+      "all_atoms_identical": false,
+      "primary_only_atoms": 3,
+      "alternate_only_atoms": 3,
+      "common_atoms": 2565,
+      "common_heavy_atoms": 2108,
+      "heavy_coordinate_rmsd_A": 0.0,
+      "max_heavy_displacement_A": 0.0,
+      "changed_atom_types": 6,
+      "changed_partial_charges": 15,
+      "changed_review_states": 3,
+      "review_available": true,
+      "grid_identical": true,
+      "grid_center_distance_A": 0.0,
+      "identical_full_score_vectors": 18,
+      "identical_top_scores": 18,
+      "n_states": 18
+    }
+  ],
+  "limitations": [
+    "Receptor files reconstructed from exact named historical artifacts used by the pinned workflow; original docking jobs did not record per-job receptor hashes.",
+    "PDBQT retains only explicit hydrogens and partial charges; these do not independently establish solution protonation populations.",
+    "Coordinates compared without fitting, using matching residue and atom names.",
+    "Docking grids derived from native ligand centers, with size 24 A on each axis."
+  ]
+}

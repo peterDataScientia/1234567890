@@ -1,0 +1,101 @@
+name: CDK native ligand redocking
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-native-redocking.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  redock:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pdb: [2R3Q, 7SJ3, 5L2S]
+        variant: [primary, alternate]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandocklab==0.1.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.pdb == '5L2S' && 'approved' || 'corrected' }}-receptor-${{ matrix.pdb }}-${{ matrix.variant }}
+          run-id: ${{ matrix.pdb == '5L2S' && '51736480688' || '51738652479' }}
+          github-token: ${{ github.token }}
+          path: receptor
+      - uses: actions/download-artifact@v4
+        with:
+          name: cdk-structure-audit
+          run-id: 51732087626
+          github-token: ${{ github.token }}
+          path: original
+      - run: |
+          mkdir -p native
+          python - <<'PY'
+          from pathlib import Path
+          import urllib.request,json
+          import numpy as np
+          from rdkit import Chem
+          from rdkit.Chem import AllChem
+          from meeko import MoleculePreparation,PDBQTWriterLegacy
+          pdb='${{ matrix.pdb }}'
+          code,res={'2R3Q':('5SC',501),'7SJ3':('6ZV',401),'5L2S':('6ZV',900)}[pdb]
+          lines=[l for l in Path(f'original/{pdb}.pdb').read_text().splitlines() if l.startswith('HETATM') and l[17:20].strip()==code and l[21]=='A' and int(l[22:26])==res and l[16] in (' ','A') and l[76:78].strip() not in ('H','D')]
+          assert len(lines)==(26 if pdb=='2R3Q' else 37),len(lines)
+          raw=Chem.MolFromPDBBlock('\n'.join(lines)+'\nEND\n',sanitize=False,removeHs=False,proximityBonding=True)
+          assert raw is not None
+          url=f'https://files.rcsb.org/ligands/download/{code}_ideal.sdf'
+          urllib.request.urlretrieve(url,'native/ccd_ideal.sdf')
+          template=Chem.SDMolSupplier('native/ccd_ideal.sdf',removeHs=True)[0]
+          assert template is not None and template.GetNumAtoms()==raw.GetNumAtoms()
+          mol=AllChem.AssignBondOrdersFromTemplate(template,raw)
+          Chem.SanitizeMol(mol)
+          assert np.allclose(mol.GetConformer().GetPositions(),raw.GetConformer().GetPositions())
+          Chem.MolToMolFile(mol,'native/deposited.sdf')
+          mh=Chem.AddHs(mol,addCoords=True)
+          setups=MoleculePreparation().prepare(mh)
+          assert len(setups)==1
+          s,ok,msg=PDBQTWriterLegacy.write_string(setups[0])
+          assert ok,msg
+          Path('native/ligand.pdbqt').write_text(s)
+          center=mol.GetConformer().GetPositions().mean(axis=0)
+          Path('native/center.txt').write_text(' '.join(map(str,center)))
+          print('NATIVE',code,'heavy atoms',mol.GetNumAtoms(),'center',center)
+          PY
+          read -r x y z < <(cat native/center.txt; echo)
+          pandocklab dock --receptor receptor/proteins/${{ matrix.pdb }}.pdbqt --ligand native/ligand.pdbqt --center "$x" "$y" "$z" --size 24 24 24 --output docking_run --cpu 2 --seed 2026 --exhaustiveness 32
+          find docking_run -type f
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          from rdkit import Chem
+          from rdkit.Chem import rdMolAlign
+          from meeko import PDBQTMolecule,RDKitMolCreate
+          ref=Chem.SDMolSupplier('native/deposited.sdf',removeHs=True)[0]
+          candidates=[p for p in Path('docking_run').rglob('*.pdbqt') if 'VINA RESULT' in p.read_text(errors='replace')]
+          assert len(candidates)==1, candidates
+          poses=PDBQTMolecule.from_file(str(candidates[0]),skip_typing=True)
+          mols=RDKitMolCreate.from_pdbqt_mol(poses)
+          assert len(mols)==1 and mols[0] is not None
+          m=Chem.RemoveHs(mols[0])
+          assert m.GetNumAtoms()==ref.GetNumAtoms()
+          scores=[float(l.split()[3]) for l in candidates[0].read_text().splitlines() if l.startswith('REMARK VINA RESULT:')]
+          rows=[]
+          for i,c in enumerate(m.GetConformers()):
+              rms=rdMolAlign.CalcRMS(m,ref,prbId=c.GetId(),refId=0)
+              rows.append(dict(rank=i+1,rmsd_A=rms,score=scores[i] if i<len(scores) else None))
+          assert rows
+          report=dict(pdb='${{ matrix.pdb }}',variant='${{ matrix.variant }}',top_pose_pass=rows[0]['rmsd_A']<=2.0,best_pose_pass=min(r['rmsd_A'] for r in rows)<=2.0,poses=rows)
+          Path('native/redocking_audit.json').write_text(json.dumps(report,indent=2))
+          print('REDOCK AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-redock-${{ matrix.pdb }}-${{ matrix.variant }}
+          path: |
+            native/
+            docking_run/

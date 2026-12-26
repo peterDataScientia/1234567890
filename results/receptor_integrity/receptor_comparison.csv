@@ -1,0 +1,4 @@
+pdb,byte_identical,all_atoms_identical,primary_only_atoms,alternate_only_atoms,common_atoms,common_heavy_atoms,heavy_coordinate_rmsd_A,max_heavy_displacement_A,changed_atom_types,changed_partial_charges,changed_review_states,review_available,grid_identical,grid_center_distance_A,identical_full_score_vectors,identical_top_scores,n_states
+2R3Q,False,False,4,4,2835,2335,0.0,0.0,8,20,4,True,True,0.0,0,1,18
+7SJ3,False,False,2,2,2647,2179,0.0,0.0,4,10,2,True,True,0.0,18,18,18
+5L2S,False,False,3,3,2565,2108,0.0,0.0,6,15,3,True,True,0.0,18,18,18
