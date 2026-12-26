@@ -1,0 +1,29 @@
+name: Figure 4 Rounded Frames
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/figure4_framed.yml'
+      - 'stereochemistry_audit/draw_framed_v013.py'
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.6 cairosvg==2.8.2 pillow==11.3.0
+      - run: python stereochemistry_audit/draw_framed_v013.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Figure4-rounded-v0.0.13
+          path: stereochemistry_audit/results/Figure4_CDK_v0.0.13.*
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stereochemistry_audit/results/Figure4_CDK_v0.0.13.*
+          git diff --cached --quiet || git commit -m "Save rounded Figure 4"
+          git push
