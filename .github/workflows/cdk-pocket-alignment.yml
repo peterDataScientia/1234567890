@@ -1,0 +1,86 @@
+name: CDK pocket alignment
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-pocket-alignment.yml'
+permissions:
+  contents: write
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y mafft
+      - run: |
+          mkdir -p results/pocket_alignment
+          cd results/pocket_alignment
+          for pdb in 2R3Q 7SJ3 5L2S; do
+            curl -fsSL --retry 3 "https://files.rcsb.org/download/$pdb.pdb" -o "$pdb.pdb"
+            curl -fsSL --retry 3 "https://data.rcsb.org/rest/v1/core/entry/$pdb" -o "$pdb.entry.json"
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          aa=dict(zip('ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL'.split(),'ARNDCQEGHILKMFPSTWYV'))
+          mapping={}
+          with open('chains.fasta','w') as f:
+              for p in ['2R3Q','7SJ3','5L2S']:
+                  residues={}
+                  for l in Path(p+'.pdb').read_text().splitlines():
+                      if l.startswith('ATOM  ') and l[21]=='A' and l[17:20] in aa:
+                          residues.setdefault(l[22:27].strip(),l[17:20])
+                  assert len(residues)>200,(p,len(residues))
+                  mapping[p]=list(residues.items())
+                  f.write('>'+p+'\n'+''.join(aa[x] for x in residues.values())+'\n')
+                  print(p,json.loads(Path(p+'.entry.json').read_text())['struct']['title'])
+          Path('mapping.json').write_text(json.dumps(mapping,indent=2))
+          PY
+          mafft --localpair --maxiterate 1000 chains.fasta > aligned.fasta
+          python - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          m=json.loads(Path('mapping.json').read_text())
+          seq={}
+          for l in Path('aligned.fasta').read_text().splitlines():
+              if l.startswith('>'): k=l[1:].split()[0];seq[k]=''
+              else: seq[k]+=l.strip()
+          keys=list(m); idx=dict.fromkeys(keys,0);lookup={};columns=[]
+          for i,col in enumerate(zip(*(seq[k] for k in keys)),1):
+              row={'alignment_column':i,'conserved':len(set(col))==1 and '-' not in col}
+              for k,a in zip(keys,col):
+                  label=''
+                  if a!='-':
+                      n,r=m[k][idx[k]];idx[k]+=1;label=r+n+'_A';lookup[k,label]=i
+                  row[k]=label
+              columns.append(row)
+          assert all(idx[k]==len(m[k]) for k in keys)
+          def write(name,rows,fields):
+              with open(name,'w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+          write('residue_correspondence.csv',columns,['alignment_column','conserved']+keys)
+          source=list(csv.DictReader(open('../panligra_interactions/residue_ifp.csv')))
+          observed=[];unmapped=[]
+          for r in source:
+              i=lookup.get((r['pdb'],r['residue']))
+              if i is None: unmapped.append(r);continue
+              observed.append(dict(r,**columns[i-1]))
+          fields=list(source[0])+['alignment_column','conserved']+keys
+          write('mapped_interactions.csv',observed,fields)
+          write('unmapped_interactions.csv',unmapped,list(source[0]))
+          used={r['alignment_column'] for r in observed}
+          write('observed_pocket_columns.csv',[r for r in columns if r['alignment_column'] in used],['alignment_column','conserved']+keys)
+          print('Mapped',len(observed),'unmapped',len(unmapped),'observed columns',len(used))
+          assert not unmapped,unmapped
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pocket-alignment
+          path: results/pocket_alignment/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/pocket_alignment
+          git diff --cached --quiet || git commit -m "Save CDK residue correspondence and pocket alignment"
+          git push
