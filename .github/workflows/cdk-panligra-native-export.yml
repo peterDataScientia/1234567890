@@ -44,7 +44,7 @@ jobs:
                     const a=document.querySelector('#editor').contentWindow.panligraBatch;
                     const before=a.snapshot(), q=structuredClone(before);
                     const st=q.style;
-                    Object.assign(st.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:24,bubbleColor:'#F8DCE5',textColor:'#63283F'});
+                    Object.assign(st.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:24,bubbleColor:'#FF85B3',textColor:'#63283F'});
                     Object.assign(st.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:19,textColor:'#653B83'});
                     const occupied=[];
                     const atoms=q.atoms.map(v=>({x:v.x,y:v.y,w:22,h:22}));
@@ -71,8 +71,8 @@ jobs:
                       o.x2=res.x+31*dx/L;o.y2=res.y+31*dy/L;
                       o.customLineWidth=true;o.lineWidth=2.3/Math.max(1,o.multiplicity||1);
                     }
-                    Object.assign(st.residue,{shape:'bubble',nodeSize:62,bubbleColor:'#F8DCE5',backgroundColor:'#F8DCE5',backgroundOpacity:1});
-                    for(const o of q.labels){o.styleOverrides={...o.styleOverrides,shape:'bubble',nodeSize:62,bubbleColor:'#F8DCE5',backgroundColor:'#F8DCE5',backgroundOpacity:1};o.leaderVisible=false}
+                    Object.assign(st.residue,{shape:'bubble',nodeSize:62,bubbleColor:'#FF85B3',backgroundColor:'#FF85B3',backgroundOpacity:1});
+                    for(const o of q.labels){o.styleOverrides={...o.styleOverrides,shape:'bubble',nodeSize:62,bubbleColor:'#FF85B3',backgroundColor:'#FF85B3',backgroundOpacity:1};o.leaderVisible=false}
                     const groups={};
                     for(const o of q.interactions)(groups[o.residueId+'|'+o.anchorAtom]??=[]).push(o);
                     for(const g of Object.values(groups))if(g.length>1){
