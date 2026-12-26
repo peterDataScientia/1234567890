@@ -1,0 +1,7 @@
+name,status,source,finding
+Fulvestrant,MIXTURE_SUPPORTED,https://www.ema.europa.eu/en/documents/assessment-report/fulvestrant-mylan-epar-public-assessment-report_en.pdf,Six carbon stereocentres and two sulfoxide diastereomers; verify steroid connectivity and drawing separately
+Indirubin-5-sulfonic acid,REFERENCE_KEY_MATCH,https://pubchem.ncbi.nlm.nih.gov/compound/3708,BYYOTMYLPPUWCF-UHFFFAOYSA-N matches candidate; tautomer and drawing review remain
+Compound B,REVIEW,https://pmc.ncbi.nlm.nih.gov/articles/PMC10905675/,Figure 1B and synthetic methods required; reported benzyl sulfonamide warrants connectivity review
+Compound C,REVIEW,https://pmc.ncbi.nlm.nih.gov/articles/PMC10905675/,Figure 1B and synthetic methods required
+Indirubin,REVIEW,,Resolve connectivity versus tautomer mismatch before correction
+VI 16832,REVIEW,,Manufacturer reference and stereochemistry required
