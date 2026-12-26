@@ -1,0 +1,19 @@
+Name,SMILES,reference_hint
+Trilaciclib,CN1CCN(c2ccc(Nc3ncc4cc5n(c4n3)C3(CCCCC3)CNC5=O)nc2)CC1,68029831
+INX-315,NS(=O)(=O)c1ccc(Nc2ncc3cc4n(c3n2)C2(CCCCC2)C(=O)NN4)cc1,162360412
+Compound B,NS(=O)(=O)c1ccc(Nc2ncc3cc4n(c3n2)C2(CCCCC2)CN=C4)cc1,Dietrich 2024 Fig 1B provisional
+Compound C,C[C@@H]1NC(=O)C2(CCCCC2)n2c1cc1cnc(Nc3ccc(S(N)(=O)=O)cc3)nc12,Dietrich 2024 Fig 1B provisional
+Palbociclib,CC(=O)c1c(C)c2cnc(Nc3ccc(N4CCNCC4)cn3)nc2n(C2CCCC2)c1=O,5330286
+Ribociclib,CN(C)C(=O)c1cc2cnc(Nc3ccc(N4CCNCC4)cn3)nc2n1C1CCCC1,44631912
+Abemaciclib,CCN1CCN(Cc2ccc(Nc3ncc(F)c(-c4cc(F)c5nc(C)n(C(C)C)c5c4)n3)nc2)CC1,46220502
+Ebvaciclib,C[C@@]1(O)CCC[C@H]1n1c(=O)c(C(F)F)cc2cnc(NC3CCN(S(C)(=O)=O)CC3)nc21,
+Atirmociclib,CC(C)n1c(C(C)(C)O)nc2c(F)cc(-c3nc(N[C@@H]4CCOC[C@H]4O)ncc3Cl)cc21,146219790
+Tegtociclib,COCc1cc(C(=O)Nc2cc([C@H]3CC[C@@H](OC(=O)NC(C)C)C3)[nH]n2)n(C)n1,
+Culmerciclib,CC(C)c1c2cc(-c3nc(Nc4ccc(N5CCNCC5)cn4)ncc3F)ccc2nn1C,
+Indirubin,O=C1Nc2ccccc2/C1=C1/Nc2ccccc2C1=O,
+Indirubin-5-sulfonic acid,O=S(C1=CC2=C(NC(/C2=C3NC4=C(C=CC=C4)C/3=O)=O)C=C1)(O)=O,
+Hymenialdisine,NC1=N/C(=C2/CCNC(=O)c3[nH]c(Br)cc32)C(=O)N1,
+Staurosporine,CN[C@@H]1C[C@H]2O[C@@](C)([C@@H]1OC)n1c3ccccc3c3c4c(c5c6ccccc6n2c5c31)C(=O)NC4,
+Fulvestrant,C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)[C@@H](CC4=C3C=CC(=C4)O)CCCCCCCCCS(=O)CCCC(C(F)(F)F)(F)F,
+Letrozole,C1=CC(=CC=C1C#N)C(C2=CC=C(C=C2)C#N)N3C=NC=N3,
+VI 16832,O=C1C=CC2=CN=C(NC3=CC=C(OCCN)C=C3)N=C2N1C4C(C5)CCC5C4,

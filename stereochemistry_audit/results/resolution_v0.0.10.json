@@ -1,0 +1,14 @@
+{
+  "candidate": "BYYOTMYLPPUWCF-UHFFFAOYSA-N",
+  "reference": "IHBOEHLUIBMBMY-BUHFOSPRSA-N",
+  "same_graph": false,
+  "same_canonical_tautomer": true,
+  "mcs_atoms": 13,
+  "mcs_timed_out": false,
+  "heavy_atoms": [
+    24,
+    24
+  ],
+  "reference_source": "https://www.medchemexpress.com/indirubin-5-sulfonate.html",
+  "figure_verified": false
+}
