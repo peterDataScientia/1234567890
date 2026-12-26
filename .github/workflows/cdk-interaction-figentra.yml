@@ -1,0 +1,67 @@
+name: CDK interaction diagrams Figentra
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-interaction-figentra.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install figentra==0.2.1 matplotlib numpy
+      - run: |
+          mkdir -p results/interaction_figentra
+          python - <<'PY'
+          import matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          from matplotlib.patches import FancyBboxPatch
+          from matplotlib.lines import Line2D
+          from figentra import apply_style,save_figure
+          import csv,numpy as np
+          apply_style()
+          rows=list(csv.DictReader(open('results/panligra_interactions/interactions.csv')))
+          colors={'HB':'#1675b8','HPI':'#32834b','SB':'#b53939','XB':'#8c51a4'}
+          names={'HB':'Hydrogen bond','HPI':'Hydrophobic','SB':'Salt bridge','XB':'Halogen bond'}
+          fig,axes=plt.subplots(2,3,figsize=(15,10))
+          for j,c in enumerate(['CDK-M-006','CDK-M-009']):
+              for i,(p,target) in enumerate(zip(['2R3Q','7SJ3','5L2S'],['CDK2','CDK4','CDK6'])):
+                  ax=axes[j,i];ax.set_xlim(-1.35,1.35);ax.set_ylim(-1.25,1.35);ax.axis('off')
+                  ax.add_patch(FancyBboxPatch((.01,.01),.98,.98,boxstyle='round,pad=0,rounding_size=.025',transform=ax.transAxes,fill=False,lw=2))
+                  ax.text(-1.23,1.23,chr(65+j*3+i),fontsize=15,weight='bold',va='top')
+                  ax.text(0,1.22,f'{c} | {target}',ha='center',va='top',weight='bold',fontsize=12)
+                  data=[r for r in rows if r['candidate']==c and r['pdb']==p and r['variant']=='primary']
+                  assert data
+                  residues=sorted(set(r['sourceResidue'] for r in data))
+                  ax.text(0,0,c,ha='center',va='center',weight='bold',bbox=dict(boxstyle='round,pad=.45',fc='white',ec='black',lw=1.6),zorder=5)
+                  for k,res in enumerate(residues):
+                      theta=2*np.pi*k/len(residues)+np.pi/2
+                      x=.91*np.cos(theta);y=.79*np.sin(theta)-.03
+                      rr=[r for r in data if r['sourceResidue']==res]
+                      for m,r in enumerate(rr):
+                          shift=(m-(len(rr)-1)/2)*.055
+                          ax.plot([0,x+shift],[0,y],color=colors.get(r['type'],'gray'),lw=1.7,ls='--',zorder=1)
+                      labels='\n'.join(f"{r['type']} {float(r['originalDistance']):.2f} Å" for r in rr)
+                      ax.text(x,y,res.replace('_A','')+'\n'+labels,ha='center',va='center',fontsize=8.5,weight='bold',bbox=dict(boxstyle='round,pad=.25',fc='white',ec=colors.get(rr[0]['type'],'gray'),lw=1.2),zorder=4)
+          fig.subplots_adjust(left=.025,right=.975,top=.98,bottom=.11,wspace=.06,hspace=.08)
+          fig.legend(handles=[Line2D([0],[0],color=v,ls='--',lw=2,label=names[k]) for k,v in colors.items()],loc='lower center',ncol=4,frameon=False,prop={'weight':'bold','size':11})
+          fig.text(.5,.065,'Schematic residue interaction networks | PanLigra rank-1 poses, primary receptors',ha='center',fontsize=10)
+          save_figure(fig,'Figure_Interaction_Networks_Figentra',output_dir='results/interaction_figentra',formats=('png','pdf','svg'),dpi=600,close=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: figentra-interaction-networks
+          path: results/interaction_figentra/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/interaction_figentra
+          git diff --cached --quiet || git commit -m "Save Figentra residue interaction networks"
+          git push
