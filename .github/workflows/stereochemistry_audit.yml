@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install rdkit==2025.9.6
-      - run: python stereochemistry_audit/compare_bc.py
+      - run: python stereochemistry_audit/audit_v007.py
       - uses: actions/upload-artifact@v4
         with:
-          name: CDK-audit-v0.0.6
+          name: CDK-audit-v0.0.7
           path: stereochemistry_audit/results/
       - run: |
           git config user.name "github-actions[bot]"
