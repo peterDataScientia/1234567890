@@ -1,0 +1,139 @@
+name: CDK Stage 1 receptor integrity audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-receptor-integrity-audit.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Audit historical receptor and grid artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import csv, json, hashlib, zipfile, io, subprocess, os, math, collections
+          from pathlib import Path
+          from itertools import product
+          out=Path('results/receptor_integrity'); out.mkdir(parents=True,exist_ok=True)
+          repo=os.environ['GITHUB_REPOSITORY']
+          sha=lambda data: hashlib.sha256(data).hexdigest()
+          ids={'2R3Q':(17829552816,17829739839,17829907895,17830687754),
+               '7SJ3':(17830670263,17829901894,17829899117,17829794576),
+               '5L2S':(17829156574,17828548491,17830932035,17830482530)}
+          def call(path):
+              return subprocess.check_output(['gh','api',path])
+          def archive(aid,expected,run):
+              meta=json.loads(call(f'repos/{repo}/actions/artifacts/{aid}'))
+              assert meta['name']==expected and meta['workflow_run']['id']==run and not meta['expired'],meta
+              b=call(f'repos/{repo}/actions/artifacts/{aid}/zip')
+              digest=sha(b)
+              if meta.get('digest'): assert meta['digest']=='sha256:'+digest
+              return zipfile.ZipFile(io.BytesIO(b)),digest
+          def find(z,path):
+              names=[n for n in z.namelist() if n.rstrip('/')==path or n.endswith('/'+path)]
+              assert len(names)==1,(path,names)
+              return names[0],z.read(names[0])
+          def atoms(b):
+              result={}
+              for l in b.decode().splitlines():
+                  if not l.startswith(('ATOM  ','HETATM')): continue
+                  key=(l[21:22],l[22:27].strip(),l[17:20].strip(),l[12:16].strip(),l[16:17])
+                  assert key not in result, key
+                  typ=l.split()[-1]
+                  charge=float(l[70:76])
+                  xyz=tuple(float(l[i:i+8]) for i in (30,38,46))
+                  assert all(math.isfinite(x) for x in (*xyz,charge))
+                  result[key]=(xyz,typ,charge)
+              assert result
+              return result
+          def hydrogen(v): return v[1].upper() in ('H','HD','HS','D')
+          def write_csv(name,rows,fields=None):
+              with (out/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields or list(rows[0]));w.writeheader();w.writerows(rows)
+          entries={}; manifest=[]; review_rows=[]; archive_files=[]
+          for pdb,variant in product(ids,('primary','alternate')):
+              i=int(variant=='alternate'); rid=ids[pdb][i]; gid=ids[pdb][i+2]
+              run=51736480688 if pdb=='5L2S' else 51738652479
+              prefix='approved' if pdb=='5L2S' else 'corrected'
+              name=f'{prefix}-receptor-{pdb}-{variant}'
+              z,digest=archive(rid,name,run)
+              for n in z.namelist():
+                  if not n.endswith('/'): archive_files.append(dict(pdb=pdb,variant=variant,artifact_id=rid,path=n,size=z.getinfo(n).file_size))
+              path,b=find(z,f'proteins/{pdb}.pdbqt')
+              a=atoms(b)
+              review={}
+              try:
+                  rp,rb=find(z,f'proteins/_review/{pdb}/review.csv')
+                  for row in csv.DictReader(io.StringIO(rb.decode('utf-8-sig'))):
+                      key=row.get('residue') or str(row)
+                      review[key]=row.get('selected_state','')
+                      review_rows.append(dict(pdb=pdb,variant=variant,residue=key,residue_name=row.get('residue_name',''),selected_state=review[key],raw=json.dumps(row,sort_keys=True)))
+                  review_hash=sha(rb)
+                  (out/f'{pdb}_{variant}_review.csv').write_bytes(rb)
+              except AssertionError:
+                  review_hash=''
+              g,gdigest=archive(gid,f'native-redock-{pdb}-{variant}',51739649378)
+              gp,gb=find(g,'native/center.txt')
+              center=tuple(map(float,gb.decode().split()));assert len(center)==3
+              redock_path,redock_bytes=find(g,'native/redocking_audit.json')
+              redock=json.loads(redock_bytes)
+              assert redock['pdb']==pdb and redock['variant']==variant
+              manifest.append(dict(pdb=pdb,variant=variant,receptor_run=run,receptor_artifact=rid,receptor_archive_sha256=digest,receptor_path=path,receptor_sha256=sha(b),atoms=len(a),hydrogen_atoms=sum(map(hydrogen,a.values())),heavy_atoms=sum(not hydrogen(v) for v in a.values()),partial_charge_sum=round(sum(v[2] for v in a.values()),5),review_sha256=review_hash,review_count=len(review),grid_artifact=gid,grid_archive_sha256=gdigest,grid_path=gp,grid_sha256=sha(gb),center_x=center[0],center_y=center[1],center_z=center[2],size_x=24,size_y=24,size_z=24,native_top_rmsd=redock['poses'][0]['rmsd_A'],native_best_rmsd=min(r['rmsd_A'] for r in redock['poses'])))
+              entries[pdb,variant]=(a,review,center,sha(b))
+          write_csv('receptor_manifest.csv',manifest)
+          write_csv('archive_inventory.csv',archive_files)
+          write_csv('protonation_review.csv',review_rows,['pdb','variant','residue','residue_name','selected_state','raw'])
+          scores={}
+          for row in csv.DictReader(Path('results/m006_sensitivity/scores.csv').open()):
+              key=int(row['state']),row['pdb'],row['variant']
+              assert key not in scores
+              scores[key]=json.loads(row['all_scores'])
+          assert len(scores)==108
+          comparisons=[]; atom_diffs=[]; review_diffs=[]
+          for pdb in ids:
+              a,ra,ga,ha=entries[pdb,'primary']; b,rb,gb,hb=entries[pdb,'alternate']
+              common=set(a)&set(b); heavy={k for k in common if not hydrogen(a[k]) and not hydrogen(b[k])}
+              dist={k:math.dist(a[k][0],b[k][0]) for k in common}
+              for k in sorted(set(a)|set(b)):
+                  x=a.get(k);y=b.get(k)
+                  if x!=y:
+                      atom_diffs.append(dict(pdb=pdb,atom='|'.join(k),primary=json.dumps(x),alternate=json.dumps(y),distance_A=dist.get(k,'')))
+              for k in sorted(set(ra)|set(rb)):
+                  if ra.get(k)!=rb.get(k): review_diffs.append(dict(pdb=pdb,residue=k,primary=ra.get(k,''),alternate=rb.get(k,'')))
+              same=sum(scores[s,pdb,'primary']==scores[s,pdb,'alternate'] for s in range(18))
+              same_top=sum(scores[s,pdb,'primary'][0]==scores[s,pdb,'alternate'][0] for s in range(18))
+              comparisons.append(dict(pdb=pdb,byte_identical=ha==hb,all_atoms_identical=a==b,primary_only_atoms=len(set(a)-set(b)),alternate_only_atoms=len(set(b)-set(a)),common_atoms=len(common),common_heavy_atoms=len(heavy),heavy_coordinate_rmsd_A=math.sqrt(sum(dist[k]**2 for k in heavy)/len(heavy)) if heavy else None,max_heavy_displacement_A=max((dist[k] for k in heavy),default=None),changed_atom_types=sum(a[k][1]!=b[k][1] for k in common),changed_partial_charges=sum(a[k][2]!=b[k][2] for k in common),changed_review_states=sum(ra.get(k)!=rb.get(k) for k in set(ra)|set(rb)),review_available=bool(ra and rb),grid_identical=ga==gb,grid_center_distance_A=math.dist(ga,gb),identical_full_score_vectors=same,identical_top_scores=same_top,n_states=18))
+          write_csv('receptor_comparison.csv',comparisons)
+          write_csv('atom_differences.csv',atom_diffs,['pdb','atom','primary','alternate','distance_A'])
+          write_csv('protonation_differences.csv',review_diffs,['pdb','residue','primary','alternate'])
+          sources={
+              'sensitivity_workflow':('d0a8a5730b3fdbc14b6f068259dfe6659f402c8a','cdk-m006-state-docking.yml'),
+              'corrected_approval_workflow':('c875d2af76e66081e32b7292d7ec5409a0826647','cdk-corrected-receptor-approval.yml'),
+              'approval_workflow':('330074966bc8fd9396b32f035ed4a4a10b3fa99c','cdk-receptor-approval-recovery.yml'),
+              'native_redocking_workflow':('13d1120a9cbb3dad10d292a723a7f88914c562ef','cdk-native-redocking.yml')}
+          for label,(commit,file) in sources.items():
+              data=subprocess.check_output(['git','show',f'{commit}:.github/workflows/{file}'])
+              (out/f'{label}.txt').write_bytes(data)
+          report=dict(source_docking_run=51824516621,artifact_count=12,comparison=comparisons,limitations=['Receptor files reconstructed from exact named historical artifacts used by the pinned workflow; original docking jobs did not record per-job receptor hashes.','PDBQT retains only explicit hydrogens and partial charges; these do not independently establish solution protonation populations.','Coordinates compared without fitting, using matching residue and atom names.','Docking grids derived from native ligand centers, with size 24 A on each axis.'])
+          (out/'audit.json').write_text(json.dumps(report,indent=2))
+          print('RECEPTOR AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-receptor-integrity-audit
+          path: results/receptor_integrity/
+      - name: Save audit results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add results/receptor_integrity
+          git diff --cached --quiet || git commit -m 'Save CDK Stage 1 receptor integrity audit'
+          git push
