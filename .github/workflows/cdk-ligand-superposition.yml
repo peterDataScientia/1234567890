@@ -1,0 +1,78 @@
+name: CDK ligand superposition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-ligand-superposition.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51822197837
+          pattern: dock-*-primary
+          path: poses
+      - run: |
+          python - <<'PY'
+          import numpy as np,json,csv,itertools
+          from pathlib import Path
+          out=Path('results/ligand_superposition');out.mkdir(parents=True,exist_ok=True)
+          transforms=json.loads(Path('results/pocket_superposition/transforms.json').read_text())
+          ids=['2R3Q','7SJ3','5L2S']
+          def read(p):
+              lines=p.read_text().splitlines()
+              if any(l.startswith('MODEL') for l in lines):
+                  start=next(i for i,l in enumerate(lines) if l.startswith('MODEL'))
+                  lines=lines[start+1:];lines=lines[:next((i for i,l in enumerate(lines) if l.startswith('ENDMDL')),len(lines))]
+              return [l for l in lines if l.startswith(('ATOM  ','HETATM'))]
+          def heavy(lines):
+              return [l for l in lines if l.split()[-1] not in ('H','HD','HS')]
+          def coords(lines):
+              return np.array([[float(l[i:i+8]) for i in (30,38,46)] for l in lines])
+          summary=[]
+          for c in ['CDK-M-006','CDK-M-009']:
+              poses={}
+              for p in ids:
+                  folder=Path('poses')/f'dock-{c}-{p}-primary'
+                  files=[f for f in folder.rglob('*.pdbqt') if 'REMARK VINA RESULT:' in f.read_text()]
+                  assert len(files)==1,(folder,files)
+                  poses[p]=read(files[0])
+              for a,b in itertools.combinations(ids,2):
+                  for mode in ['global','observed_pocket']:
+                      tr=next(t for t in transforms if t['mobile']==a and t['reference']==b and t['fit']==mode)
+                      R=np.array(tr['rotation']);t=np.array(tr['translation'])
+                      A=heavy(poses[a]);B=heavy(poses[b]);x=coords(A)@R+t;y=coords(B)
+                      assert len(x)==len(y)
+                      keys=lambda ls:[(l[6:11].strip(),l[12:16].strip(),l.split()[-1]) for l in ls]
+                      matched=keys(A)==keys(B) and len(set(keys(A)))==len(A)
+                      d=np.linalg.norm(x[:,None,:]-y[None,:,:],axis=2)
+                      summary.append(dict(candidate=c,mobile=a,reference=b,fit=mode,n_heavy=len(x),atom_labels_match=matched,label_order_RMSD=float(np.sqrt(np.mean(np.sum((x-y)**2,axis=1)))) if matched else '',centroid_distance=float(np.linalg.norm(x.mean(0)-y.mean(0))),symmetric_nearest_atom_RMSD=float(np.sqrt((np.mean(d.min(0)**2)+np.mean(d.min(1)**2))/2))))
+                      for p,ls in [(a,poses[a]),(b,poses[b])]:
+                          xyz=coords(ls)
+                          if p==a:xyz=xyz@R+t
+                          lines=[l[:30]+''.join(f'{v:8.3f}' for v in q)+l[54:] for l,q in zip(ls,xyz)]
+                          (out/f'{c}_{a}_vs_{b}_{mode}_{p}.pdbqt').write_text('\n'.join(lines)+'\n')
+          with (out/'summary.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(summary[0]));w.writeheader();w.writerows(summary)
+          print((out/'summary.csv').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ligand-superposition
+          path: results/ligand_superposition/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/ligand_superposition
+          git diff --cached --quiet || git commit -m "Save aligned ligand poses and orientation metrics"
+          git push
