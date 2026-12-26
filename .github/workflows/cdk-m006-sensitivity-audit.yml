@@ -12,12 +12,64 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Recover all 108 docking artifacts (paginated)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p inputs
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/51824516621/artifacts?per_page=100" --jq '.artifacts[] | select(.name | startswith("m006-state-")) | [.id, .name, .expired] | @tsv' > /tmp/m006-artifacts.tsv
+          cat /tmp/m006-artifacts.tsv
+          test "$(wc -l < /tmp/m006-artifacts.tsv)" -eq 108
+          test "$(cut -f2 /tmp/m006-artifacts.tsv | sort -u | wc -l)" -eq 108
+          while IFS=
+      - run: |
+          python - <<'PY'
+          import csv,json,statistics,itertools
+          from pathlib import Path
+          out=Path('results/m006_sensitivity'); out.mkdir(parents=True,exist_ok=True)
+          rows={}
+          for p in Path('inputs').rglob('docking_audit.json'):
+              r=json.loads(p.read_text())
+              k=(int(r['state']),r['pdb'],r['variant'])
+              assert k not in rows,k
+              assert r['candidate']=='CDK-M-006' and r['scores'] and r['top_score']==r['scores'][0],r
+              rows[k]=r
+          expected=set(itertools.product(range(18),['2R3Q','7SJ3','5L2S'],['primary','alternate']))
+          assert set(rows)==expected,(expected-set(rows),set(rows)-expected)
+          def write(name,records):
+              with (out/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(records[0])); w.writeheader(); w.writerows(records)
+          write('scores.csv',[dict(state=k[0],pdb=k[1],variant=k[2],top_score=r['top_score'],pose_count=len(r['scores']),all_scores=json.dumps(r['scores'])) for k,r in sorted(rows.items())])
+          summary=[]
+          for pdb,v in itertools.product(['2R3Q','7SJ3','5L2S'],['primary','alternate']):
+              a=[rows[s,pdb,v]['top_score'] for s in range(18)]
+              summary.append(dict(pdb=pdb,variant=v,n=len(a),minimum=min(a),maximum=max(a),mean=statistics.mean(a),median=statistics.median(a),sd=statistics.stdev(a)))
+          write('summary.csv',summary)
+          contrasts=[]
+          for s,v in itertools.product(range(18),['primary','alternate']):
+              a,b,c=[rows[s,p,v]['top_score'] for p in ['2R3Q','7SJ3','5L2S']]
+              contrasts.append(dict(state=s,variant=v,score_2R3Q=a,score_7SJ3=b,score_5L2S=c,delta_5L2S_minus_2R3Q=c-a,delta_5L2S_minus_7SJ3=c-b,both_positive=c>a and c>b))
+          write('contrasts.csv',contrasts)
+          print('AUDIT',json.dumps(dict(n=len(rows),summary=summary,both_positive=sum(r['both_positive'] for r in contrasts),contrasts=contrasts)))
+          PY
+      - uses: actions/upload-artifact@v4
         with:
-          run-id: 51824516621
-          github-token: ${{ github.token }}
-          pattern: m006-state-*
-          path: inputs
+          name: m006-consolidated-audit
+          path: results/m006_sensitivity/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add results/m006_sensitivity
+          git diff --cached --quiet || git commit -m 'Save validated M006 sensitivity audit CSVs'
+          git push
+\t' read -r id name expired; do
+            test "$expired" = false
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/m006-artifact.zip
+            mkdir -p "inputs/$name"
+            unzip -q /tmp/m006-artifact.zip -d "inputs/$name"
+          done < /tmp/m006-artifacts.tsv
+          echo "Recovered all 108 artifacts"
       - run: |
           python - <<'PY'
           import csv,json,statistics,itertools
