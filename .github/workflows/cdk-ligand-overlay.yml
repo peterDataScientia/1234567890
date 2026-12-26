@@ -1,0 +1,88 @@
+name: CDK ligand overlays
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-ligand-overlay.yml'
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y pymol xvfb python3-pil
+      - run: |
+          mkdir -p results/ligand_overlay
+          cat > /tmp/render.py <<'PY'
+          from pymol import cmd
+          from pathlib import Path
+          import itertools
+          src=Path('results/ligand_superposition')
+          out=Path('results/ligand_overlay')
+          ids=['2R3Q','7SJ3','5L2S']
+          colors={'2R3Q':'marine','7SJ3':'forest','5L2S':'orange'}
+          for c in ['CDK-M-006','CDK-M-009']:
+              for a,b in itertools.combinations(ids,2):
+                  cmd.reinitialize()
+                  for p in [a,b]:
+                      f=src/f'{c}_{a}_vs_{b}_observed_pocket_{p}.pdbqt'
+                      assert f.exists(),f
+                      # Strip PDBQT charge/type fields; preserve atom coordinates and infer elements.
+                      lines=[]
+                      for l in f.read_text().splitlines():
+                          if l.startswith(('ATOM  ','HETATM')):
+                              typ=l.split()[-1]
+                              el={'A':'C','NA':'N','OA':'O','SA':'S','HD':'H','HS':'H'}.get(typ,typ)
+                              lines.append(l[:66].ljust(76)+el.rjust(2))
+                      temp=out/f'{c}_{a}_{b}_{p}.pdb'
+                      temp.write_text('\n'.join(lines)+'\nEND\n')
+                      cmd.load(str(temp),'lig_'+p)
+                      cmd.remove('hydro')
+                      cmd.color(colors[p],'lig_'+p)
+                  cmd.hide('everything')
+                  cmd.show('sticks','all')
+                  cmd.set('stick_radius',0.19)
+                  cmd.set('stick_quality',16)
+                  cmd.bg_color('white')
+                  cmd.set('ray_opaque_background',1)
+                  cmd.set('ray_shadows',0)
+                  cmd.set('antialias',2)
+                  cmd.set('orthoscopic',1)
+                  cmd.orient('all')
+                  cmd.zoom('all',3)
+                  cmd.png(str(out/f'{c}_{a}_{b}.png'),width=1800,height=1400,dpi=300,ray=1)
+                  cmd.save(str(out/f'{c}_{a}_{b}.pse'))
+          cmd.quit()
+          PY
+          xvfb-run -a /usr/bin/pymol -cq /tmp/render.py
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image,ImageDraw,ImageFont
+          from pathlib import Path
+          p=Path('results/ligand_overlay')
+          font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+          title=ImageFont.truetype(font,44); small=ImageFont.truetype(font,32)
+          ids=['2R3Q','7SJ3','5L2S']
+          pairs=[('2R3Q','7SJ3'),('2R3Q','5L2S'),('7SJ3','5L2S')]
+          canvas=Image.new('RGB',(5400,3200),'white');d=ImageDraw.Draw(canvas)
+          for j,c in enumerate(['CDK-M-006','CDK-M-009']):
+              for i,(a,b) in enumerate(pairs):
+                  im=Image.open(p/f'{c}_{a}_{b}.png').convert('RGB')
+                  x=i*1800;y=j*1540
+                  canvas.paste(im,(x,y+90))
+                  d.text((x+55,y+20),f'{chr(65+j*3+i)}   {c} | {a} vs {b}',font=title,fill='black')
+          for i,(label,color) in enumerate([('2R3Q / CDK2','#0000cc'),('7SJ3 / CDK4','#228b22'),('5L2S / CDK6','#ff8800')]):
+              x=120+i*1750;d.rectangle((x,3110,x+55,3150),fill=color);d.text((x+75,3105),label,font=small,fill='black')
+          canvas.save(p/'Figure_Ligand_Overlays.png',dpi=(300,300))
+          PY
+          test -s results/ligand_overlay/Figure_Ligand_Overlays.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ligand-overlay-figures
+          path: results/ligand_overlay/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/ligand_overlay
+          git diff --cached --quiet || git commit -m "Save PyMOL ligand overlay panels and sessions"
+          git push
