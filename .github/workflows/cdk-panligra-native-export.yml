@@ -1,4 +1,4 @@
-name: PanLigra native figure export
+name: PanLigra native figure export and layout audit
 on:
   workflow_dispatch:
   push:
@@ -40,7 +40,35 @@ jobs:
                   name=re.search(r'CDK-M-00[69]',str(p)).group()+'_'+re.search(r'2R3Q|7SJ3|5L2S',str(p)).group()
                   print(name,page.locator('button').all_text_contents())
                   page.wait_for_function("document.querySelector('#editor').contentWindow.panligraBatch")
-                  result=page.evaluate("""async()=>{const a=document.querySelector('#editor').contentWindow.panligraBatch;const s=a.style();Object.assign(s.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:20,bubbleColor:'#B4E4DE',textColor:'#153D40'});Object.assign(s.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:17,textColor:'#653B83'});a.applyStyle(s);return a.svg()}""")
+                  result=page.evaluate("""async()=>{
+                    const a=document.querySelector('#editor').contentWindow.panligraBatch;
+                    const before=a.snapshot(), q=structuredClone(before);
+                    const st=q.style;
+                    Object.assign(st.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:20,bubbleColor:'#B4E4DE',textColor:'#153D40'});
+                    Object.assign(st.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:16,textColor:'#653B83'});
+                    const occupied=[];
+                    const atoms=q.atoms.map(v=>({x:v.x,y:v.y,w:22,h:22}));
+                    const bonds=q.bonds.map(b=>{const u=q.atoms.find(v=>v.id===b.a),v=q.atoms.find(v=>v.id===b.b);return u&&v?[u,v]:null}).filter(Boolean);
+                    const obstacles=[...atoms];
+                    for(const [u,v] of bonds)for(let t=.15;t<1;t+=.15)obstacles.push({x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t,w:10,h:10});
+                    function overlap(a,b){return Math.max(0,(a.w+b.w)/2+5-Math.abs(a.x-b.x))*Math.max(0,(a.h+b.h)/2+5-Math.abs(a.y-b.y))}
+                    function place(o,w,h,max){
+                      const x=o.x,y=o.y;let best={x,y},cost=Infinity;
+                      for(let r=0;r<=max;r+=8)for(let k=0;k<(r?24:1);k++){
+                        const ang=k*Math.PI/12, p={x:x+r*Math.cos(ang),y:y+r*Math.sin(ang),w,h};
+                        if(p.x-w/2<12||p.y-h/2<12||p.x+w/2>q.width-12||p.y+h/2>q.height-70)continue;
+                        const c=[...obstacles,...occupied].reduce((n,b)=>n+overlap(p,b),0)*10+r;
+                        if(c<cost){cost=c;best=p}
+                      }
+                      o.x=best.x;o.y=best.y;occupied.push({...best,w,h});
+                    }
+                    for(const o of q.labels){o.nodeSize=60;place(o,64,64,100)}
+                    for(const o of q.distances){place(o,Math.max(66,o.displayText.length*9),23,100)}
+                    a.restore(q);a.applyStyle(st);
+                    const after=a.snapshot();
+                    for(const key of ['atoms','bonds','scientificData'])if(JSON.stringify(before[key])!==JSON.stringify(after[key]))throw Error('Scientific data changed: '+key);
+                    return a.svg()
+                  }""")
                   (out/(name+'.svg')).write_text(result)
                   with page.expect_download() as dl:
                       page.get_by_role('button',name='Save editable HTML').click()
