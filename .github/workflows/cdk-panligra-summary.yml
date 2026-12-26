@@ -1,0 +1,61 @@
+name: CDK PanLigra summary
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-panligra-summary.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: panligra-*
+          run-id: 51948818202
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          python - <<'PY'
+          import json,csv,re,collections
+          from pathlib import Path
+          out=Path('results/panligra_interactions');out.mkdir(parents=True,exist_ok=True)
+          files=sorted(Path('input').rglob('interactions.html'))
+          assert len(files)==12,files
+          records=[];summary=[];seen=set()
+          for f in files:
+              p=json.loads((f.parent/'provenance.json').read_text())
+              key=tuple(p[k] for k in ('candidate','pdb','variant'))
+              assert key not in seen;seen.add(key)
+              m=re.search(r'<script id="batch-data" type="application/json">(.*?)</script>',f.read_text(),re.S)
+              assert m,f
+              data=json.loads(m.group(1))
+              assert len(data['entries'])==1
+              e=data['entries'][0]
+              interactions=e['scene']['scientificData']['interactions']
+              base=dict(zip(('candidate','pdb','variant'),key))
+              counts=collections.Counter()
+              for x in interactions:
+                  counts[x['type']]+=1
+                  records.append(dict(**base,**{k:x.get(k) for k in ('id','type','residueId','sourceResidue','anchorAtom','originalDistance','multiplicity')}))
+              summary.append(dict(**base,total=len(interactions),counts=json.dumps(counts,sort_keys=True),residues=json.dumps(sorted(set(str(x.get('sourceResidue') or x['residueId']) for x in interactions)))))
+              (out/('-'.join(key)+'.json')).write_text(json.dumps({'provenance':p,'batch_provenance':e.get('provenance'),'interactions':interactions},indent=2))
+          assert len(seen)==12
+          for name,rows,fields in [('interactions.csv',records,['candidate','pdb','variant','id','type','residueId','sourceResidue','anchorAtom','originalDistance','multiplicity']),('summary.csv',summary,['candidate','pdb','variant','total','counts','residues'])]:
+              with (out/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+          print((out/'summary.csv').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparative-interactions
+          path: results/panligra_interactions/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/panligra_interactions
+          git diff --cached --quiet || git commit -m "Save PanLigra comparative interaction records"
+          git push
