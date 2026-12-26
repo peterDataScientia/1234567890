@@ -1,0 +1,7 @@
+name,status,source,finding
+Fulvestrant,REFERENCE_MATCH_MIXTURE,https://pubchem.ncbi.nlm.nih.gov/compound/104741,VWUXBMIQPBEWFH-WCCTWKNTSA-N
+Fulvestrant,MIXTURE_SUPPORTED,https://www.ema.europa.eu/en/documents/assessment-report/fulvestrant-mylan-epar-public-assessment-report_en.pdf,Six carbon stereocentres and two sulfoxide diastereoisomers
+Indirubin-5-sulfonic acid,REFERENCE_KEY_MATCH,https://pubchem.ncbi.nlm.nih.gov/compound/3708,BYYOTMYLPPUWCF-UHFFFAOYSA-N
+Compound B,CONNECTIVITY_DISCREPANCY,https://doi.org/10.1158/2159-8290.CD-23-0954,Published benzyl sulfonamide description differs from candidate aryl sulfonamide
+Compound C,REVIEW,https://doi.org/10.1158/2159-8290.CD-23-0954,Require Figure 1B and synthetic methods
+INX-315,REVIEW,https://doi.org/10.1158/2159-8290.CD-23-0954,Check side chain against original drawing
