@@ -1,0 +1,81 @@
+name: Seven target raw overlap audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-overlap.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: |
+          python - <<'PY'
+          import requests,csv,json,gzip,itertools,hashlib
+          from pathlib import Path
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          s=requests.Session()
+          s.mount('https://',HTTPAdapter(max_retries=Retry(total=6,backoff_factor=2,status_forcelist=[429,500,502,503,504])))
+          base='https://www.ebi.ac.uk/chembl/api/data/'
+          def get(url,params=None):
+              r=s.get(url,params=params,timeout=120);r.raise_for_status();return r.json()
+          p=Path('data/cdk/overlap_raw');p.mkdir(parents=True,exist_ok=True)
+          o=Path('results/seven_target_overlap');o.mkdir(parents=True,exist_ok=True)
+          datasets={}
+          for gene,acc in [('CDK2','P24941'),('CDK4','P11802'),('CDK6','Q00534')]:
+              t=get(base+'target.json',{'target_components__accession':acc,'organism':'Homo sapiens','target_type':'SINGLE PROTEIN'})
+              assert t['page_meta']['total_count']==1
+              target=t['targets'][0]
+              assert any(x['accession']==acc for x in target['target_components'])
+              tid=target['target_chembl_id']
+              rows=[];offset=0
+              while True:
+                  d=get(base+'activity.json',{'target_chembl_id':tid,'standard_type':'IC50','order_by':'activity_id','limit':1000,'offset':offset})
+                  rows.extend(d['activities'])
+                  if not d['page_meta']['next']:break
+                  offset+=len(d['activities'])
+              assert len(rows)==d['page_meta']['total_count']==len({r['activity_id'] for r in rows})
+              with gzip.open(p/(gene+'_raw.json.gz'),'wt') as f:json.dump(rows,f)
+              (p/(gene+'_target.json')).write_text(json.dumps(target,indent=2))
+              datasets[gene]=rows
+          for gene in ['PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              with gzip.open(Path('data/pi3k/raw')/(gene+'_raw.json.gz'),'rt') as f:datasets[gene]=json.load(f)
+          def exact(r):
+              try:return r.get('standard_relation')=='=' and r.get('standard_units')=='nM' and 0<float(r['standard_value'])<float('inf')
+              except (TypeError,ValueError,KeyError):return False
+          def write(name,header,rows):
+              with (o/name).open('w',newline='') as f:
+                  w=csv.writer(f);w.writerow(header);w.writerows(rows)
+          genes=list(datasets)
+          for label,filterfn in [('raw',lambda r:True),('exact_positive_nM',exact)]:
+              sets={g:{r['molecule_chembl_id'] for r in rows if r.get('molecule_chembl_id') and filterfn(r)} for g,rows in datasets.items()}
+              write(label+'_matrix.csv',['target']+genes,[[g]+[len(sets[g]&sets[h]) for h in genes] for g in genes])
+              combos=[]
+              for n in range(1,8):
+                  for c in itertools.combinations(genes,n):
+                      ids=set.intersection(*(sets[g] for g in c))
+                      combos.append(['+'.join(c),n,len(ids)])
+              write(label+'_intersections.csv',['targets','n_targets','shared_ids'],combos)
+              union=sorted(set.union(*sets.values()))
+              write(label+'_coverage.csv',['molecule_chembl_id']+genes,[[m]+[int(m in sets[g]) for g in genes] for m in union])
+              for c in [genes[:4],genes]:
+                  print(label,c,len(set.intersection(*(sets[g] for g in c))))
+          (p/'manifest.json').write_text(json.dumps({f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in p.iterdir() if f.name!='manifest.json'},indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add data/cdk/overlap_raw results/seven_target_overlap
+          git diff --cached --quiet || git commit -m "Save seven target raw and exact activity overlap audit"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-overlap
+          path: results/seven_target_overlap/
