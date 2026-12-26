@@ -1,0 +1,20 @@
+{
+  "retrieved_utc": "2026-12-26T18:06:45.000988+00:00",
+  "files": {
+    "status.json": "f4d07ed4cb29cf7042056fddb87fc8dc0da391afb75087727f57da95f424489e",
+    "PIK3CD_IC50.csv": "5ebdda4e5fb8dc4490ed2bcc3f782317ad0edfb21a4a1b40b82a96ecd67efacd",
+    "PIK3CA_raw.json.gz": "748c3e2cd61c01c0798307fa5c579a1be0bfbd03fdb95149f8828d5f706c21c9",
+    "PIK3CG_target.json": "5333f9a8b526741c004683fb41a0f01e9808fc18eee5a4b9fef2c91800b48c49",
+    "PIK3CD_target.json": "02013b2eec181668f4f1a673d71f3e2405143bfb589110c976f184851d2b441b",
+    "PIK3CB_target.json": "e6469785bb1501eaef0ed548139b73c5e4fa6cdcd23010d1e0a25b59f11385be",
+    "PIK3CA_IC50.csv": "a7a33e878d87886f752e28b0def923e36e442581d084064e78536e6d29903ba0",
+    "summary.csv": "574a238ef0f09a64fd78f8b44b4fb6e54779a3543e1156797f1b40294a3270d9",
+    "isoform_overlap.csv": "1b8df297750d852e97603f573d39c0bf5c22d8c44ee2aae28ca2d68614acd5f2",
+    "PIK3CB_IC50.csv": "47e3e4b1685afe81bc1b9b19bc7dc1a1798e1383b951bade61f41683f8cf54e6",
+    "PIK3CG_raw.json.gz": "96e65f7f0df5edc5693faabf1cbb5add72f4767aeb09d0696de4119fd7ab2284",
+    "PIK3CD_raw.json.gz": "98082cfcf44cc4c02b7a37657a28be73510ac1f73f894d667dabf11651525eed",
+    "PIK3CG_IC50.csv": "0cc90de516c1cec031da52aeca76b9ef0b02ff9c9b3c9dc42f3f3e774ca97a5c",
+    "PIK3CA_target.json": "ebb10c2ee895b27b2af95813d9453ce332b24dda92656c650467a99530690177",
+    "PIK3CB_raw.json.gz": "faa7c0b14fefd2267d94552d2529bfecf1dc083a7df4c07bfa54620f9687386b"
+  }
+}

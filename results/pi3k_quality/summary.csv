@@ -1,0 +1,5 @@
+gene,records,unique_ids,ids_with_multiple_records,missing_smiles,invalid_smiles,unassigned_tetrahedral_stereo_records,exact_nM,validity_comment_present,potential_duplicate_flag
+PIK3CA,10031,8224,1107,7,0,1069,7977,89,1019
+PIK3CB,4917,3735,640,7,0,647,3641,34,655
+PIK3CD,15146,10534,2351,17,0,4452,8725,38,3183
+PIK3CG,9414,6972,1664,9,0,1370,4812,203,1440
