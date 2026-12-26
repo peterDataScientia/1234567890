@@ -1,0 +1,106 @@
+{
+  "provenance": {
+    "receptor": {
+      "path": "receptor/proteins/5L2S.pdbqt",
+      "sha256": "6e7a32cc52531774ed63e106dd7d1530481397a5388f25e9df4f9decfefe56cd"
+    },
+    "ligand": {
+      "path": "dock/docking_run/ligand_seed2026.pdbqt",
+      "sha256": "d232e7c1baff68a6571cfd3cdd6d4adcdd0f394176faaa281749c826c70a1567"
+    },
+    "candidate": "CDK-M-009",
+    "pdb": "5L2S",
+    "variant": "primary",
+    "pose": 1
+  },
+  "batch_provenance": {
+    "mode": "pdbqt",
+    "receptor": {
+      "name": "5L2S.pdbqt",
+      "sha256": "6e7a32cc52531774ed63e106dd7d1530481397a5388f25e9df4f9decfefe56cd"
+    },
+    "ligand": {
+      "name": "ligand_seed2026.pdbqt",
+      "sha256": "d232e7c1baff68a6571cfd3cdd6d4adcdd0f394176faaa281749c826c70a1567"
+    },
+    "pose": 1,
+    "pose_score_kcal_mol": -11.291,
+    "formal_charge": 0,
+    "formal_charge_source": "SMILES",
+    "site": "LIG:Z:900"
+  },
+  "interactions": [
+    {
+      "id": "int_0",
+      "type": "HB",
+      "residueId": "res_0",
+      "sourceResidue": "VAL101_A",
+      "anchorAtom": "N8",
+      "originalDistance": 3.253035659195887,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_1",
+      "type": "HB",
+      "residueId": "res_4",
+      "sourceResidue": "LYS43_A",
+      "anchorAtom": "O19",
+      "originalDistance": 3.0559982002612505,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_2",
+      "type": "HB",
+      "residueId": "res_2",
+      "sourceResidue": "ASP104_A",
+      "anchorAtom": "O31",
+      "originalDistance": 3.156305910395884,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_3",
+      "type": "HB",
+      "residueId": "res_2",
+      "sourceResidue": "ASP104_A",
+      "anchorAtom": "N30",
+      "originalDistance": 3.672752237763937,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_4",
+      "type": "HB",
+      "residueId": "res_5",
+      "sourceResidue": "ASP163_A",
+      "anchorAtom": "N14",
+      "originalDistance": 3.3603181397004653,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_5",
+      "type": "HPI",
+      "residueId": "res_1",
+      "sourceResidue": "ILE19_A",
+      "anchorAtom": "C24",
+      "originalDistance": 3.66,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_6",
+      "type": "HPI",
+      "residueId": "res_3",
+      "sourceResidue": "VAL27_A",
+      "anchorAtom": "C20",
+      "originalDistance": 3.58,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_7",
+      "type": "HPI",
+      "residueId": "res_3",
+      "sourceResidue": "VAL27_A",
+      "anchorAtom": "C18",
+      "originalDistance": 3.42,
+      "multiplicity": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+candidate,pdb,variant,total,counts,residues
+CDK-M-006,2R3Q,alternate,7,"{""HB"": 1, ""HPI"": 5, ""XB"": 1}","[""ALA93_A"", ""ASN132_A"", ""LEU298_A"", ""LYS33_A"", ""LYS89_A"", ""VAL18_A""]"
+CDK-M-006,2R3Q,primary,7,"{""HB"": 1, ""HPI"": 5, ""XB"": 1}","[""ALA93_A"", ""ASN132_A"", ""LEU298_A"", ""LYS33_A"", ""LYS89_A"", ""VAL18_A""]"
+CDK-M-006,5L2S,alternate,10,"{""HB"": 4, ""HPI"": 5, ""SB"": 1}","[""ASN150_A"", ""ASP104_A"", ""GLN149_A"", ""HIS100_A"", ""LYS43_A"", ""THR106_A"", ""VAL101_A"", ""VAL27_A""]"
+CDK-M-006,5L2S,primary,10,"{""HB"": 4, ""HPI"": 5, ""SB"": 1}","[""ASN150_A"", ""ASP104_A"", ""GLN149_A"", ""HIS100_A"", ""LYS43_A"", ""THR106_A"", ""VAL101_A"", ""VAL27_A""]"
+CDK-M-006,7SJ3,alternate,10,"{""HB"": 4, ""HPI"": 4, ""SB"": 2}","[""ARG101_A"", ""ASP99_A"", ""GLU144_A"", ""HIS95_A"", ""LYS35_A"", ""TYR17_A"", ""VAL20_A"", ""VAL96_A""]"
+CDK-M-006,7SJ3,primary,10,"{""HB"": 4, ""HPI"": 4, ""SB"": 2}","[""ARG101_A"", ""ASP99_A"", ""GLU144_A"", ""HIS95_A"", ""LYS35_A"", ""TYR17_A"", ""VAL20_A"", ""VAL96_A""]"
+CDK-M-009,2R3Q,alternate,8,"{""HB"": 6, ""HPI"": 2}","[""ASP86_A"", ""GLN131_A"", ""GLU12_A"", ""LEU134_A"", ""LYS129_A"", ""LYS33_A"", ""THR14_A""]"
+CDK-M-009,2R3Q,primary,8,"{""HB"": 6, ""HPI"": 2}","[""ASP86_A"", ""GLN131_A"", ""GLU12_A"", ""LEU134_A"", ""LYS129_A"", ""LYS33_A"", ""THR14_A""]"
+CDK-M-009,5L2S,alternate,8,"{""HB"": 5, ""HPI"": 3}","[""ASP104_A"", ""ASP163_A"", ""ILE19_A"", ""LYS43_A"", ""VAL101_A"", ""VAL27_A""]"
+CDK-M-009,5L2S,primary,8,"{""HB"": 5, ""HPI"": 3}","[""ASP104_A"", ""ASP163_A"", ""ILE19_A"", ""LYS43_A"", ""VAL101_A"", ""VAL27_A""]"
+CDK-M-009,7SJ3,alternate,12,"{""HB"": 9, ""HPI"": 3}","[""ASP158_A"", ""ASP99_A"", ""HIS95_A"", ""ILE12_A"", ""LYS35_A"", ""THR102_A"", ""VAL20_A"", ""VAL96_A""]"
+CDK-M-009,7SJ3,primary,12,"{""HB"": 9, ""HPI"": 3}","[""ASP158_A"", ""ASP99_A"", ""HIS95_A"", ""ILE12_A"", ""LYS35_A"", ""THR102_A"", ""VAL20_A"", ""VAL96_A""]"

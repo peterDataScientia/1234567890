@@ -1,0 +1,124 @@
+{
+  "provenance": {
+    "receptor": {
+      "path": "receptor/proteins/5L2S.pdbqt",
+      "sha256": "6e7a32cc52531774ed63e106dd7d1530481397a5388f25e9df4f9decfefe56cd"
+    },
+    "ligand": {
+      "path": "dock/docking_run/ligand_seed2026.pdbqt",
+      "sha256": "39519ad91164340ca0721516e0254afbe7cb7ced059bb0c6fb18ae50c27d3cbd"
+    },
+    "candidate": "CDK-M-006",
+    "pdb": "5L2S",
+    "variant": "primary",
+    "pose": 1
+  },
+  "batch_provenance": {
+    "mode": "pdbqt",
+    "receptor": {
+      "name": "5L2S.pdbqt",
+      "sha256": "6e7a32cc52531774ed63e106dd7d1530481397a5388f25e9df4f9decfefe56cd"
+    },
+    "ligand": {
+      "name": "ligand_seed2026.pdbqt",
+      "sha256": "39519ad91164340ca0721516e0254afbe7cb7ced059bb0c6fb18ae50c27d3cbd"
+    },
+    "pose": 1,
+    "pose_score_kcal_mol": -10.763,
+    "formal_charge": 0,
+    "formal_charge_source": "SMILES",
+    "site": "LIG:Z:900"
+  },
+  "interactions": [
+    {
+      "id": "int_0",
+      "type": "HB",
+      "residueId": "res_3",
+      "sourceResidue": "HIS100_A",
+      "anchorAtom": "N3",
+      "originalDistance": 3.937971686033306,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_1",
+      "type": "HB",
+      "residueId": "res_1",
+      "sourceResidue": "VAL101_A",
+      "anchorAtom": "N20",
+      "originalDistance": 3.422399450677845,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_2",
+      "type": "HB",
+      "residueId": "res_2",
+      "sourceResidue": "LYS43_A",
+      "anchorAtom": "O36",
+      "originalDistance": 3.0351627633456513,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_3",
+      "type": "HB",
+      "residueId": "res_1",
+      "sourceResidue": "VAL101_A",
+      "anchorAtom": "N17",
+      "originalDistance": 2.8094540394888083,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_4",
+      "type": "HPI",
+      "residueId": "res_7",
+      "sourceResidue": "THR106_A",
+      "anchorAtom": "C16",
+      "originalDistance": 3.74,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_5",
+      "type": "HPI",
+      "residueId": "res_5",
+      "sourceResidue": "GLN149_A",
+      "anchorAtom": "C39",
+      "originalDistance": 3.64,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_6",
+      "type": "HPI",
+      "residueId": "res_4",
+      "sourceResidue": "ASN150_A",
+      "anchorAtom": "C37",
+      "originalDistance": 3.42,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_7",
+      "type": "HPI",
+      "residueId": "res_0",
+      "sourceResidue": "VAL27_A",
+      "anchorAtom": "C27",
+      "originalDistance": 3.87,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_8",
+      "type": "HPI",
+      "residueId": "res_0",
+      "sourceResidue": "VAL27_A",
+      "anchorAtom": "C29",
+      "originalDistance": 3.54,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_9",
+      "type": "SB",
+      "residueId": "res_6",
+      "sourceResidue": "ASP104_A",
+      "anchorAtom": "centroid_0",
+      "originalDistance": 5.43,
+      "multiplicity": 1
+    }
+  ]
+}

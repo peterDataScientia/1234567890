@@ -1,0 +1,97 @@
+{
+  "provenance": {
+    "receptor": {
+      "path": "receptor/proteins/2R3Q.pdbqt",
+      "sha256": "4ba72704b23a2aa486b48fa8518d60847f4a9e357c3c27471bcce72dcdea9d64"
+    },
+    "ligand": {
+      "path": "dock/docking_run/ligand_seed2026.pdbqt",
+      "sha256": "a960b229570e34762bbf29cdeabba2a11e45268da8319ee1aaa09262d8dbe8f0"
+    },
+    "candidate": "CDK-M-006",
+    "pdb": "2R3Q",
+    "variant": "alternate",
+    "pose": 1
+  },
+  "batch_provenance": {
+    "mode": "pdbqt",
+    "receptor": {
+      "name": "2R3Q.pdbqt",
+      "sha256": "4ba72704b23a2aa486b48fa8518d60847f4a9e357c3c27471bcce72dcdea9d64"
+    },
+    "ligand": {
+      "name": "ligand_seed2026.pdbqt",
+      "sha256": "a960b229570e34762bbf29cdeabba2a11e45268da8319ee1aaa09262d8dbe8f0"
+    },
+    "pose": 1,
+    "pose_score_kcal_mol": -8.803,
+    "formal_charge": 0,
+    "formal_charge_source": "SMILES",
+    "site": "LIG:Z:900"
+  },
+  "interactions": [
+    {
+      "id": "int_0",
+      "type": "HB",
+      "residueId": "res_3",
+      "sourceResidue": "LYS33_A",
+      "anchorAtom": "N9",
+      "originalDistance": 3.378358477130573,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_1",
+      "type": "HPI",
+      "residueId": "res_4",
+      "sourceResidue": "VAL18_A",
+      "anchorAtom": "C16",
+      "originalDistance": 3.92,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_2",
+      "type": "HPI",
+      "residueId": "res_2",
+      "sourceResidue": "LYS89_A",
+      "anchorAtom": "C37",
+      "originalDistance": 3.63,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_3",
+      "type": "HPI",
+      "residueId": "res_1",
+      "sourceResidue": "ALA93_A",
+      "anchorAtom": "C38",
+      "originalDistance": 3.85,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_4",
+      "type": "HPI",
+      "residueId": "res_5",
+      "sourceResidue": "ASN132_A",
+      "anchorAtom": "C14",
+      "originalDistance": 3.64,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_5",
+      "type": "HPI",
+      "residueId": "res_2",
+      "sourceResidue": "LYS89_A",
+      "anchorAtom": "C39",
+      "originalDistance": 3.75,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_6",
+      "type": "XB",
+      "residueId": "res_0",
+      "sourceResidue": "LEU298_A",
+      "anchorAtom": "F25",
+      "originalDistance": 3.31,
+      "multiplicity": 1
+    }
+  ]
+}

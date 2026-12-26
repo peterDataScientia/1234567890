@@ -1,0 +1,106 @@
+{
+  "provenance": {
+    "receptor": {
+      "path": "receptor/proteins/2R3Q.pdbqt",
+      "sha256": "4ba72704b23a2aa486b48fa8518d60847f4a9e357c3c27471bcce72dcdea9d64"
+    },
+    "ligand": {
+      "path": "dock/docking_run/ligand_seed2026.pdbqt",
+      "sha256": "34453d8af5d83fa0cf793c665d4bb51c1f3ca3e7aa7d54118384f2b415489bb8"
+    },
+    "candidate": "CDK-M-009",
+    "pdb": "2R3Q",
+    "variant": "alternate",
+    "pose": 1
+  },
+  "batch_provenance": {
+    "mode": "pdbqt",
+    "receptor": {
+      "name": "2R3Q.pdbqt",
+      "sha256": "4ba72704b23a2aa486b48fa8518d60847f4a9e357c3c27471bcce72dcdea9d64"
+    },
+    "ligand": {
+      "name": "ligand_seed2026.pdbqt",
+      "sha256": "34453d8af5d83fa0cf793c665d4bb51c1f3ca3e7aa7d54118384f2b415489bb8"
+    },
+    "pose": 1,
+    "pose_score_kcal_mol": -9.703,
+    "formal_charge": 0,
+    "formal_charge_source": "SMILES",
+    "site": "LIG:Z:900"
+  },
+  "interactions": [
+    {
+      "id": "int_0",
+      "type": "HB",
+      "residueId": "res_0",
+      "sourceResidue": "LYS33_A",
+      "anchorAtom": "N8",
+      "originalDistance": 2.9604736107589273,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_1",
+      "type": "HB",
+      "residueId": "res_6",
+      "sourceResidue": "ASP86_A",
+      "anchorAtom": "O19",
+      "originalDistance": 3.946063101370782,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_2",
+      "type": "HB",
+      "residueId": "res_3",
+      "sourceResidue": "THR14_A",
+      "anchorAtom": "O31",
+      "originalDistance": 3.2050636499139924,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_3",
+      "type": "HB",
+      "residueId": "res_2",
+      "sourceResidue": "LYS129_A",
+      "anchorAtom": "O31",
+      "originalDistance": 3.3346641510053163,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_4",
+      "type": "HB",
+      "residueId": "res_4",
+      "sourceResidue": "GLU12_A",
+      "anchorAtom": "N30",
+      "originalDistance": 2.970307054834568,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_5",
+      "type": "HB",
+      "residueId": "res_1",
+      "sourceResidue": "GLN131_A",
+      "anchorAtom": "N30",
+      "originalDistance": 2.8487437582204547,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_6",
+      "type": "HPI",
+      "residueId": "res_1",
+      "sourceResidue": "GLN131_A",
+      "anchorAtom": "C28",
+      "originalDistance": 3.64,
+      "multiplicity": 1
+    },
+    {
+      "id": "int_7",
+      "type": "HPI",
+      "residueId": "res_5",
+      "sourceResidue": "LEU134_A",
+      "anchorAtom": "C20",
+      "originalDistance": 3.78,
+      "multiplicity": 1
+    }
+  ]
+}
