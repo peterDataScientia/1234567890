@@ -1,0 +1,102 @@
+name: Shared compound structural identity audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/shared-compound-audit.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit requests
+      - run: |
+          python - <<'PY'
+          import csv,json,gzip,itertools,collections,requests
+          from pathlib import Path
+          from rdkit import Chem,RDLogger
+          from rdkit.Chem.MolStandardize import rdMolStandardize as S
+          from rdkit.Chem import Draw
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          RDLogger.DisableLog('rdApp.*')
+          out=Path('results/shared_compound_audit');out.mkdir(parents=True,exist_ok=True)
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          data={}
+          for g in genes:
+              p=Path('data/cdk/overlap_raw' if g.startswith('CDK') else 'data/pi3k/raw')/(g+'_raw.json.gz')
+              with gzip.open(p,'rt') as f:data[g]=json.load(f)
+          def write(n,fields,rows):
+              with (out/n).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader();w.writerows(rows)
+          ids={g:{r['molecule_chembl_id'] for r in data[g] if r.get('molecule_chembl_id')} for g in genes}
+          shared=set.intersection(*(ids[g] for g in genes[:4]))
+          print('Shared IDs:',sorted(shared))
+          cache={}
+          def keys(sm):
+              if not sm:return None
+              if sm not in cache:
+                  try:
+                      m=Chem.MolFromSmiles(sm)
+                      if m is None:raise ValueError('invalid')
+                      m=S.Uncharger().uncharge(S.FragmentParent(S.Cleanup(m)))
+                      cache[sm]=(Chem.MolToSmiles(m,isomericSmiles=True),Chem.MolToSmiles(m,isomericSmiles=False))
+                  except Exception:cache[sm]=None
+              return cache[sm]
+          maps={g:collections.defaultdict(set) for g in genes}
+          maps2={g:collections.defaultdict(set) for g in genes}
+          failures=[]
+          for g in genes:
+              for r in data[g]:
+                  k=keys(r.get('canonical_smiles'))
+                  if k:
+                      maps[g][k[0]].add(r.get('molecule_chembl_id'))
+                      maps2[g][k[1]].add(r.get('molecule_chembl_id'))
+                  else:failures.append(dict(target=g,activity_id=r.get('activity_id'),molecule_chembl_id=r.get('molecule_chembl_id')))
+          write('structure_failures.csv',['target','activity_id','molecule_chembl_id'],failures)
+          for label,mp in [('stereo_parent',maps),('connectivity_parent',maps2)]:
+              rows=[]
+              for a,b in itertools.product(genes,repeat=2):
+                  rows.append(dict(a=a,b=b,shared_structures=len(mp[a].keys()&mp[b].keys())))
+              write(label+'_overlap.csv',['a','b','shared_structures'],rows)
+              for group,name in [(genes[:4],'four'),(genes,'seven')]:
+                  common=set.intersection(*(set(mp[g]) for g in group))
+                  write(label+'_'+name+'.csv',['structure']+group,[dict(structure=k,**{g:';'.join(sorted(x for x in mp[g][k] if x)) for g in group}) for k in sorted(common)])
+                  print(label,name,len(common))
+          selected=[dict(r,target=g) for g in genes for r in data[g] if r.get('molecule_chembl_id') in shared]
+          fields=['target','molecule_chembl_id','canonical_smiles','activity_id','standard_type','standard_relation','standard_value','standard_units','assay_chembl_id','assay_type','assay_description','document_chembl_id','data_validity_comment','potential_duplicate','target_variant_accession','target_variant_mutation']
+          write('shared_activities.csv',fields,selected)
+          session=requests.Session();session.mount('https://',HTTPAdapter(max_retries=Retry(total=5,backoff_factor=1,status_forcelist=[429,500,502,503,504])))
+          base='https://www.ebi.ac.uk/chembl/api/data/'
+          for kind,field in [('assay','assay_chembl_id'),('document','document_chembl_id'),('molecule','molecule_chembl_id')]:
+              records=[]
+              for id in sorted({r[field] for r in selected if r.get(field)}):
+                  resp=session.get(base+kind+'/'+id+'.json',timeout=90);resp.raise_for_status();records.append(resp.json())
+              (out/(kind+'_metadata.json')).write_text(json.dumps(records,indent=2))
+              if kind=='assay':
+                  write('assay_metadata.csv',['assay_chembl_id','confidence_score','assay_type','description','assay_organism','variant_sequence','bao_format'],records)
+              if kind=='document':
+                  write('publications.csv',['document_chembl_id','title','doi','pubmed_id','year','journal'],records)
+          mols=[];labels=[]
+          for id in sorted(shared):
+              sm=next((r.get('canonical_smiles') for r in selected if r.get('molecule_chembl_id')==id and r.get('canonical_smiles')),None)
+              m=Chem.MolFromSmiles(sm) if sm else None
+              if m:mols.append(m);labels.append(id)
+          if mols:Draw.MolsToGridImage(mols,molsPerRow=3,subImgSize=(450,350),legends=labels).save(out/'shared_structures.png')
+          print('Shared activity records:',len(selected))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/shared_compound_audit
+          git diff --cached --quiet || git commit -m "Characterize shared compounds and standardized structure overlap"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-compound-audit
+          path: results/shared_compound_audit/
