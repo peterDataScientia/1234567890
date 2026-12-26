@@ -1,0 +1,20 @@
+{
+  "candidate": {
+    "smiles": "O=C1Nc2ccccc2C1=C1Nc2ccccc2C1=O",
+    "inchikey": "CRDNMYFJWFXOCH-UHFFFAOYSA-N",
+    "stereo": [
+      "NoValue"
+    ]
+  },
+  "reference": {
+    "smiles": "O=C1Nc2ccccc2/C1=C1/Nc2ccccc2C1=O",
+    "inchikey": "CRDNMYFJWFXOCH-YPKPFQOOSA-N",
+    "stereo": [
+      "Bond_Cis"
+    ]
+  },
+  "source": "https://www.medchemexpress.com/z-indirubin.html",
+  "same_graph_without_stereo": true,
+  "same_canonical_tautomer_without_stereo": true,
+  "figure_verified": false
+}
