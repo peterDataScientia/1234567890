@@ -99,7 +99,7 @@ jobs:
           from matplotlib.patches import FancyBboxPatch
           from figentra import apply_style,save_figure
           apply_style()
-          fig,axes=plt.subplots(2,3,figsize=(15,9))
+          fig,axes=plt.subplots(3,2,figsize=(12,12))
           for j,c in enumerate(['CDK-M-006','CDK-M-009']):
               for i,(p,target) in enumerate(zip(['2R3Q','7SJ3','5L2S'],['CDK2','CDK4','CDK6'])):
                   stem=out/(c+'_'+p)
@@ -109,12 +109,12 @@ jobs:
                   diff=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda x:255 if x>25 else 0)
                   bbox=diff.getbbox()
                   if bbox: im=im.crop(bbox)
-                  ax=axes[j,i];ax.axis('off')
+                  ax=axes[i,j];ax.axis('off')
                   ax.add_patch(FancyBboxPatch((0,0),1,1,boxstyle='round,pad=0,rounding_size=.025',transform=ax.transAxes,fill=False,lw=2,clip_on=False))
-                  ax.text(.04,.95,chr(65+j*3+i),transform=ax.transAxes,weight='bold',fontsize=15,va='top')
+                  ax.text(.04,.95,chr(65+i*2+j),transform=ax.transAxes,weight='bold',fontsize=15,va='top')
                   ax.text(.5,.95,c+' | '+target,transform=ax.transAxes,ha='center',va='top',weight='bold',fontsize=12)
-                  inset=ax.inset_axes([.035,.035,.93,.85]);inset.imshow(im);inset.axis('off')
-          fig.subplots_adjust(left=.025,right=.975,top=.97,bottom=.03,wspace=.05,hspace=.07)
+                  inset=ax.inset_axes([.025,.025,.95,.88]);inset.imshow(im);inset.axis('off')
+          fig.subplots_adjust(left=.025,right=.975,top=.97,bottom=.03,wspace=.035,hspace=.045)
           save_figure(fig,'Figure_PanLigra_Interactions_Figentra',output_dir=str(out),formats=('png','pdf','svg'),dpi=600,close=True)
           PY
       - uses: actions/upload-artifact@v4
