@@ -1,0 +1,41 @@
+{
+  "count": 18,
+  "comparisons": [
+    {
+      "name": "Compound B",
+      "independent_reference": "Dietrich et al. DOI 10.1158/2159-8290.CD-23-0954; synthetic methods confirmation pending",
+      "reference_candidate_key": "",
+      "reference_comparison": "NOT_PERFORMED",
+      "integrated_status": "REVIEW"
+    },
+    {
+      "name": "Compound C",
+      "independent_reference": "Dietrich et al. DOI 10.1158/2159-8290.CD-23-0954; synthetic methods confirmation pending",
+      "reference_candidate_key": "",
+      "reference_comparison": "NOT_PERFORMED",
+      "integrated_status": "REVIEW"
+    },
+    {
+      "name": "Indirubin-5-sulfonic acid",
+      "independent_reference": "HY-111932; supplied transcription, source retrieval pending",
+      "reference_candidate_key": "IHBOEHLUIBMBMY-BUHFOSPRSA-N",
+      "reference_comparison": "KEY_MISMATCH",
+      "integrated_status": "REVIEW"
+    },
+    {
+      "name": "Fulvestrant",
+      "independent_reference": "FDA mixture claim; exact document and structure verification pending",
+      "reference_candidate_key": "",
+      "reference_comparison": "NOT_PERFORMED",
+      "integrated_status": "MIXTURE_REVIEW"
+    },
+    {
+      "name": "VI 16832",
+      "independent_reference": "HY-18623; supplied transcription, source retrieval pending",
+      "reference_candidate_key": "RCSLGYIVHUXZCI-UHFFFAOYSA-N",
+      "reference_comparison": "EXACT_KEY_MATCH",
+      "integrated_status": "REVIEW"
+    }
+  ],
+  "figure_verified": false
+}
