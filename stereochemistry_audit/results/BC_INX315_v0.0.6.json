@@ -1,0 +1,44 @@
+[
+  {
+    "label": "Compound B candidate",
+    "smiles": "NS(=O)(=O)c1ccc(Nc2ncc3cc4n(c3n2)C2(CCCCC2)CN=C4)cc1",
+    "inchikey": "LIMRIBPZTSHFTN-UHFFFAOYSA-N",
+    "formula": "C20H22N6O2S",
+    "centres": [],
+    "status": "VISUAL_REVIEW_REQUIRED"
+  },
+  {
+    "label": "Compound C candidate 1",
+    "smiles": "C[C@@H]1NC(=O)C2(CCCCC2)n2c1cc1cnc(Nc3ccc(S(N)(=O)=O)cc3)nc12",
+    "inchikey": "ZJKDYTFNXUBLEQ-ZDUSSCGKSA-N",
+    "formula": "C21H24N6O3S",
+    "centres": [
+      [
+        1,
+        "S"
+      ]
+    ],
+    "status": "VISUAL_REVIEW_REQUIRED"
+  },
+  {
+    "label": "Compound C candidate 2",
+    "smiles": "C[C@H]1NC(=O)C2(CCCCC2)n2c1cc1cnc(Nc3ccc(S(N)(=O)=O)cc3)nc12",
+    "inchikey": "ZJKDYTFNXUBLEQ-CYBMUJFWSA-N",
+    "formula": "C21H24N6O3S",
+    "centres": [
+      [
+        1,
+        "R"
+      ]
+    ],
+    "status": "VISUAL_REVIEW_REQUIRED"
+  },
+  {
+    "label": "INX-315 candidate",
+    "smiles": "NS(=O)(=O)c1ccc(Nc2ncc3cc4n(c3n2)C2(CCCCC2)C(=O)NN4)cc1",
+    "inchikey": "KGJVKYSVVOQPDL-UHFFFAOYSA-N",
+    "formula": "C19H21N7O3S",
+    "centres": [],
+    "status": "VISUAL_REVIEW_REQUIRED"
+  }
+]
