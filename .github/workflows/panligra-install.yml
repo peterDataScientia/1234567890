@@ -1,0 +1,26 @@
+name: PanLigra installation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/panligra-install.yml'
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y libopenbabel-dev openbabel swig libcairo2-dev pkg-config
+      - run: python -m pip install --upgrade pip setuptools wheel
+      - run: python -m pip install panligra==1.1.0rc11
+      - run: |
+          python -m pip check
+          python -c "from importlib.metadata import version; print('PANLIGRA VERSION:', version('panligra')); assert version('panligra') == '1.1.0rc11'"
+          python -m pip freeze > requirements-installed.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panligra-installation
+          path: requirements-installed.txt
