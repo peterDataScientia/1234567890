@@ -1,0 +1,4 @@
+source,url,cas,smiles
+PubChem,https://pubchem.ncbi.nlm.nih.gov/compound/3708,244021-67-8,C1=CC=C2C(=C1)C(=O)C(=N2)C3=C(NC4=C3C=C(C=C4)S(=O)(=O)O)O
+MedChemExpress,https://www.medchemexpress.com/indirubin-5-sulfonate.html,244021-67-8,O=S(C1=CC2=C(NC(/C2=C3NC4=C(C=CC=C4)C/3=O)=O)C=C1)(O)=O
+GlpBio,https://www.glpbio.com/fr/research-area/gc36313.html,244021-67-8,O=S(C1=CC2=C(NC(/C2=C3NC4=C(C=CC=C4)C/3=O)=O)C=C1)(O)=O
