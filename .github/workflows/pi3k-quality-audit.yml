@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/pi3k-quality-audit.yml']
 permissions:
   contents: write
+  actions: read
 jobs:
   audit:
     runs-on: ubuntu-latest
