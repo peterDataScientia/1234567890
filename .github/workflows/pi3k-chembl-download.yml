@@ -1,0 +1,74 @@
+name: ChEMBL PI3K IC50 download
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pi3k-chembl-download.yml'
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Retrieve and audit ChEMBL records
+        run: |
+          python - <<'PY'
+          import requests, json, csv, gzip, hashlib, datetime
+          from pathlib import Path
+          from urllib.parse import urljoin
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          base='https://www.ebi.ac.uk/chembl/api/data/'
+          out=Path('pi3k_chembl'); out.mkdir()
+          s=requests.Session()
+          s.mount('https://',HTTPAdapter(max_retries=Retry(total=5,backoff_factor=2,status_forcelist=[429,500,502,503,504])))
+          def get(url,params=None):
+              r=s.get(url,params=params,timeout=120); r.raise_for_status(); return r.json()
+          def pages(endpoint,key,params):
+              url=base+endpoint+'.json'; rows=[]; total=None
+              params={**params,'limit':1000}
+              while url:
+                  d=get(url,params); params=None
+                  if total is None: total=d['page_meta']['total_count']
+                  rows.extend(d[key])
+                  nxt=d['page_meta']['next']
+                  url=urljoin(url,nxt) if nxt else None
+              assert len(rows)==total,(endpoint,len(rows),total)
+              return rows
+          status=get(base+'status.json')
+          (out/'status.json').write_text(json.dumps(status,indent=2))
+          summary=[]; sets={}
+          for name,acc in {'PIK3CA':'P42336','PIK3CB':'P42338','PIK3CG':'P48736','PIK3CD':'O00329'}.items():
+              targets=pages('target','targets',{'target_components__accession':acc,'organism':'Homo sapiens','target_type':'SINGLE PROTEIN'})
+              targets=[t for t in targets if any(c['accession']==acc for c in t['target_components'])]
+              assert len(targets)==1,(name,targets)
+              t=targets[0]; tid=t['target_chembl_id']
+              (out/f'{name}_target.json').write_text(json.dumps(t,indent=2))
+              rows=pages('activity','activities',{'target_chembl_id':tid,'standard_type':'IC50','order_by':'activity_id'})
+              assert rows and len({r['activity_id'] for r in rows})==len(rows)
+              with gzip.open(out/f'{name}_raw.json.gz','wt') as f: json.dump(rows,f)
+              fields=sorted(set().union(*(r.keys() for r in rows)))
+              with open(out/f'{name}_IC50.csv','w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields); w.writeheader()
+                  w.writerows({k:json.dumps(v) if isinstance(v,(dict,list)) else v for k,v in r.items()} for r in rows)
+              sets[name]={r['molecule_chembl_id'] for r in rows if r.get('molecule_chembl_id')}
+              summary.append({'gene':name,'uniprot':acc,'target':tid,'records':len(rows),'unique_compounds':len(sets[name]),'exact_nM':sum(r.get('standard_relation')=='=' and r.get('standard_units')=='nM' and r.get('standard_value') is not None for r in rows)})
+              print(summary[-1],flush=True)
+          with open(out/'summary.csv','w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=summary[0]); w.writeheader(); w.writerows(summary)
+          with open(out/'isoform_overlap.csv','w',newline='') as f:
+              w=csv.writer(f); w.writerow(['target_a','target_b','shared_chembl_ids'])
+              for a in sets:
+                  for b in sets: w.writerow([a,b,len(sets[a]&sets[b])])
+          (out/'manifest.json').write_text(json.dumps({'retrieved_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'files':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir()}},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PI3K-ChEMBL-raw
+          path: pi3k_chembl/
+          if-no-files-found: error
