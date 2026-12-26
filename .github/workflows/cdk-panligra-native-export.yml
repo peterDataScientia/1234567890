@@ -69,7 +69,7 @@ jobs:
                       if(!res)continue;
                       const dx=o.x1-res.x,dy=o.y1-res.y,L=Math.hypot(dx,dy)||1;
                       o.x2=res.x+31*dx/L;o.y2=res.y+31*dy/L;
-                      o.customLineWidth=true;o.lineWidth=2.3/Math.max(1,o.multiplicity||1);
+                      o.customLineWidth=true;o.lineWidth=3.5/Math.max(1,o.multiplicity||1);
                     }
                     Object.assign(st.residue,{shape:'bubble',nodeSize:62,bubbleColor:'#FF85B3',backgroundColor:'#FF85B3',backgroundOpacity:1});
                     for(const o of q.labels){o.styleOverrides={...o.styleOverrides,shape:'bubble',nodeSize:62,bubbleColor:'#FF85B3',backgroundColor:'#FF85B3',backgroundOpacity:1};o.leaderVisible=false}
@@ -80,6 +80,7 @@ jobs:
                       if(!res)continue;
                       g.forEach((o,i)=>{const theta=Math.atan2(o.y1-res.y,o.x1-res.x)+(i-(g.length-1)/2)*.65;o.x2=res.x+31*Math.cos(theta);o.y2=res.y+31*Math.sin(theta)});
                     }
+                    q.legend.fontSize=23;q.legend.fontFamily='DejaVu Sans';q.legend.bold=true;for(const item of q.legend.items)item.lineWidth=4;
                     a.restore(q);a.applyStyle(st);
                     const after=a.snapshot();
                     for(const key of ['atoms','bonds','scientificData'])if(JSON.stringify(before[key])!==JSON.stringify(after[key]))throw Error('Scientific data changed: '+key);
