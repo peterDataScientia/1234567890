@@ -1,0 +1,84 @@
+assay_chembl_id,confidence_score,assay_type,description,assay_organism,variant_sequence,bao_format
+CHEMBL1003092,8,B,Binding affinity to CDK2,,,BAO_0000357
+CHEMBL1016031,8,B,Inhibition of CDK2/Cyclin A,,,BAO_0000357
+CHEMBL1250276,8,B,Inhibition of CDK4,,,BAO_0000357
+CHEMBL1250281,8,B,Inhibition of CDK2,,,BAO_0000357
+CHEMBL2090598,8,B,Inhibition of PI3K p110gamma by fluorescence based immunoassay,,,BAO_0000357
+CHEMBL2216236,8,B,Inhibition of CDK2,,,BAO_0000357
+CHEMBL2427325,9,B,Inhibition of human N-terminal hexahistidine-tagged CDK2 expressed in baculovirus infected Sf21 cells using histone H1 as substrate after 10 mins in presence of [gamma-32P]-ATP,Homo sapiens,,BAO_0000219
+CHEMBL3056573,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL3820475,9,B,Inhibition of CDK2 (unknown origin) incubated for 1 hr by spectrophotometric analysis,Homo sapiens,,BAO_0000357
+CHEMBL4050202,9,B,Inhibition of PI3Kalpha (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4050203,9,B,Inhibition of PI3Kbeta (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4271325,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4348716,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4348717,9,B,Inhibition of CDK4 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4403340,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4403341,9,B,Inhibition of CDK4 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4403343,9,B,Inhibition of CDK6 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4424379,9,B,Inhibition of CDK2 (unknown origin) after 3 hrs by kinase-glo luminescent assay relative to control,Homo sapiens,,BAO_0000357
+CHEMBL4701384,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL4884654,9,B,CDK2(CDK2CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884656,9,B,CDK4(CDK4CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884658,9,B,CDK6(CDK6CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884900,9,B,PI3KCA(PI3ACGR1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884902,9,B,PIK3CB(PI3BCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884903,9,B,PI3KCD(PI3DCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884945,9,B,CDK2(CDK2CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884947,9,B,CDK4(CDK4CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4884949,9,B,CDK6(CDK6CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885191,9,B,PI3KCA(PI3ACGR1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885193,9,B,PIK3CB(PI3BCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885194,9,B,PI3KCD(PI3DCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885236,9,B,CDK2(CDK2CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885238,9,B,CDK4(CDK4CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885240,9,B,CDK6(CDK6CGS1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885475,9,B,PI3KCA(PI3ACGR1) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885477,9,B,PIK3CB(PI3BCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL4885478,9,B,PI3KCD(PI3DCGRK) Takeda global kinase panel,Homo sapiens,,BAO_0000357
+CHEMBL5131645,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5131982,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5146297,9,B,Inhibition of CDK2 (unknown origin) in baculovirus infected Sf9 insect cell extract using histone H1 as substrate incubated for 10 mins in presence of [gamma-32P]ATP by radiometric scintillation assay,Homo sapiens,,BAO_0000219
+CHEMBL5230717,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5230742,9,B,Inhibition of human CDK2 using TMB as substrate preincubated for 210 mins followed by substrate addition and measured after 15 to 25 mins by spectrophotometric analysis,Homo sapiens,,BAO_0000357
+CHEMBL5343378,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5348337,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5359824,9,B,Inhibition of CDK4 (unknown origin) incubated for 60 mins in presence of ATP by luminescence based analysis,Homo sapiens,,BAO_0000357
+CHEMBL5359825,9,B,Inhibition of CDK6 (unknown origin) incubated for 60 mins in presence of ATP by luminescence based analysis,Homo sapiens,,BAO_0000357
+CHEMBL5445227,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cell cytotoxicity in LOVO cells, 72 h)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445228,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MES-SA/Dx5 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445229,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using A549 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445230,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using CHAGO-K1 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445231,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using NCI-H69 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445232,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using NCI-H460 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445233,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HCT15 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445234,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HCT116 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445235,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HT29 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445236,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using A498 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445237,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using ACHN cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445238,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HT1376 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445239,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MCF7 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445240,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MDA-MB-435S cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445241,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using AN3CA cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445242,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MES-SA cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445243,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HepG2 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445244,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using DU145 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445245,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MiaPaCa2, pancreatic cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445246,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MiaPaCa2, mean cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445247,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using MiaPaCa2, median cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445248,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using WI38 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445249,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using HS27 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5445250,9,F,"Affinity Phenotypic Cellular interaction: (MTT assay (cytotoxicity using IMR90 cells, 72 h incubation)) EUB0000650a CDK2",Homo sapiens,,BAO_0000219
+CHEMBL5546590,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5546591,9,B,Inhibition of CDK4 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL5587538,9,B,Inhibition of CDK2 (unknown origin) by luminescence kinase assay,Homo sapiens,,BAO_0000357
+CHEMBL5638093,9,B,Inhibition of human CDK2 by ELISA analysis,Homo sapiens,,BAO_0000357
+CHEMBL6126885,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL6136960,9,B,Inhibition of CDK2 (unknown origin),Homo sapiens,,BAO_0000357
+CHEMBL658936,8,B,Inhibition of Cyclin-dependent kinase 2 (CDK2/cyclin A),,,BAO_0000357
+CHEMBL666097,8,B,Inhibition of Cyclin-dependent kinase 4 (CDK4/cyclin Dl),,,BAO_0000357
+CHEMBL963375,8,B,Inhibition of CDK2/Cyclin E,,,BAO_0000357
+CHEMBL963378,8,B,Inhibition of CDK2/Cyclin A,,,BAO_0000357
+CHEMBL971698,8,B,Inhibition of CDK2/Cyclin A by radiometric assay,,,BAO_0000357
+CHEMBL972527,8,B,Inhibition of CDK2/cyclinA,,,BAO_0000357
+CHEMBL993951,9,B,Inhibition of human recombinant CDK2/cyclin A expressed in baculovirus-infected insect cells,Homo sapiens,,BAO_0000219

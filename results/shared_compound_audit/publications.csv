@@ -1,0 +1,35 @@
+document_chembl_id,title,doi,pubmed_id,year,journal
+CHEMBL1133408,"5-Arylamino-2-methyl-4,7-dioxobenzothiazoles as inhibitors of cyclin-dependent kinase 4 and cytotoxic agents.",10.1016/s0960-894x(00)00014-7,10743948,2000,Bioorg Med Chem Lett
+CHEMBL1138507,"Synthesis, activity, and pharmacophore development for isatin-beta-thiosemicarbazones with selective activity toward multidrug-resistant cells.",10.1021/jm800861c,19397322,2009,J Med Chem
+CHEMBL1143353,"Pyrazolo[1,5-a]-1,3,5-triazine as a purine bioisostere: access to potent cyclin-dependent kinase inhibitor (R)-roscovitine analogue.",10.1021/jm801340z,19128055,2009,J Med Chem
+CHEMBL1153825,From a natural product lead to the identification of potent and selective benzofuran-3-yl-(indol-3-yl)maleimides as glycogen synthase kinase 3beta inhibitors that suppress proliferation and survival of pancreatic cancer cells.,10.1021/jm801317h,19338355,2009,J Med Chem
+CHEMBL1154450,Synthesis and biological evaluation of diversely substituted indolin-2-ones.,10.1016/j.ejmech.2008.01.010,18313174,2008,Eur J Med Chem
+CHEMBL1156543,"Identification of N-(4-piperidinyl)-4-(2,6-dichlorobenzoylamino)-1H-pyrazole-3-carboxamide (AT7519), a novel cyclin dependent kinase inhibitor using fragment-based X-ray crystallography and structure based drug design.",10.1021/jm800382h,18656911,2008,J Med Chem
+CHEMBL1156625,NMR screening for lead compounds using tryptophan-mutated proteins.,10.1021/jm8002813,18680271,2008,J Med Chem
+CHEMBL1240533,Selectivity and potency of cyclin-dependent kinase inhibitors.,10.1208/aapsj080125,16584130,2006,AAPS J
+CHEMBL2086312,"Synthesis and biological evaluation of new 5-benzylated 4-oxo-3,4-dihydro-5H-pyridazino[4,5-b]indoles as PI3Kα inhibitors.",10.1016/j.ejmech.2012.09.001,23063566,2012,Eur J Med Chem
+CHEMBL2203016,"Purpuroines A-J, halogenated alkaloids from the sponge Iotrochota purpurea with antibiotic activity and regulation of tyrosine kinases.",10.1016/j.bmc.2012.10.014,23131412,2012,Bioorg Med Chem
+CHEMBL2424530,"Synthesis, biological evaluation and molecular docking studies of pyrazole derivatives coupling with a thiourea moiety as novel CDKs inhibitors.",10.1016/j.ejmech.2013.07.003,23933045,2013,Eur J Med Chem
+CHEMBL3046684,Molecular docking study on anticancer activity of plant-derived natural products,10.1007/s00044-009-9233-5,,2010,Med Chem Res
+CHEMBL3817824,"Synthesis and biological evaluation of new [1,2,4]triazolo[4,3-a]pyridine derivatives as potential c-Met inhibitors.",10.1016/j.bmc.2016.05.057,27288183,2016,Bioorg Med Chem
+CHEMBL4049399,Novel pyrrolopyrimidines as Mps1/TTK kinase inhibitors for breast cancer.,10.1016/j.bmc.2017.02.030,28259529,2017,Bioorg Med Chem
+CHEMBL4270504,Structural insights of cyclin dependent kinases: Implications in design of selective inhibitors.,10.1016/j.ejmech.2017.08.071,28911822,2017,Eur J Med Chem
+CHEMBL4346699,"Third-generation CDK inhibitors: A review on the synthesis and binding modes of Palbociclib, Ribociclib and Abemaciclib.",10.1016/j.ejmech.2019.03.064,30978559,2019,Eur J Med Chem
+CHEMBL4402527,Recent advances in the development of cyclin-dependent kinase 7 inhibitors.,10.1016/j.ejmech.2019.111641,31514062,2019,Eur J Med Chem
+CHEMBL4422662,Chemical Control of Mammalian Circadian Behavior through Dual Inhibition of Casein Kinase Iα and δ.,10.1021/acs.jmedchem.8b01541,30707835,2019,J Med Chem
+CHEMBL4507326,Data for DCP probe TP-030-2,10.6019/CHEMBL4507326,,2021,
+CHEMBL4507327,Data for DCP probe TP-030-1,10.6019/CHEMBL4507327,,2021,
+CHEMBL4699469,Recent Developments in the Biology and Medicinal Chemistry of CDK9 Inhibitors: An Update.,10.1021/acs.jmedchem.0c00744,32866383,2020,J Med Chem
+CHEMBL5131375,Recent Developments in the Use of Kinase Inhibitors for Management of Viral Infections.,10.1021/acs.jmedchem.0c01467,33539089,2022,J Med Chem
+CHEMBL5131376,Kinase Inhibitors as Underexplored Antiviral Agents.,10.1021/acs.jmedchem.1c00302,33970631,2022,J Med Chem
+CHEMBL5143610,Lessons Learned from Past Cyclin-Dependent Kinase Drug Discovery Efforts.,10.1021/acs.jmedchem.1c02190,35235745,2022,J Med Chem
+CHEMBL5230096,A comprehensive insight on the recent development of Cyclic Dependent Kinase inhibitors as anticancer agents.,10.1016/j.ejmech.2020.112571,32707525,2020,Eur J Med Chem
+CHEMBL5338803,Novel Medicinal Chemistry Strategies Targeting CDK5 for Drug Discovery.,10.1021/acs.jmedchem.3c00566,37234044,2023,J Med Chem
+CHEMBL5346898,Triazole-fused pyrimidines in target-based anticancer drug discovery.,10.1016/j.ejmech.2023.115101,36724635,2023,Eur J Med Chem
+CHEMBL5357043,"Novel indolyl 1,2,4-triazole derivatives as potential anti-proliferative agents: &lt;i&gt;in silico&lt;/i&gt; studies, synthesis, and biological evaluation.",10.1039/d3md00524k,38283222,2024,RSC Med Chem
+CHEMBL5444388,Affinity Phenotypic Cellular Literature for EUbOPEN Chemogenomic Library,10.6019/CHEMBL5444388,,2024,
+CHEMBL5543128,Recent Discovery and Development of Inhibitors that Target CDK9 and Their Therapeutic Indications.,10.1021/acs.jmedchem.4c00312,38564299,2024,J Med Chem
+CHEMBL5584324,"Exploiting spirooxindoles for dual DNA targeting/CDK2 inhibition and simultaneous mitigation of oxidative stress towards selective NSCLC therapy; synthesis, evaluation, and molecular modelling studies.",10.1039/d4md00337c,39149093,2024,RSC Med Chem
+CHEMBL5634157,"Design and synthesis of certain 7-Aryl-2-Methyl-3-Substituted Pyrazolo{1,5-a}Pyrimidines as multikinase inhibitors.",10.1016/j.ejmech.2023.115918,37922829,2023,Eur J Med Chem
+CHEMBL6121063,Identification of a Potent and Selective CDK9 Degrader as a Targeted Therapeutic Option for the Treatment of Small-Cell Lung Cancer.,10.1021/acs.jmedchem.4c01621,39895086,2025,J Med Chem
+CHEMBL6134823,Combination therapy and dual-target inhibitors based on cyclin-dependent kinases (CDKs): Emerging strategies for cancer therapy.,10.1016/j.ejmech.2025.117465,40037064,2025,Eur J Med Chem
