@@ -35,7 +35,12 @@ jobs:
               browser=pw.chromium.launch()
               for p in files:
                   page=browser.new_page(viewport={'width':1800,'height':1400},accept_downloads=True)
-                  page.goto(p.resolve().as_uri())
+                  src=p.read_text()
+                  # Adjust both native layout and drawing cursor consistently.
+                  src=src.replace('fs*.56','fs*.72').replace('layout.fs*.56','layout.fs*.72').replace('sample=34,textGap=9,itemGap=24,hPad=12','sample=42,textGap=12,itemGap=38,hPad=20').replace('Math.min(width-80,900)','Math.min(width-80,1100)')
+                  patched=p.with_name('layout_patched.html')
+                  patched.write_text(src)
+                  page.goto(patched.resolve().as_uri())
                   page.wait_for_timeout(1800)
                   name=re.search(r'CDK-M-00[69]',str(p)).group()+'_'+re.search(r'2R3Q|7SJ3|5L2S',str(p)).group()
                   print(name,page.locator('button').all_text_contents())
