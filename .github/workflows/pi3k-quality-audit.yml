@@ -1,0 +1,79 @@
+name: PI3K raw preservation and quality audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/pi3k-quality-audit.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PI3K-ChEMBL-raw
+          run-id: 51985847199
+          github-token: ${{ github.token }}
+          path: data/pi3k/raw
+      - run: pip install rdkit requests
+      - name: Verify and audit
+        run: |
+          python - <<'PY'
+          import csv,json,hashlib,gzip,collections,math
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit import RDLogger
+          RDLogger.DisableLog('rdApp.*')
+          p=Path('data/pi3k/raw'); o=Path('results/pi3k_quality'); o.mkdir(parents=True,exist_ok=True)
+          manifest=json.loads((p/'manifest.json').read_text())
+          for n,h in manifest['files'].items():
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          summaries=[]; distributions=[]; sets={}
+          for f in sorted(p.glob('*_raw.json.gz')):
+              gene=f.name.split('_')[0]
+              with gzip.open(f,'rt') as z: rows=json.load(z)
+              counts=collections.Counter(); structures={}; groups=collections.defaultdict(list); ids=set()
+              for r in rows:
+                  sm=r.get('canonical_smiles'); mid=r.get('molecule_chembl_id')
+                  if mid: ids.add(mid)
+                  if sm not in structures:
+                      m=Chem.MolFromSmiles(sm) if sm else None
+                      structures[sm]=(m is not None, sum(x[1]=='?' for x in Chem.FindMolChiralCenters(m,includeUnassigned=True)) if m else 0)
+                  valid,unassigned=structures[sm]
+                  counts['missing_smiles']+=not bool(sm)
+                  counts['invalid_smiles']+=bool(sm) and not valid
+                  counts['unassigned_tetrahedral_stereo_records']+=unassigned>0
+                  counts['exact_nM']+=r.get('standard_relation')=='=' and r.get('standard_units')=='nM' and r.get('standard_value') is not None
+                  counts['validity_comment_present']+=bool(r.get('data_validity_comment'))
+                  counts['potential_duplicate_flag']+=str(r.get('potential_duplicate'))=='1'
+                  if mid: groups[mid].append(r)
+              sets[gene]=ids
+              for field in ['standard_relation','standard_units','assay_type','data_validity_comment','document_chembl_id','assay_chembl_id','target_variant_accession','target_variant_mutation']:
+                  for val,n in collections.Counter(str(r.get(field)) for r in rows).items():
+                      distributions.append([gene,field,val,n])
+              summaries.append(dict(gene=gene,records=len(rows),unique_ids=len(ids),ids_with_multiple_records=sum(len(v)>1 for v in groups.values()),**counts))
+          def write(name,header,rows):
+              with (o/name).open('w',newline='') as f:
+                  w=csv.writer(f); w.writerow(header); w.writerows(rows)
+          fields=list(summaries[0])
+          write('summary.csv',fields,[[r[k] for k in fields] for r in summaries])
+          write('distributions.csv',['gene','field','value','count'],distributions)
+          write('isoform_overlap.csv',['a','b','shared_ids'],[[a,b,len(sets[a]&sets[b])] for a in sets for b in sets])
+          print(json.dumps(summaries,indent=2))
+          PY
+      - name: Preserve raw data and audit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add data/pi3k/raw results/pi3k_quality
+          git diff --cached --quiet || git commit -m "Preserve verified PI3K raw data and initial quality audit"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PI3K-quality-audit
+          path: results/pi3k_quality/
