@@ -1,0 +1,17 @@
+{
+  "records": 83,
+  "flags": {
+    "confidence_not_9": 12,
+    "potential_duplicate": 14,
+    "not_exact_nM": 9,
+    "uniform_1000_panel_value_requires_source_verification": 18,
+    "validity_comment": 2,
+    "non_binding_assay": 24,
+    "target_description_mismatch": 1
+  },
+  "panel_records": 18,
+  "panel_original_fields": {
+    "('pIC50', '=', '6.0', None, None)": 18
+  },
+  "interpretation": "Uniform values flagged for review; original experimental protocol not independently verified."
+}
