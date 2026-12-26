@@ -44,8 +44,8 @@ jobs:
                     const a=document.querySelector('#editor').contentWindow.panligraBatch;
                     const before=a.snapshot(), q=structuredClone(before);
                     const st=q.style;
-                    Object.assign(st.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:20,bubbleColor:'#B4E4DE',textColor:'#153D40'});
-                    Object.assign(st.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:16,textColor:'#653B83'});
+                    Object.assign(st.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:24,bubbleColor:'#F8DCE5',textColor:'#63283F'});
+                    Object.assign(st.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:19,textColor:'#653B83'});
                     const occupied=[];
                     const atoms=q.atoms.map(v=>({x:v.x,y:v.y,w:22,h:22}));
                     const bonds=q.bonds.map(b=>{const u=q.atoms.find(v=>v.id===b.a),v=q.atoms.find(v=>v.id===b.b);return u&&v?[u,v]:null}).filter(Boolean);
@@ -62,23 +62,23 @@ jobs:
                       }
                       o.x=best.x;o.y=best.y;occupied.push({...best,w,h});
                     }
-                    for(const o of q.labels){o.nodeSize=52;place(o,60,60,140)}
-                    for(const o of q.distances){place(o,Math.max(66,o.displayText.length*9),23,100)}
+                    for(const o of q.labels){o.nodeSize=62;place(o,72,72,140)}
+                    for(const o of q.distances){place(o,Math.max(78,o.displayText.length*11),28,100)}
                     for(const o of q.interactions){
                       const res=q.labels.find(v=>v.id===o.residueId);
                       if(!res)continue;
                       const dx=o.x1-res.x,dy=o.y1-res.y,L=Math.hypot(dx,dy)||1;
-                      o.x2=res.x+26*dx/L;o.y2=res.y+26*dy/L;
+                      o.x2=res.x+31*dx/L;o.y2=res.y+31*dy/L;
                       o.customLineWidth=true;o.lineWidth=2.3/Math.max(1,o.multiplicity||1);
                     }
-                    Object.assign(st.residue,{shape:'bubble',nodeSize:52,bubbleColor:'#B4E4DE',backgroundColor:'#B4E4DE',backgroundOpacity:1});
-                    for(const o of q.labels){o.styleOverrides={...o.styleOverrides,shape:'bubble',nodeSize:52,bubbleColor:'#B4E4DE',backgroundColor:'#B4E4DE',backgroundOpacity:1};o.leaderVisible=false}
+                    Object.assign(st.residue,{shape:'bubble',nodeSize:62,bubbleColor:'#F8DCE5',backgroundColor:'#F8DCE5',backgroundOpacity:1});
+                    for(const o of q.labels){o.styleOverrides={...o.styleOverrides,shape:'bubble',nodeSize:62,bubbleColor:'#F8DCE5',backgroundColor:'#F8DCE5',backgroundOpacity:1};o.leaderVisible=false}
                     const groups={};
                     for(const o of q.interactions)(groups[o.residueId+'|'+o.anchorAtom]??=[]).push(o);
                     for(const g of Object.values(groups))if(g.length>1){
                       const res=q.labels.find(v=>v.id===g[0].residueId);
                       if(!res)continue;
-                      g.forEach((o,i)=>{const theta=Math.atan2(o.y1-res.y,o.x1-res.x)+(i-(g.length-1)/2)*.65;o.x2=res.x+26*Math.cos(theta);o.y2=res.y+26*Math.sin(theta)});
+                      g.forEach((o,i)=>{const theta=Math.atan2(o.y1-res.y,o.x1-res.x)+(i-(g.length-1)/2)*.65;o.x2=res.x+31*Math.cos(theta);o.y2=res.y+31*Math.sin(theta)});
                     }
                     a.restore(q);a.applyStyle(st);
                     const after=a.snapshot();
@@ -113,7 +113,7 @@ jobs:
                   ax.add_patch(FancyBboxPatch((0,0),1,1,boxstyle='round,pad=0,rounding_size=.025',transform=ax.transAxes,fill=False,lw=2,clip_on=False))
                   ax.text(.04,.95,chr(65+i*2+j),transform=ax.transAxes,weight='bold',fontsize=15,va='top')
                   ax.text(.5,.95,c+' | '+target,transform=ax.transAxes,ha='center',va='top',weight='bold',fontsize=12)
-                  inset=ax.inset_axes([.025,.025,.95,.88]);inset.imshow(im);inset.axis('off')
+                  inset=ax.inset_axes([.04,.025,.92,.88]);inset.imshow(im);inset.axis('off')
           fig.subplots_adjust(left=.025,right=.975,top=.97,bottom=.03,wspace=.035,hspace=.045)
           save_figure(fig,'Figure_PanLigra_Interactions_Figentra',output_dir=str(out),formats=('png','pdf','svg'),dpi=600,close=True)
           PY
