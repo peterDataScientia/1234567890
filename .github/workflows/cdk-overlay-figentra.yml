@@ -1,0 +1,66 @@
+name: CDK overlay Figentra
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-overlay-figentra.yml'
+permissions:
+  contents: write
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install figentra==0.2.1 pillow matplotlib numpy
+      - run: |
+          python - <<'PY'
+          import matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          from matplotlib.patches import FancyBboxPatch,Patch
+          from figentra import apply_style,save_figure
+          from PIL import Image,ImageChops
+          from pathlib import Path
+          import csv
+          apply_style()
+          p=Path('results/ligand_overlay')
+          rows=list(csv.DictReader(open('results/ligand_superposition/summary.csv')))
+          fig,axes=plt.subplots(2,3,figsize=(12,8))
+          pairs=[('2R3Q','7SJ3'),('2R3Q','5L2S'),('7SJ3','5L2S')]
+          names=dict(zip(['2R3Q','7SJ3','5L2S'],['CDK2','CDK4','CDK6']))
+          for j,c in enumerate(['CDK-M-006','CDK-M-009']):
+              for i,(a,b) in enumerate(pairs):
+                  ax=axes[j,i]
+                  im=Image.open(p/f'{c}_{a}_{b}.png').convert('RGB')
+                  diff=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda v:255 if v>25 else 0)
+                  bbox=diff.getbbox();assert bbox
+                  im=im.crop(bbox)
+                  ax.imshow(im,extent=(.08,.92,.12,.82),aspect='auto' if False else 'equal')
+                  # Preserve molecular aspect ratio by using an inset with its own image coordinates.
+                  ax.images[-1].remove()
+                  ax.set_aspect('auto')
+                  inset=ax.inset_axes([.06,.12,.88,.69]);inset.imshow(im);inset.axis('off')
+                  ax.set_xlim(0,1);ax.set_ylim(0,1);ax.axis('off')
+                  ax.add_patch(FancyBboxPatch((.01,.01),.98,.98,boxstyle='round,pad=0,rounding_size=.035',transform=ax.transAxes,fill=False,linewidth=2,edgecolor='black'))
+                  ax.text(.045,.95,chr(65+j*3+i),transform=ax.transAxes,va='top',fontsize=15,fontweight='bold')
+                  ax.text(.5,.94,c,transform=ax.transAxes,ha='center',va='top',fontsize=12,fontweight='bold')
+                  ax.text(.5,.85,f'{names[a]} vs {names[b]}',transform=ax.transAxes,ha='center',fontsize=12,fontweight='bold')
+                  r=next(r for r in rows if r['candidate']==c and r['mobile']==a and r['reference']==b and r['fit']=='observed_pocket')
+                  ax.text(.5,.055,f"RMSD = {float(r['label_order_RMSD']):.3f} Å",transform=ax.transAxes,ha='center',fontsize=11,fontweight='bold')
+          fig.subplots_adjust(left=.025,right=.975,top=.98,bottom=.10,wspace=.08,hspace=.09)
+          fig.legend(handles=[Patch(color=x,label=y) for x,y in [('royalblue','CDK2'),('forestgreen','CDK4'),('darkorange','CDK6')]],loc='lower center',ncol=3,frameon=False,prop={'weight':'bold','size':11})
+          save_figure(fig,'Figure_Ligand_Overlays_Figentra',output_dir=str(p),formats=('png','pdf','svg'),dpi=600,close=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: figentra-overlays
+          path: results/ligand_overlay/Figure_Ligand_Overlays_Figentra.*
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/ligand_overlay/Figure_Ligand_Overlays_Figentra.*
+          git diff --cached --quiet || git commit -m "Save Figentra styled overlay figure"
+          git push
