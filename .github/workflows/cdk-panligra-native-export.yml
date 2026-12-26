@@ -1,0 +1,59 @@
+name: PanLigra native figure export
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-panligra-native-export.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright figentra==0.2.1
+      - run: playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51948818202
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - run: |
+          mkdir -p results/panligra_native
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          import re
+          out=Path('results/panligra_native')
+          files=[p for p in Path('inputs').rglob('*.html') if 'primary' in str(p)]
+          assert len(files)==6, files
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for p in files:
+                  page=browser.new_page(viewport={'width':1800,'height':1400},accept_downloads=True)
+                  page.goto(p.resolve().as_uri())
+                  page.wait_for_timeout(1800)
+                  name=re.search(r'CDK-M-00[69]',str(p)).group()+'_'+re.search(r'2R3Q|7SJ3|5L2S',str(p)).group()
+                  print(name,page.locator('button').all_text_contents())
+                  svg=page.locator('svg').evaluate_all("""els=>els.map(e=>({area:e.getBoundingClientRect().width*e.getBoundingClientRect().height,html:e.outerHTML})).sort((a,b)=>b.area-a.area)[0]""")
+                  assert svg and svg['area']>10000
+                  (out/(name+'.svg')).write_text(svg['html'])
+                  page.locator('svg').evaluate_all("""els=>{let e=els.sort((a,b)=>b.getBoundingClientRect().width*b.getBoundingClientRect().height-a.getBoundingClientRect().width*a.getBoundingClientRect().height)[0];e.setAttribute('data-export-target','yes')}""")
+                  page.locator('[data-export-target=yes]').screenshot(path=str(out/(name+'.png')))
+                  page.close()
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panligra-native-diagrams
+          path: results/panligra_native/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/panligra_native
+          git diff --cached --quiet || git commit -m "Save native PanLigra diagrams"
+          git push
