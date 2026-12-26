@@ -1,0 +1,10 @@
+{
+  "count": 18,
+  "statuses": {
+    "ALTERNATE_REFERENCE_MATCH": 1,
+    "DATABASE_MATCH": 12,
+    "MIXTURE_REVIEW": 1,
+    "REVIEW": 4
+  },
+  "figure_verified": false
+}
