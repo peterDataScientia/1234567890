@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install playwright figentra==0.2.1
+      - run: pip install playwright figentra==0.2.1 cairosvg pillow matplotlib
       - run: playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
@@ -39,12 +39,39 @@ jobs:
                   page.wait_for_timeout(1800)
                   name=re.search(r'CDK-M-00[69]',str(p)).group()+'_'+re.search(r'2R3Q|7SJ3|5L2S',str(p)).group()
                   print(name,page.locator('button').all_text_contents())
-                  page.screenshot(path=str(out/(name+'_editor.png')),full_page=True)
-                  print('FRAMES',[(f.url,f.locator('svg').count()) for f in page.frames])
-                  print('CONTROLS',page.locator('button').all_text_contents())
-                  (out/(name+'_editor.html')).write_bytes(p.read_bytes())
+                  page.wait_for_function("document.querySelector('#editor').contentWindow.panligraBatch")
+                  result=page.evaluate("""async()=>{const a=document.querySelector('#editor').contentWindow.panligraBatch;const s=a.style();Object.assign(s.residue,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:20,bubbleColor:'#B4E4DE',textColor:'#153D40'});Object.assign(s.distance,{fontFamily:'DejaVu Sans',fontWeight:700,fontSize:17,textColor:'#653B83'});a.applyStyle(s);return a.svg()}""")
+                  (out/(name+'.svg')).write_text(result)
+                  with page.expect_download() as dl:
+                      page.get_by_role('button',name='Save editable HTML').click()
+                  dl.value.save_as(str(out/(name+'_styled.html')))
                   page.close()
               browser.close()
+          import cairosvg
+          from PIL import Image,ImageChops
+          import matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          from matplotlib.patches import FancyBboxPatch
+          from figentra import apply_style,save_figure
+          apply_style()
+          fig,axes=plt.subplots(2,3,figsize=(15,9))
+          for j,c in enumerate(['CDK-M-006','CDK-M-009']):
+              for i,(p,target) in enumerate(zip(['2R3Q','7SJ3','5L2S'],['CDK2','CDK4','CDK6'])):
+                  stem=out/(c+'_'+p)
+                  cairosvg.svg2png(url=str(stem)+'.svg',write_to=str(stem)+'.png',output_width=3000)
+                  im=Image.open(str(stem)+'.png').convert('RGBA')
+                  bg=Image.new('RGBA',im.size,'white');bg.alpha_composite(im);im=bg.convert('RGB')
+                  diff=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda x:255 if x>25 else 0)
+                  bbox=diff.getbbox()
+                  if bbox: im=im.crop(bbox)
+                  ax=axes[j,i];ax.axis('off')
+                  ax.add_patch(FancyBboxPatch((0,0),1,1,boxstyle='round,pad=0,rounding_size=.025',transform=ax.transAxes,fill=False,lw=2,clip_on=False))
+                  ax.text(.04,.95,chr(65+j*3+i),transform=ax.transAxes,weight='bold',fontsize=15,va='top')
+                  ax.text(.5,.95,c+' | '+target,transform=ax.transAxes,ha='center',va='top',weight='bold',fontsize=12)
+                  inset=ax.inset_axes([.035,.035,.93,.85]);inset.imshow(im);inset.axis('off')
+          fig.subplots_adjust(left=.025,right=.975,top=.97,bottom=.03,wspace=.05,hspace=.07)
+          save_figure(fig,'Figure_PanLigra_Interactions_Figentra',output_dir=str(out),formats=('png','pdf','svg'),dpi=600,close=True)
           PY
       - uses: actions/upload-artifact@v4
         with:
