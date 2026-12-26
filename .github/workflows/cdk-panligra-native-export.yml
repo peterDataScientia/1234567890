@@ -39,11 +39,10 @@ jobs:
                   page.wait_for_timeout(1800)
                   name=re.search(r'CDK-M-00[69]',str(p)).group()+'_'+re.search(r'2R3Q|7SJ3|5L2S',str(p)).group()
                   print(name,page.locator('button').all_text_contents())
-                  svg=page.locator('svg').evaluate_all("""els=>els.map(e=>({area:e.getBoundingClientRect().width*e.getBoundingClientRect().height,html:e.outerHTML})).sort((a,b)=>b.area-a.area)[0]""")
-                  assert svg and svg['area']>10000
-                  (out/(name+'.svg')).write_text(svg['html'])
-                  page.locator('svg').evaluate_all("""els=>{let e=els.sort((a,b)=>b.getBoundingClientRect().width*b.getBoundingClientRect().height-a.getBoundingClientRect().width*a.getBoundingClientRect().height)[0];e.setAttribute('data-export-target','yes')}""")
-                  page.locator('[data-export-target=yes]').screenshot(path=str(out/(name+'.png')))
+                  page.screenshot(path=str(out/(name+'_editor.png')),full_page=True)
+                  print('FRAMES',[(f.url,f.locator('svg').count()) for f in page.frames])
+                  print('CONTROLS',page.locator('button').all_text_contents())
+                  (out/(name+'_editor.html')).write_bytes(p.read_bytes())
                   page.close()
               browser.close()
           PY
