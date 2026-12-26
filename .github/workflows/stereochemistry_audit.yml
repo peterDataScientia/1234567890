@@ -1,0 +1,30 @@
+name: CDK Structure Stereochemistry Audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/stereochemistry_audit.yml'
+      - 'stereochemistry_audit/audit.py'
+      - 'stereochemistry_audit/data/**'
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.6
+      - run: python stereochemistry_audit/audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CDK-audit-v0.0.1
+          path: stereochemistry_audit/results/
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stereochemistry_audit/results/
+          git diff --cached --quiet || git commit -m "Save CDK structure audit results"
+          git push
