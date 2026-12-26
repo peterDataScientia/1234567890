@@ -1,0 +1,79 @@
+name: CDK pocket superposition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cdk-pocket-superposition.yml'
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - run: |
+          python - <<'PY'
+          import numpy as np,csv,itertools,json
+          from pathlib import Path
+          src=Path('results/pocket_alignment')
+          out=Path('results/pocket_superposition');out.mkdir(parents=True,exist_ok=True)
+          ids=['2R3Q','7SJ3','5L2S']
+          rows=list(csv.DictReader((src/'residue_correspondence.csv').open()))
+          pocket={r['alignment_column'] for r in csv.DictReader((src/'observed_pocket_columns.csv').open())}
+          atoms={}
+          for p in ids:
+              d={}
+              for l in (src/(p+'.pdb')).read_text().splitlines():
+                  if l.startswith('ATOM  ') and l[21]=='A' and l[16] in ' A':
+                      key=l[17:20]+l[22:27].strip()+'_A'
+                      d.setdefault(key,{}).setdefault(l[12:16].strip(),np.array([float(l[i:i+8]) for i in (30,38,46)]))
+              atoms[p]=d
+          def fit(x,y):
+              a=x.mean(0);b=y.mean(0);u,s,v=np.linalg.svd((x-a).T@(y-b));D=np.eye(3);D[-1,-1]=np.linalg.det(u@v);R=u@D@v
+              return R,b-a@R
+          def rms(d):return float(np.sqrt(np.mean(d*d)))
+          summary=[];detail=[];transforms=[]
+          for a,b in itertools.combinations(ids,2):
+              common=[r for r in rows if 'CA' in atoms[a].get(r[a],{}) and 'CA' in atoms[b].get(r[b],{})]
+              local=[r for r in common if r['alignment_column'] in pocket]
+              assert len(local)>=10 and len(common)>100
+              for mode,fitrows in [('global',common),('observed_pocket',local)]:
+                  x=np.array([atoms[a][r[a]]['CA'] for r in fitrows]);y=np.array([atoms[b][r[b]]['CA'] for r in fitrows]);R,t=fit(x,y)
+                  dist=lambda x,y:float(np.linalg.norm(x@R+t-y))
+                  pd=[]
+                  for r in local:
+                      A=atoms[a][r[a]];B=atoms[b][r[b]]
+                      ca=dist(A['CA'],B['CA']);pd.append(ca)
+                      shared=sorted((set(A)&set(B))-{'N','CA','C','O','OXT'})
+                      sc=[dist(A[k],B[k]) for k in shared] if r[a][:3]==r[b][:3] else []
+                      cb=dist(A['CB'],B['CB']) if 'CB' in A and 'CB' in B else ''
+                      detail.append(dict(reference=b,mobile=a,fit=mode,column=r['alignment_column'],mobile_residue=r[a],reference_residue=r[b],CA_displacement=ca,CB_displacement=cb,same_residue_sidechain_RMSD=rms(np.array(sc)) if sc else '',sidechain_atom_count=len(sc)))
+                  summary.append(dict(mobile=a,reference=b,fit=mode,n_fit=len(fitrows),fit_RMSD=rms(np.linalg.norm(x@R+t-y,axis=1)),n_pocket=len(local),pocket_RMSD=rms(np.array(pd))))
+                  transforms.append(dict(mobile=a,reference=b,fit=mode,rotation=R.tolist(),translation=t.tolist()))
+                  lines=[]
+                  for l in (src/(a+'.pdb')).read_text().splitlines():
+                      if l.startswith(('ATOM  ','HETATM')):
+                          xyz=np.array([float(l[i:i+8]) for i in (30,38,46)])@R+t
+                          l=l[:30]+''.join(f'{v:8.3f}' for v in xyz)+l[54:]
+                      lines.append(l)
+                  (out/f'{a}_onto_{b}_{mode}.pdb').write_text('\n'.join(lines)+'\n')
+          for name,data in [('summary.csv',summary),('residue_displacement.csv',detail)]:
+              with (out/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(data[0]));w.writeheader();w.writerows(data)
+          (out/'transforms.json').write_text(json.dumps(transforms,indent=2))
+          print((out/'summary.csv').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-superposition
+          path: results/pocket_superposition/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/pocket_superposition
+          git diff --cached --quiet || git commit -m "Save structural superposition and displacement measurements"
+          git push
