@@ -1,0 +1,89 @@
+name: CDK2 diagnostic audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/cdk2-diagnostic.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 pandas
+      - run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          import numpy as np,pandas as pd
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator,Descriptors
+          from sklearn.svm import SVR
+          from sklearn.metrics import r2_score,root_mean_squared_error,mean_absolute_error
+          from sklearn.model_selection import PredefinedSplit,cross_val_predict
+          from sklearn.preprocessing import StandardScaler
+          from sklearn.pipeline import make_pipeline
+          from scipy.stats import spearmanr
+          p=Path('results/seven_target_locked');f=p/'CDK2_features.npz'
+          s=json.loads(Path('results/seven_target_tuning/CDK2/summary.json').read_text())
+          assert hashlib.sha256(f.read_bytes()).hexdigest()==s['source_sha256']
+          d=np.load(f,allow_pickle=False);tr=d['split']=='train';y=d['y'][tr];fold=d['cv_fold'][tr];groups=d['group'][tr];sm=d['smiles'][tr]
+          mol=[Chem.MolFromSmiles(str(x)) for x in sm];params=next(r['params'] for r in s['ranking'] if r['model']=='SVR')
+          o=Path('results/cdk2_diagnostic');o.mkdir(parents=True,exist_ok=True)
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          fps=[gen.GetFingerprint(m) for m in mol];X=np.array([gen.GetFingerprintAsNumPy(m) for m in mol])
+          pred=cross_val_predict(SVR(**params),X,y,cv=PredefinedSplit(fold),n_jobs=2)
+          rows=[];sim=np.zeros(len(y))
+          for k in range(5):
+              a=np.flatnonzero(fold!=k);b=np.flatnonzero(fold==k)
+              assert not set(groups[a])&set(groups[b])
+              assert not {r.tobytes() for r in X[a]}&{r.tobytes() for r in X[b]}
+              for i in b: sim[i]=max(DataStructs.BulkTanimotoSimilarity(fps[i],[fps[j] for j in a]))
+              rows.append(dict(fold=k,n=len(b),R2=r2_score(y[b],pred[b]),RMSE=root_mean_squared_error(y[b],pred[b]),MAE=mean_absolute_error(y[b],pred[b]),median_similarity=float(np.median(sim[b]))))
+          assert np.isclose(np.mean([r['RMSE'] for r in rows]),s['ranking'][0]['mean_cv_RMSE'],atol=1e-5)
+          pd.DataFrame(rows).to_csv(o/'fold_metrics.csv',index=False)
+          residual=pd.DataFrame(dict(smiles=sm,fold=fold,observed=y,predicted=pred,abs_error=abs(y-pred),nearest_similarity=sim))
+          residual.sort_values('abs_error',ascending=False).to_csv(o/'residuals.csv',index=False)
+          residual['similarity_bin']=pd.cut(sim,[0,.4,.6,.8,1],include_lowest=True)
+          residual.groupby('similarity_bin',observed=True).agg(n=('abs_error','size'),MAE=('abs_error','mean')).to_csv(o/'similarity_bins.csv')
+          learning=[]
+          for k in range(5):
+              a=np.flatnonzero(fold!=k);b=np.flatnonzero(fold==k)
+              for seed in [2026,2027,2028]:
+                  ug=np.unique(groups[a]);np.random.default_rng(seed).shuffle(ug)
+                  for frac in [.25,.5,.75,1.]:
+                      ix=a[np.isin(groups[a],ug[:max(1,round(frac*len(ug)))])]
+                      pr=SVR(**params).fit(X[ix],y[ix]).predict(X[b])
+                      learning.append(dict(fold=k,seed=seed,fraction=frac,n=len(ix),RMSE=root_mean_squared_error(y[b],pr),R2=r2_score(y[b],pr)))
+          pd.DataFrame(learning).to_csv(o/'learning_curve.csv',index=False)
+          reps=[]
+          for name,radius,feature in [('ECFP4',2,False),('ECFP6',3,False),('FCFP4',2,True)]:
+              kw=dict(radius=radius,fpSize=2048,includeChirality=True)
+              if feature:kw['atomInvariantsGenerator']=rdFingerprintGenerator.GetMorganFeatureAtomInvGen()
+              gg=rdFingerprintGenerator.GetMorganGenerator(**kw);xx=np.array([gg.GetFingerprintAsNumPy(m) for m in mol])
+              collisions=sum(len({r.tobytes() for r in xx[fold==k]}&{r.tobytes() for r in xx[fold!=k]}) for k in range(5))
+              if collisions:
+                  reps.append(dict(representation=name,status='quarantined_cross_fold_collision',collisions=collisions));continue
+              pp=cross_val_predict(SVR(**params),xx,y,cv=PredefinedSplit(fold),n_jobs=2)
+              reps.append(dict(representation=name,status='fixed_parameter_exploratory',R2=r2_score(y,pp),RMSE=root_mean_squared_error(y,pp),collisions=0))
+          xx=np.array([[Descriptors.MolWt(m),Descriptors.MolLogP(m),Descriptors.TPSA(m),Descriptors.NumHDonors(m),Descriptors.NumHAcceptors(m),Descriptors.NumRotatableBonds(m),Descriptors.RingCount(m),Descriptors.FractionCSP3(m)] for m in mol])
+          pp=cross_val_predict(make_pipeline(StandardScaler(),SVR(C=10,gamma='scale')),xx,y,cv=PredefinedSplit(fold),n_jobs=2)
+          reps.append(dict(representation='physicochemical_8',status='exploratory_not_tuned',R2=r2_score(y,pp),RMSE=root_mean_squared_error(y,pp)))
+          pd.DataFrame(reps).to_csv(o/'representations.csv',index=False)
+          report=dict(R2=r2_score(y,pred),RMSE=root_mean_squared_error(y,pred),similarity_error_spearman=float(spearmanr(sim,abs(y-pred)).statistic),test_evaluated=False,assay_provenance='not evaluated in this stage')
+          (o/'summary.json').write_text(json.dumps(report,indent=2));print(report);print(pd.DataFrame(rows));print(pd.DataFrame(reps))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk2-diagnostic
+          path: results/cdk2_diagnostic/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/cdk2_diagnostic
+          git commit -m "Save CDK2 training-only diagnostic audit"
+          git pull --rebase
+          git push
