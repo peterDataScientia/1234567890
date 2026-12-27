@@ -1,0 +1,5 @@
+representation,status,R2,RMSE,collisions
+ECFP4,fixed_parameter_exploratory,0.4487267777125019,0.8139500165176444,0.0
+ECFP6,fixed_parameter_exploratory,0.43594764124799545,0.8233301084134056,0.0
+FCFP4,quarantined_cross_fold_collision,,,6.0
+physicochemical_8,exploratory_not_tuned,0.05507076503557107,1.065648383443656,
