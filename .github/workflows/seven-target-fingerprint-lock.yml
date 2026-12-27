@@ -1,0 +1,96 @@
+name: Fingerprint identity resolution
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-fingerprint-lock.yml']
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy scikit-learn
+      - run: |
+          python - <<'PY'
+          import csv,json,hashlib,collections
+          from pathlib import Path
+          import numpy as np
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.model_selection import GroupKFold
+          p=Path('results/seven_target_features');o=Path('results/seven_target_locked');o.mkdir(parents=True,exist_ok=True)
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          manifest=json.loads((p/'manifest.json').read_text());data={};mols={};scmap={};old={}
+          for g in genes:
+              f=p/(g+'_features.npz');assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest['files'][f.name]
+              d=dict(np.load(f,allow_pickle=False));data[g]=d
+              for sm,sc,sp in zip(d['smiles'],d['scaffold'],d['split']):
+                  sm=str(sm);sc=str(sc);sp=str(sp)
+                  if sm in old:assert old[sm]==sp and scmap[sm]==sc
+                  mols[sm]=Chem.MolFromSmiles(sm);scmap[sm]=sc;old[sm]=sp
+          sparse=rdFingerprintGenerator.GetMorganGenerator(radius=2,includeChirality=True)
+          keys={sm:tuple(sorted(sparse.GetSparseCountFingerprint(m).GetNonzeroElements().items())) for sm,m in mols.items()}
+          reports=[];cache={}
+          for bits in [2048,4096,8192]:
+              gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=bits,includeChirality=True)
+              fp={sm:gen.GetFingerprint(m).ToBitString() for sm,m in mols.items()}
+              groups=collections.defaultdict(list)
+              for sm,k in fp.items():groups[k].append(sm)
+              cross=[v for v in groups.values() if len({old[s] for s in v})>1]
+              reports.append(dict(bits=bits,global_identity_groups=sum(len(v)>1 for v in groups.values()),cross_holdout_groups=len(cross),cross_holdout_molecules=sum(map(len,cross)),cross_groups_distinct_sparse_counts=sum(len({keys[s] for s in v})>1 for v in cross)))
+              cache[bits]=fp
+          # Fixed final representation, chosen without activity labels.
+          bits=8192;fp=cache[bits]
+          parent={sc:sc for sc in set(scmap.values())}
+          def root(a):
+              while parent[a]!=a:parent[a]=parent[parent[a]];a=parent[a]
+              return a
+          def union(a,b):
+              a,b=root(a),root(b)
+              if a!=b:parent[max(a,b)]=min(a,b)
+          seen={};conn_seen={}
+          for sm,m in mols.items():
+              sc=scmap[sm];k=fp[sm];conn=Chem.MolToSmiles(m,isomericSmiles=False)
+              if k in seen:union(sc,seen[k])
+              else:seen[k]=sc
+              if conn in conn_seen:union(sc,conn_seen[conn])
+              else:conn_seen[conn]=sc
+          # Preserve original training membership; quarantine conflicting test components from primary evaluation.
+          train_components={root(scmap[s]) for s in mols if old[s]=='train'}
+          new={s:('quarantine' if old[s]=='test' and root(scmap[s]) in train_components else old[s]) for s in mols}
+          summary=[]
+          for g,d in data.items():
+              sm=list(map(str,d['smiles']));y=d['y'];X=np.array([np.frombuffer(fp[s].encode(),dtype=np.uint8)-48 for s in sm],dtype=np.uint8)
+              sp=np.array([new[s] for s in sm]);grp=np.array([root(scmap[s]) for s in sm]);tr=np.flatnonzero(sp=='train');te=np.flatnonzero(sp=='test')
+              assert len(te)>0 and not set(grp[tr])&set(grp[te])
+              assert not {fp[sm[i]] for i in tr}&{fp[sm[i]] for i in te}
+              fold=np.full(len(sm),-1,dtype=int)
+              for k,(_,va) in enumerate(GroupKFold(n_splits=5).split(X[tr],y[tr],grp[tr])):fold[tr[va]]=k
+              for k in range(5):
+                  a=tr[fold[tr]==k];b=tr[fold[tr]!=k]
+                  assert not set(grp[a])&set(grp[b])
+                  assert not {fp[sm[i]] for i in a}&{fp[sm[i]] for i in b}
+              np.savez_compressed(o/(g+'_features.npz'),X=X,y=y,split=sp,cv_fold=fold,smiles=d['smiles'],scaffold=d['scaffold'],group=grp)
+              with (o/(g+'_split.csv')).open('w',newline='') as f:
+                  w=csv.writer(f);w.writerow(['parent_smiles','scaffold','group','original_split','locked_split','cv_fold']);w.writerows(zip(sm,d['scaffold'],grp,d['split'],sp,fold))
+              summary.append(dict(target=g,train=len(tr),test=len(te),quarantine=int(sum(sp=='quarantine')),cv_fold_sizes=[int(sum(fold==k)) for k in range(5)]))
+          assert not {fp[s] for s in mols if new[s]=='train'}&{fp[s] for s in mols if new[s]=='test'}
+          report=dict(representation_comparison=reports,final_bits=bits,policy='Original train retained; conflicting test components quarantined, not moved to train. CV groups merged by scaffold, connectivity and fingerprint identity.',targets=summary)
+          (o/'summary.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+          (o/'manifest.json').write_text(json.dumps({f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in o.iterdir() if f.is_file()},indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_locked
+          git diff --cached --quiet || git commit -m "Lock fingerprint-disjoint holdout and CV groups"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-locked
+          path: results/seven_target_locked/
