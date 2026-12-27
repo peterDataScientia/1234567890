@@ -1,0 +1,79 @@
+name: Former training permutation confirmation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/former-permutation-confirmation.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas==3.1.2 joblib==1.6.0
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,joblib,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.base import clone
+          from sklearn.metrics import r2_score,mean_absolute_error,mean_squared_error
+          g=os.environ['TARGET'];m='XGB' if g=='CDK4' else 'SVR'
+          root=Path('results/former_protocol_archive');p=root/g/g
+          hashes=json.loads((root/'sha256.json').read_text())
+          for name in ['oof.csv',m+'.joblib']:
+              f=p/name
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==hashes[str(f.relative_to(root))]
+          d=pd.read_csv(p/'oof.csv');y=d.pIC50.to_numpy()
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          mol=[Chem.MolFromSmiles(s) for s in d.SMILES]
+          X=np.array([gen.GetFingerprintAsNumPy(a) for a in mol]);fps=[gen.GetFingerprint(a) for a in mol]
+          folds=d.cv_fold.to_numpy();assert len(np.unique(folds))==5
+          cv=[(np.flatnonzero(folds!=k),np.flatnonzero(folds==k)) for k in np.unique(folds)]
+          model=joblib.load(p/(m+'.joblib'));rng=np.random.default_rng(2026)
+          out=Path('diagnostics')/g;out.mkdir(parents=True)
+          def score(a,b):return dict(R2=r2_score(a,b),RMSE=mean_squared_error(a,b)**.5,MAE=mean_absolute_error(a,b))
+          def predict(labels):
+              pred=np.empty(len(y))
+              for tr,va in cv:pred[va]=clone(model).fit(X[tr],labels[tr]).predict(X[va])
+              return pred
+          observed=predict(y);base=score(y,observed)
+          s=json.loads((p/'summary.json').read_text());expected=next(v['R2'] for v in s['metrics'] if v['model']==m)
+          assert abs(base['R2']-expected)<1e-6,(base,expected)
+          nearest=np.empty(len(y))
+          for tr,va in cv:
+              refs=[fps[i] for i in tr]
+              for i in va:nearest[i]=max(DataStructs.BulkTanimotoSimilarity(fps[i],refs))
+          ad=pd.DataFrame(dict(SMILES=d.SMILES,fold=folds,observed=y,predicted=observed,similarity=nearest,abs_error=abs(y-observed)))
+          ad.to_csv(out/'training_ad.csv',index=False)
+          ad['bin']=pd.cut(nearest,[0,.4,.6,.8,1],include_lowest=True)
+          ad.groupby('bin',observed=True).agg(n=('abs_error','size'),MAE=('abs_error','mean')).to_csv(out/'ad_bins.csv')
+          rows=[]
+          for i in range(100):
+              yp=rng.permutation(y);rows.append(dict(repeat=i,**score(yp,predict(yp))))
+          pd.DataFrame(rows).to_csv(out/'y_randomization.csv',index=False)
+          curves=[]
+          for frac in [.2,.4,.6,.8,1.]:
+              for rep in range(3 if frac<1 else 1):
+                  for k,(tr,va) in enumerate(cv):
+                      sub=rng.permutation(tr)[:max(2,int(len(tr)*frac))]
+                      est=clone(model).fit(X[sub],y[sub])
+                      curves.append(dict(fraction=frac,repeat=rep,fold=k,n_train=len(sub),**score(y[va],est.predict(X[va])),train_RMSE=mean_squared_error(y[sub],est.predict(X[sub]))**.5))
+          pd.DataFrame(curves).to_csv(out/'learning_curves.csv',index=False)
+          summary=dict(target=g,model=m,observed=base,permutation_n=100,permutation_mean_R2=float(np.mean([r['R2'] for r in rows])),permutation_p=(1+sum(r['R2']>=base['R2'] for r in rows))/101,training_similarity_quantiles=dict(zip(['q05','q10','q50'],map(float,np.quantile(nearest,[.05,.1,.5])))),test_accessed=False)
+          (out/'summary.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-confirmation-${{ matrix.target }}
+          path: diagnostics/
