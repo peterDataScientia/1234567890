@@ -1,0 +1,5 @@
+model,mean_cv_RMSE,R2,RMSE,MAE,params
+SVR,0.6519822982004804,0.7174082373074082,0.6521032742163358,0.4863444445260232,"{'gamma': 0.03, 'epsilon': 0.025, 'C': 30}"
+ET,0.6552463008232253,0.7146657030800798,0.6552599433057111,0.48174935983544126,"{'n_estimators': 200, 'min_samples_leaf': 2, 'max_features': 0.1, 'max_depth': None}"
+RF,0.6729906486519053,0.6989810109908461,0.6730286903278533,0.49913792497272136,"{'n_estimators': 200, 'min_samples_leaf': 2, 'max_features': 0.1, 'max_depth': None}"
+XGB,0.6762903332710266,0.6960408687591553,0.6763075394398717,0.5051739811897278,"{'subsample': 1.0, 'reg_lambda': 10, 'n_estimators': 500, 'min_child_weight': 1, 'max_depth': 8, 'learning_rate': 0.05, 'colsample_bytree': 0.6}"
