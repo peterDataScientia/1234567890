@@ -1,0 +1,49 @@
+name: Archive former models
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/archive-former-models.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original artifacts individually
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          mkdir -p results/former_protocol_archive
+          for target in CDK2 CDK4 CDK6 PIK3CA PIK3CB PIK3CG PIK3CD; do
+            gh run download 52077919347 --repo "$GITHUB_REPOSITORY" --name "former-tuned-$target" --dir "results/former_protocol_archive/$target"
+            gh run download 52074693040 --repo "$GITHUB_REPOSITORY" --name "former-baseline-$target" --dir "results/former_protocol_archive/baseline/$target"
+          done
+      - name: Verify and archive
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import pathlib,hashlib,json
+          root=pathlib.Path('results/former_protocol_archive')
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              p=root/g
+              for m in ['SVR','RF','ET','XGB']:
+                  assert len(list(p.rglob(m+'.joblib')))==1
+                  assert len(list(p.rglob(m+'_search.csv')))==1
+              assert len(list(p.rglob('summary.json')))==1
+              assert len(list(p.rglob('oof.csv')))==1
+              assert len(list((root/'baseline'/g).rglob('summary.json')))==1
+          manifest={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob('*')) if p.is_file() and p.name!='sha256.json'}
+          (root/'sha256.json').write_text(json.dumps(manifest,indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/former_protocol_archive
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive all 28 optimized models and baseline outputs"
+            git pull --rebase
+            git push
+          fi
