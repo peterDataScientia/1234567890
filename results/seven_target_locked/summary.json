@@ -1,0 +1,120 @@
+{
+  "representation_comparison": [
+    {
+      "bits": 2048,
+      "global_identity_groups": 69,
+      "cross_holdout_groups": 4,
+      "cross_holdout_molecules": 9,
+      "cross_groups_distinct_sparse_counts": 4
+    },
+    {
+      "bits": 4096,
+      "global_identity_groups": 69,
+      "cross_holdout_groups": 4,
+      "cross_holdout_molecules": 9,
+      "cross_groups_distinct_sparse_counts": 4
+    },
+    {
+      "bits": 8192,
+      "global_identity_groups": 69,
+      "cross_holdout_groups": 4,
+      "cross_holdout_molecules": 9,
+      "cross_groups_distinct_sparse_counts": 4
+    }
+  ],
+  "final_bits": 8192,
+  "policy": "Original train retained; conflicting test components quarantined, not moved to train. CV groups merged by scaffold, connectivity and fingerprint identity.",
+  "targets": [
+    {
+      "target": "CDK2",
+      "train": 700,
+      "test": 155,
+      "quarantine": 0,
+      "cv_fold_sizes": [
+        140,
+        140,
+        140,
+        140,
+        140
+      ]
+    },
+    {
+      "target": "CDK4",
+      "train": 773,
+      "test": 198,
+      "quarantine": 1,
+      "cv_fold_sizes": [
+        155,
+        155,
+        155,
+        154,
+        154
+      ]
+    },
+    {
+      "target": "CDK6",
+      "train": 631,
+      "test": 126,
+      "quarantine": 1,
+      "cv_fold_sizes": [
+        127,
+        126,
+        126,
+        126,
+        126
+      ]
+    },
+    {
+      "target": "PIK3CA",
+      "train": 3597,
+      "test": 826,
+      "quarantine": 1,
+      "cv_fold_sizes": [
+        720,
+        720,
+        719,
+        719,
+        719
+      ]
+    },
+    {
+      "target": "PIK3CB",
+      "train": 1239,
+      "test": 363,
+      "quarantine": 0,
+      "cv_fold_sizes": [
+        248,
+        248,
+        248,
+        248,
+        247
+      ]
+    },
+    {
+      "target": "PIK3CG",
+      "train": 1914,
+      "test": 485,
+      "quarantine": 0,
+      "cv_fold_sizes": [
+        383,
+        383,
+        383,
+        383,
+        382
+      ]
+    },
+    {
+      "target": "PIK3CD",
+      "train": 3891,
+      "test": 959,
+      "quarantine": 2,
+      "cv_fold_sizes": [
+        779,
+        778,
+        778,
+        778,
+        778
+      ]
+    }
+  ]
+}
