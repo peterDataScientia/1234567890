@@ -1,0 +1,73 @@
+name: Seven target preliminary curation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-curation.yml']
+permissions:
+  contents: write
+jobs:
+  curate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit
+      - run: |
+          python - <<'PY'
+          import csv,gzip,json,math,collections
+          from pathlib import Path
+          from rdkit import Chem,RDLogger
+          from rdkit.Chem.MolStandardize import rdMolStandardize as S
+          RDLogger.DisableLog('rdApp.*')
+          out=Path('results/seven_target_curation');out.mkdir(parents=True,exist_ok=True)
+          cache={};summary=[]
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              with gzip.open(Path('data/cdk/overlap_raw' if g.startswith('CDK') else 'data/pi3k/raw')/(g+'_raw.json.gz'),'rt') as f:records=json.load(f)
+              counts=collections.Counter();accepted=set()
+              fields=['activity_id','molecule_chembl_id','canonical_smiles','parent_smiles','assay_chembl_id','document_chembl_id','assay_type','standard_relation','standard_value','standard_units','pIC50','data_validity_comment','potential_duplicate','target_variant_accession','target_variant_mutation','flags','status']
+              with (out/(g+'_audit.csv')).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader()
+                  for r in records:
+                      flags=[];sm=r.get('canonical_smiles')
+                      if sm not in cache:
+                          try:
+                              m=Chem.MolFromSmiles(sm) if sm else None
+                              if m is None:raise ValueError()
+                              m=S.Uncharger().uncharge(S.FragmentParent(S.Cleanup(m)))
+                              cache[sm]=(Chem.MolToSmiles(m,isomericSmiles=True),any(x[1]=='?' for x in Chem.FindMolChiralCenters(m,includeUnassigned=True)))
+                          except Exception:cache[sm]=(None,False)
+                      parent,stereo=cache[sm]
+                      if not parent:flags.append('invalid_or_missing_structure')
+                      if stereo:flags.append('unassigned_tetrahedral_stereo')
+                      if r.get('assay_type')!='B':flags.append('non_B_assay')
+                      if r.get('data_validity_comment'):flags.append('validity_comment')
+                      if str(r.get('potential_duplicate'))=='1':flags.append('potential_duplicate')
+                      if r.get('target_variant_accession') or r.get('target_variant_mutation'):flags.append('variant_annotation')
+                      if r.get('standard_relation')!='=':flags.append('non_exact_relation')
+                      if r.get('standard_units')!='nM':flags.append('non_nM_units')
+                      try:
+                          v=float(r.get('standard_value'))
+                          if not math.isfinite(v) or v<=0:raise ValueError()
+                      except Exception:v=None;flags.append('invalid_value')
+                      if 'Takeda global kinase panel' in str(r.get('assay_description')) and v==1000:flags.append('uniform_panel_value')
+                      if g=='PIK3CA' and 'p110gamma' in str(r.get('assay_description')).lower():flags.append('target_description_mismatch')
+                      status='provisional_candidate' if not flags else 'review'
+                      counts.update(flags);counts[status]+=1
+                      if status=='provisional_candidate':accepted.add(parent)
+                      w.writerow(dict(r,parent_smiles=parent,pIC50=9-math.log10(v) if v and r.get('standard_units')=='nM' and r.get('standard_relation')=='=' else '',flags=';'.join(flags),status=status))
+              summary.append(dict(target=g,raw_records=len(records),provisional_records=counts['provisional_candidate'],review_records=counts['review'],provisional_unique_parents=len(accepted),flags=dict(counts)))
+          (out/'summary.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_curation
+          git diff --cached --quiet || git commit -m "Preliminary seven target record-level curation"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-curation
+          path: results/seven_target_curation/
