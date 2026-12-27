@@ -1,0 +1,48 @@
+name: Recover former tuning results
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/recover-former-tuning.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52077919347
+          pattern: former-tuned-*
+          merge-multiple: true
+          path: collected
+      - run: |
+          python - <<'PY'
+          import pathlib,json,shutil,hashlib
+          root=pathlib.Path('results/former_protocol_tuning')
+          manifest={}
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              p=pathlib.Path('collected')/g
+              s=json.loads((p/'summary.json').read_text())
+              assert s['target']==g and len(s['metrics'])==4 and not s['test_evaluated']
+              dest=root/g
+              dest.mkdir(parents=True,exist_ok=True)
+              for f in p.iterdir():
+                  if f.suffix in ['.csv','.json']:shutil.copy2(f,dest/f.name)
+              for m in ['SVR','RF','ET','XGB']:
+                  f=p/(m+'.joblib')
+                  assert f.stat().st_size>0
+                  manifest[g+'/'+f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
+          (root/'model_sha256.json').write_text(json.dumps(manifest,indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/former_protocol_tuning
+          if ! git diff --cached --quiet; then
+            git commit -m "Recover verified tuning results and model hashes"
+            git pull --rebase
+            git push
+          fi
