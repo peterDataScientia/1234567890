@@ -1,0 +1,86 @@
+name: Final dataset validation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-final-audit.yml']
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy matplotlib
+      - run: |
+          python - <<'PY'
+          import csv,json,hashlib,collections,itertools,math
+          from pathlib import Path
+          import numpy as np
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          import matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          p=Path('results/seven_target_harmonization');o=Path('results/seven_target_final_audit');o.mkdir(parents=True,exist_ok=True)
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def write(name,fields,rows):
+              with (o/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader();w.writerows(rows)
+          summary=[];sets={};connectivity={};scaffolds={};manifest={};sens=[];cliffs=[];values=[]
+          for g in genes:
+              path=p/(g+'_harmonized.csv');rows=list(csv.DictReader(path.open()))
+              discord=list(csv.DictReader((p/(g+'_discordant.csv')).open()))
+              allrows=rows+discord
+              for t in [.5,1,1.5,2]:
+                  sens.append(dict(target=g,threshold=t,structures=sum(float(r['pIC50_range'])<=t for r in allrows)))
+              seen=set();conn=set();sc=collections.Counter();fps=[];ys=[];enriched=[]
+              for r in rows:
+                  sm=r['parent_smiles'];m=Chem.MolFromSmiles(sm);assert m is not None
+                  canonical=Chem.MolToSmiles(m,isomericSmiles=True);assert canonical not in seen
+                  seen.add(canonical);conn.add(Chem.MolToSmiles(m,isomericSmiles=False))
+                  scaffold=MurckoScaffold.MurckoScaffoldSmiles(mol=m,includeChirality=False) or '[ACYCLIC]'
+                  sc[scaffold]+=1
+                  y=float(r['pIC50']);assert math.isfinite(y)
+                  assert float(r['pIC50_range'])<=1+1e-9
+                  ys.append(y);fps.append(gen.GetFingerprint(m));enriched.append(dict(r,scaffold=scaffold,connectivity_smiles=Chem.MolToSmiles(m,isomericSmiles=False)))
+              sets[g]=seen;connectivity[g]=conn;scaffolds[g]=set(sc);values.append(ys)
+              ncliff=0
+              for i,fp in enumerate(fps):
+                  sims=DataStructs.BulkTanimotoSimilarity(fp,fps[:i])
+                  for j,sim in enumerate(sims):
+                      if sim>=.85 and abs(ys[i]-ys[j])>=2:
+                          ncliff+=1;cliffs.append(dict(target=g,smiles_a=rows[i]['parent_smiles'],smiles_b=rows[j]['parent_smiles'],tanimoto=sim,delta_pIC50=abs(ys[i]-ys[j])))
+              write(g+'_validated.csv',list(enriched[0]),enriched)
+              write(g+'_scaffolds.csv',['scaffold','count'],[dict(scaffold=k,count=v) for k,v in sc.most_common()])
+              q=np.quantile(ys,[0,.25,.5,.75,1])
+              summary.append(dict(target=g,structures=len(rows),connectivity_unique=len(conn),scaffolds=len(sc),acyclic=sc.get('[ACYCLIC]',0),largest_scaffold=sc.most_common(1)[0][1],min_pIC50=q[0],q1=q[1],median=q[2],q3=q[3],max_pIC50=q[4],activity_cliff_pairs=ncliff))
+              manifest[g]=dict(source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),validated_sha256=hashlib.sha256((o/(g+'_validated.csv')).read_bytes()).hexdigest())
+          write('summary.csv',list(summary[0]),summary)
+          write('threshold_sensitivity.csv',['target','threshold','structures'],sens)
+          write('activity_cliffs.csv',['target','smiles_a','smiles_b','tanimoto','delta_pIC50'],cliffs)
+          for label,mp in [('stereo',sets),('connectivity',connectivity),('scaffold',scaffolds)]:
+              write(label+'_overlap.csv',['a','b','shared'],[dict(a=a,b=b,shared=len(mp[a]&mp[b])) for a,b in itertools.product(genes,repeat=2)])
+          manifest['global_unique_stereo']=len(set.union(*sets.values()))
+          manifest['all_seven_stereo']=len(set.intersection(*sets.values()))
+          manifest['four_core_stereo']=len(set.intersection(*(sets[g] for g in genes[:4])))
+          manifest['criteria']={'activity_cliff_similarity':.85,'activity_cliff_delta_pIC50':2,'aggregation_range':1,'fingerprint':'Morgan radius 2, 2048 bits, chirality'}
+          (o/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          fig,ax=plt.subplots(figsize=(10,5));ax.boxplot(values,tick_labels=genes,showfliers=True);ax.set_ylabel('pIC50');fig.tight_layout();fig.savefig(o/'activity_distributions.png',dpi=300);plt.close(fig)
+          print(json.dumps(summary,indent=2));print(json.dumps(manifest,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_final_audit
+          git diff --cached --quiet || git commit -m "Validate harmonized datasets and audit chemical diversity"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-final-audit
+          path: results/seven_target_final_audit/
