@@ -1,0 +1,31 @@
+name: CDK2 runner diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/cdk2-runner-diagnostic.yml
+permissions:
+  contents: write
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Runner smoke test
+        run: |
+          echo RUNNER_OK
+          python3 --version
+          df -h
+      - uses: actions/checkout@v4
+      - name: Dataset access and environment
+        run: |
+          set -eux
+          ls -lh results/seven_target_locked/CDK2_features.npz results/seven_target_former_protocol/CDK2_provisional_model_ready.csv
+          sha256sum results/seven_target_locked/CDK2_features.npz
+          python3 -m pip --version
+          mkdir -p results/runner_diagnostic
+          printf 'RUNNER_OK\nCHECKOUT_OK\nDATASET_ACCESS_OK\n' > results/runner_diagnostic/status.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/runner_diagnostic/status.txt
+          git diff --cached --quiet || (git commit -m "Record runner diagnostic" && git push)
