@@ -1,0 +1,79 @@
+name: Seven target assay harmonization
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-harmonization.yml']
+permissions:
+  contents: write
+jobs:
+  harmonize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: |
+          python - <<'PY'
+          import csv,json,statistics,collections,requests
+          from pathlib import Path
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          p=Path('results/seven_target_curation');o=Path('results/seven_target_harmonization');o.mkdir(parents=True,exist_ok=True)
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          targets=dict(zip(genes,['CHEMBL301','CHEMBL331','CHEMBL3974','CHEMBL4005','CHEMBL3145','CHEMBL3267','CHEMBL3130']))
+          data={g:list(csv.DictReader((p/(g+'_audit.csv')).open())) for g in genes}
+          ids=sorted({r['assay_chembl_id'] for rows in data.values() for r in rows if r['status']=='provisional_candidate' and r['assay_chembl_id']})
+          s=requests.Session();s.mount('https://',HTTPAdapter(max_retries=Retry(total=5,backoff_factor=1,status_forcelist=[429,500,502,503,504])))
+          assays={}
+          for i in range(0,len(ids),50):
+              chunk=ids[i:i+50]
+              response=s.get('https://www.ebi.ac.uk/chembl/api/data/assay.json',params={'assay_chembl_id__in':','.join(chunk),'limit':1000},timeout=120);response.raise_for_status()
+              for a in response.json()['assays']:assays[a['assay_chembl_id']]=a
+          assert set(ids)==set(assays),('Missing assay metadata',len(set(ids)-set(assays)))
+          (o/'assay_metadata.json').write_text(json.dumps(assays))
+          def write(name,fields,rows):
+              with (o/name).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader();w.writerows(rows)
+          summary=[]
+          for g,rows in data.items():
+              # Use target ID from the archived target record, not a hard-coded assumption.
+              root=Path('data/cdk/overlap_raw' if g.startswith('CDK') else 'data/pi3k/raw')
+              t=json.loads((root/(g+'_target.json')).read_text())
+              if isinstance(t,list):t=t[0]
+              if 'targets' in t:t=t['targets'][0]
+              tid=t['target_chembl_id']
+              groups=collections.defaultdict(list);audit=[];counts=collections.Counter()
+              for r in rows:
+                  reason=r['flags'];a=assays.get(r['assay_chembl_id'],{})
+                  if r['status']=='provisional_candidate':
+                      flags=[]
+                      if a.get('confidence_score')!=9:flags.append('confidence_not_9')
+                      if a.get('target_chembl_id')!=tid:flags.append('target_mismatch')
+                      if a.get('variant_sequence'):flags.append('assay_variant')
+                      desc=str(a.get('description','')).lower()
+                      if any(x in desc for x in ['mutant','mutation','mutated','cytotoxicity','cell viability']):flags.append('description_requires_review')
+                      reason=';'.join(flags)
+                      if not reason:groups[r['parent_smiles']].append(r)
+                  audit.append(dict(r,confidence_score=a.get('confidence_score'),final_record_flags=reason))
+                  if reason:counts.update(reason.split(';'))
+              final=[];discordant=[]
+              for sm,rs in sorted(groups.items()):
+                  vals=[float(r['pIC50']) for r in rs];spread=max(vals)-min(vals)
+                  row=dict(parent_smiles=sm,pIC50=statistics.median(vals),n_records=len(vals),pIC50_min=min(vals),pIC50_max=max(vals),pIC50_range=spread,assay_ids=';'.join(sorted({r['assay_chembl_id'] for r in rs})),document_ids=';'.join(sorted({r['document_chembl_id'] for r in rs})),activity_ids=';'.join(r['activity_id'] for r in rs))
+                  (discordant if spread>1 else final).append(row)
+              fields=['parent_smiles','pIC50','n_records','pIC50_min','pIC50_max','pIC50_range','assay_ids','document_ids','activity_ids']
+              write(g+'_harmonized.csv',fields,final);write(g+'_discordant.csv',fields,discordant)
+              write(g+'_record_audit.csv',list(rows[0])+['confidence_score','final_record_flags'],audit)
+              summary.append(dict(target=g,raw_records=len(rows),harmonized_structures=len(final),discordant_structures=len(discordant),retained_records=sum(r['n_records'] for r in final),flags=dict(counts)))
+          (o/'summary.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_harmonization
+          git diff --cached --quiet || git commit -m "Harmonize seven target datasets with assay metadata"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-harmonization
+          path: results/seven_target_harmonization/
