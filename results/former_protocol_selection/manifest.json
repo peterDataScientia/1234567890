@@ -1,0 +1,56 @@
+{
+  "run_id": 52077919347,
+  "selection": "minimum mean five-fold grouped CV RMSE",
+  "independent_test_evaluated": false,
+  "models": [
+    {
+      "target": "CDK2",
+      "model": "SVR",
+      "R2": 0.6070440274896362,
+      "mean_cv_RMSE": 0.8112530183086534,
+      "artifact_id": 17965854883
+    },
+    {
+      "target": "CDK4",
+      "model": "XGB",
+      "R2": 0.6549395322799683,
+      "mean_cv_RMSE": 0.6754331827163697,
+      "artifact_id": 17964296027
+    },
+    {
+      "target": "CDK6",
+      "model": "SVR",
+      "R2": 0.5326164680044836,
+      "mean_cv_RMSE": 0.5727588128590249,
+      "artifact_id": 17963687636
+    },
+    {
+      "target": "PIK3CA",
+      "model": "SVR",
+      "R2": 0.7220455589807908,
+      "mean_cv_RMSE": 0.6207374955856548,
+      "artifact_id": 17973157659
+    },
+    {
+      "target": "PIK3CB",
+      "model": "SVR",
+      "R2": 0.639866062364448,
+      "mean_cv_RMSE": 0.7283714613512708,
+      "artifact_id": 17964743598
+    },
+    {
+      "target": "PIK3CG",
+      "model": "SVR",
+      "R2": 0.6595382294709674,
+      "mean_cv_RMSE": 0.7217840247549957,
+      "artifact_id": 17968048202
+    },
+    {
+      "target": "PIK3CD",
+      "model": "SVR",
+      "R2": 0.7174082373074082,
+      "mean_cv_RMSE": 0.6519822982004804,
+      "artifact_id": 17973946225
+    }
+  ]
+}
