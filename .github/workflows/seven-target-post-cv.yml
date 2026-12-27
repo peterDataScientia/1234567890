@@ -1,0 +1,82 @@
+name: Post optimization CV metrics
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-post-cv.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0
+      - env:
+          TARGET: ${{ matrix.target }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,csv
+          from pathlib import Path
+          import numpy as np
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.model_selection import PredefinedSplit,cross_val_predict
+          from sklearn.metrics import r2_score,root_mean_squared_error,mean_absolute_error
+          from scipy.stats import spearmanr
+          from sklearn.svm import SVR
+          from sklearn.ensemble import RandomForestRegressor,ExtraTreesRegressor
+          from xgboost import XGBRegressor
+          g=os.environ['TARGET']; p=Path('results/seven_target_locked'); f=p/(g+'_features.npz')
+          s=json.loads(Path(f'results/seven_target_tuning/{g}/summary.json').read_text())
+          assert hashlib.sha256(f.read_bytes()).hexdigest()==s['source_sha256']==json.loads((p/'manifest.json').read_text())[f.name]
+          d=np.load(f,allow_pickle=False); tr=d['split']=='train'
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          X=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(x))) for x in d['smiles'][tr]],dtype=np.uint8)
+          y=d['y'][tr]; fold=d['cv_fold'][tr]; groups=d['group'][tr]
+          assert set(fold)==set(range(5))
+          for k in range(5):
+              assert not set(groups[fold==k])&set(groups[fold!=k])
+              assert not {r.tobytes() for r in X[fold==k]}&{r.tobytes() for r in X[fold!=k]}
+          models={'SVR':SVR(),'RF':RandomForestRegressor(random_state=2026,n_jobs=1),'ET':ExtraTreesRegressor(random_state=2026,n_jobs=1),'XGB':XGBRegressor(random_state=2026,n_jobs=1,objective='reg:squarederror')}
+          out=Path('post_cv')/g;out.mkdir(parents=True,exist_ok=True)
+          rows=[]
+          for r in s['ranking']:
+              name=r['model']; model=models[name].set_params(**r['params'])
+              pred=cross_val_predict(model,X,y,cv=PredefinedSplit(fold),n_jobs=2)
+              rmses=[root_mean_squared_error(y[fold==k],pred[fold==k]) for k in range(5)]
+              assert np.isclose(np.mean(rmses),r['mean_cv_RMSE'],atol=1e-5), (name,rmses,r)
+              rows.append(dict(model=name,R2=r2_score(y,pred),RMSE=root_mean_squared_error(y,pred),MAE=mean_absolute_error(y,pred),Spearman=float(spearmanr(y,pred).statistic),mean_cv_RMSE=float(np.mean(rmses)),mean_fold_R2=float(np.mean([r2_score(y[fold==k],pred[fold==k]) for k in range(5)]))))
+              np.savetxt(out/(name+'_oof.csv'),np.column_stack([fold,y,pred]),delimiter=',',header='fold,observed,predicted',comments='')
+          (out/'metrics.json').write_text(json.dumps(rows,indent=2));print(json.dumps(rows,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: post-cv-${{ matrix.target }}
+          path: post_cv/
+  collect:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: post-cv-*
+          merge-multiple: true
+          path: results/seven_target_post_cv
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/seven_target_post_cv
+          git commit -m "Save optimized grouped CV metrics and OOF predictions"
+          git push
