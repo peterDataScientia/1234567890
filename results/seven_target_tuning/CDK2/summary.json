@@ -1,0 +1,61 @@
+{
+  "target": "CDK2",
+  "training": 700,
+  "heldout": 155,
+  "test_evaluated": false,
+  "source_sha256": "7122ce7463bf0ea032c09f8775cc9ed39f17bc60c4da54ef42836f5c94456e68",
+  "seed": 2026,
+  "bits": 2048,
+  "versions": {
+    "python": "3.12.16",
+    "rdkit": "2026.09.3",
+    "sklearn": "1.10.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "xgboost": "3.5.0"
+  },
+  "ranking": [
+    {
+      "model": "SVR",
+      "mean_cv_RMSE": 0.8091161546406136,
+      "params": {
+        "gamma": "scale",
+        "epsilon": 0.2,
+        "C": 10
+      }
+    },
+    {
+      "model": "XGB",
+      "mean_cv_RMSE": 0.8139434218406677,
+      "params": {
+        "subsample": 0.85,
+        "reg_lambda": 10,
+        "n_estimators": 500,
+        "min_child_weight": 1,
+        "max_depth": 6,
+        "learning_rate": 0.025,
+        "colsample_bytree": 0.6
+      }
+    },
+    {
+      "model": "ET",
+      "mean_cv_RMSE": 0.8162834939991408,
+      "params": {
+        "n_estimators": 200,
+        "min_samples_leaf": 1,
+        "max_features": 0.1,
+        "max_depth": null
+      }
+    },
+    {
+      "model": "RF",
+      "mean_cv_RMSE": 0.822476810594383,
+      "params": {
+        "n_estimators": 200,
+        "min_samples_leaf": 1,
+        "max_features": 0.1,
+        "max_depth": null
+      }
+    }
+  ]
+}
