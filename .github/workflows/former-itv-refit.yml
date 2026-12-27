@@ -1,0 +1,93 @@
+name: Frozen model refit and independent validation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/former-itv-refit.yml']
+permissions:
+  contents: write
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import joblib
+          import os,json,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          from sklearn.model_selection import GroupKFold,cross_val_predict,RandomizedSearchCV
+          from sklearn.svm import SVR
+          from sklearn.ensemble import RandomForestRegressor,ExtraTreesRegressor
+          from sklearn.metrics import r2_score,mean_squared_error,mean_absolute_error
+          from xgboost import XGBRegressor
+          g=os.environ['TARGET']
+          d=pd.read_csv(f'results/seven_target_former_protocol/{g}_provisional_model_ready.csv')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def mol(s):return Chem.MolFromSmiles(str(s))
+          def fp(s):return gen.GetFingerprintAsNumPy(mol(s))
+          def sc(s):return MurckoScaffold.MurckoScaffoldSmiles(mol=mol(s),includeChirality=False)
+          held=[]
+          for p in Path('results/seven_target_locked').glob('*_features.npz'):
+              z=np.load(p,allow_pickle=True)
+              held.extend(z['smiles'][z['split']=='test'].tolist())
+          assert held
+          hs={sc(s) for s in held};hf={fp(s).tobytes() for s in held}
+          X=np.array([fp(s) for s in d.SMILES]);groups=np.array([sc(s) for s in d.SMILES])
+          keep=np.array([s not in hs and f.tobytes() not in hf for s,f in zip(groups,X)])
+          # Merge scaffold groups connected by identical fingerprints to prevent CV leakage.
+          d=d.loc[keep].reset_index(drop=True);X=X[keep];groups=groups[keep]
+          parent={s:s for s in groups}
+          def root(s):
+              while parent[s]!=s:s=parent[s]
+              return s
+          seen={}
+          for s,f in zip(groups,X):
+              k=f.tobytes()
+              if k in seen:parent[root(s)]=root(seen[k])
+              else:seen[k]=s
+          groups=np.array([root(s) for s in groups])
+          y=d.pIC50.to_numpy();cv=list(GroupKFold(5).split(X,y,groups))
+          for tr,va in cv:
+              assert not set(groups[tr])&set(groups[va])
+              assert not {f.tobytes() for f in X[tr]}&{f.tobytes() for f in X[va]}
+          models={'SVR':SVR(),'RF':RandomForestRegressor(n_estimators=200,random_state=2026,n_jobs=2),'ET':ExtraTreesRegressor(n_estimators=200,random_state=2026,n_jobs=2),'XGB':XGBRegressor(n_estimators=200,random_state=2026,n_jobs=2)}
+          out=Path('tuning')/g;out.mkdir(parents=True)
+          from scipy.stats import spearmanr
+          import hashlib
+          frozen=json.loads('{"CDK2":{"model":"SVR","mean_cv_RMSE":0.8112530183086534,"R2":0.6070440274896362,"RMSE":0.8158867680913129,"MAE":0.6314180692030525,"params":{"gamma":0.03,"epsilon":0.1,"C":3}},"PIK3CB":{"model":"SVR","mean_cv_RMSE":0.7283714613512708,"R2":0.639866062364448,"RMSE":0.7298267264193173,"MAE":0.5381437502292151,"params":{"gamma":0.03,"epsilon":0.025,"C":30}},"PIK3CD":{"model":"SVR","mean_cv_RMSE":0.6519822982004804,"R2":0.7174082373074082,"RMSE":0.6521032742163358,"MAE":0.4863444445260232,"params":{"gamma":0.03,"epsilon":0.025,"C":30}},"CDK4":{"model":"XGB","mean_cv_RMSE":0.6754331827163697,"R2":0.6549395322799683,"RMSE":0.6808725089876239,"MAE":0.501053512096405,"params":{"subsample":0.7,"reg_lambda":5,"n_estimators":150,"min_child_weight":1,"max_depth":4,"learning_rate":0.1,"colsample_bytree":0.8}},"CDK6":{"model":"SVR","mean_cv_RMSE":0.5727588128590249,"R2":0.5326164680044836,"RMSE":0.5742822570348999,"MAE":0.4269139884142036,"params":{"gamma":0.003,"epsilon":0.2,"C":10}},"PIK3CA":{"model":"SVR","mean_cv_RMSE":0.6207374955856548,"R2":0.7220455589807908,"RMSE":0.6213627554021575,"MAE":0.45482470536869396,"params":{"gamma":0.01,"epsilon":0.05,"C":10}},"PIK3CG":{"model":"SVR","mean_cv_RMSE":0.7217840247549957,"R2":0.6595382294709674,"RMSE":0.7222387550485512,"MAE":0.5456653039254324,"params":{"gamma":"scale","epsilon":0.2,"C":100}}}')
+          q=frozen[g];name=q['model'];m=models[name]
+          m.set_params(**({'n_jobs':1} if name!='SVR' else {}))
+          m.set_params(**q['params'])
+          pred=cross_val_predict(m,X,y,cv=cv,n_jobs=1)
+          assert abs(r2_score(y,pred)-q['R2'])<1e-6, 'OOF reproduction mismatch'
+          m.fit(X,y)
+          joblib.dump(m,out/(name+'.joblib'),compress=3)
+          f=Path('results/seven_target_locked')/(g+'_features.npz')
+          assert hashlib.sha256(f.read_bytes()).hexdigest()==json.loads((f.parent/'manifest.json').read_text())[f.name]
+          z=np.load(f,allow_pickle=True);mask=z['split']=='test'
+          sm=z['smiles'][mask];yt=z['y'][mask];Xt=np.array([fp(x) for x in sm])
+          assert not set(map(sc,d.SMILES))&hs
+          assert not {x.tobytes() for x in X}&hf
+          yp=m.predict(Xt)
+          metrics=dict(target=g,model=name,refit=True,n_test=len(yt),R2=r2_score(yt,yp),RMSE=mean_squared_error(yt,yp)**.5,MAE=mean_absolute_error(yt,yp),Spearman=float(spearmanr(yt,yp).statistic))
+          pd.DataFrame(dict(SMILES=sm,observed_pIC50=yt,predicted_pIC50=yp)).to_csv(out/'test_predictions.csv',index=False)
+          (out/'test_metrics.json').write_text(json.dumps(metrics,indent=2))
+          print(json.dumps(metrics,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-itv-refit-${{ matrix.target }}
+          path: tuning/
