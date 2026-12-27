@@ -1,0 +1,75 @@
+name: Former independent test validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/former-independent-validation.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas==3.1.2 joblib==1.6.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52077919347
+          name: former-tuned-${{ matrix.target }}
+          path: recovered
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,joblib,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          from sklearn.metrics import r2_score,mean_squared_error,mean_absolute_error
+          from scipy.stats import spearmanr
+          g=os.environ['TARGET']
+          p=Path('recovered')/g
+          s=json.loads((p/'summary.json').read_text())
+          assert s['target']==g and not s['test_evaluated']
+          winner=min(s['metrics'],key=lambda x:x['mean_cv_RMSE'])['model']
+          assert winner==('XGB' if g=='CDK4' else 'SVR')
+          d=pd.read_csv(p/'oof.csv')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def fp(sm):return gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(sm)))
+          def sc(sm):return MurckoScaffold.MurckoScaffoldSmiles(smiles=str(sm),includeChirality=False)
+          X=np.array([fp(sm) for sm in d.SMILES])
+          held=[]
+          for f in Path('results/seven_target_locked').glob('*_features.npz'):
+              z=np.load(f,allow_pickle=True)
+              held.extend(z['smiles'][z['split']=='test'].tolist())
+          assert not set(map(sc,d.SMILES)) & set(map(sc,held))
+          assert not {x.tobytes() for x in X} & {fp(sm).tobytes() for sm in held}
+          f=Path('results/seven_target_locked')/(g+'_features.npz')
+          manifest=json.loads((f.parent/'manifest.json').read_text())
+          assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest[f.name]
+          z=np.load(f,allow_pickle=True);mask=z['split']=='test'
+          sm=z['smiles'][mask];y=z['y'][mask]
+          model=joblib.load(p/(winner+'.joblib'))
+          assert model.n_features_in_==2048
+          Xt=np.array([fp(x) for x in sm])
+          pred=model.predict(Xt)
+          out=Path('validation')/g;out.mkdir(parents=True)
+          metrics=dict(target=g,model=winner,n_test=len(y),R2=r2_score(y,pred),RMSE=mean_squared_error(y,pred)**.5,MAE=mean_absolute_error(y,pred),Spearman=float(spearmanr(y,pred).statistic),model_sha256=hashlib.sha256((p/(winner+'.joblib')).read_bytes()).hexdigest())
+          pd.DataFrame(dict(SMILES=sm,observed_pIC50=y,predicted_pIC50=pred)).to_csv(out/'predictions.csv',index=False)
+          (out/'metrics.json').write_text(json.dumps(metrics,indent=2))
+          print(json.dumps(metrics,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-itv-${{ matrix.target }}
+          path: validation/
