@@ -1,0 +1,24 @@
+{
+  "seed": 2026,
+  "rdkit": "2026.09.3",
+  "sklearn": "1.10.0",
+  "fingerprint": "Morgan radius 2 2048 bits chirality",
+  "split": "global random scaffold groups 80/20; five grouped CV folds per target",
+  "files": {
+    "PIK3CG_features.npz": "d9473d70bc9654ba2fc5be8b41ca651934fd03fa03285a55fe1550ca5c2982bb",
+    "PIK3CB_features.npz": "f8783723c2b651f553b48183979edb2b9f076818fdba9e4f77f82765c39b0f70",
+    "PIK3CB_split.csv": "62d39c26bf33d8df72e08da456b6f600c30c7c6feef3ba0bd752b50a8d5aa8f3",
+    "CDK4_split.csv": "2e408ae259ad5b84c37c28ed4dff9b69983cc28c563e13b7fbfaf0fbd5ff2e44",
+    "PIK3CD_features.npz": "62e221a7933b0587f04031fbf4af093beecc17967b5e06f512269961e4015b37",
+    "summary.json": "0b6109c58ba61ebe79f601011b227f2e9491d7bf188671405ca8a962a19755c9",
+    "CDK2_features.npz": "0355113fcb9f55ca5f53a3201d606fb2476e5589c127a3361037ffa162e99291",
+    "PIK3CG_split.csv": "8d6e24ce1ef9399e25e638ac56f46f504a1562b4162055633d701d6cf834f389",
+    "CDK4_features.npz": "a14ef223323e9d89d1674aa30944aa967906610fb5a955340eee3a6a48733eb6",
+    "PIK3CA_split.csv": "2b86d4e868733dddffbd19779402a6a1ba3b5b8e66c5fa083fecd2b6ff344ffe",
+    "PIK3CA_features.npz": "f3c9bae59e418ef397ea6c5a342b4e1c1635ecf32afbcb9d0e59f53d18f4e0e0",
+    "CDK6_features.npz": "e6cfd5c97d4d5447fb5513d19ac4ea5bae2f78c0c654615820c0103202671ae2",
+    "CDK6_split.csv": "dd6c502085b20e961d8d0998a7729aae6a5503f4a22ad884fc118ed99467493f",
+    "CDK2_split.csv": "dffc23d83b0bf86bea9c93dda43d8155336126e0531af559be4fc261638e26a0",
+    "PIK3CD_split.csv": "6ab7774e55846249774f3d7271cee88d3057f7ad369a36b764deec064cb3a006"
+  }
+}

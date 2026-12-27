@@ -1,0 +1,163 @@
+[
+  {
+    "target": "CDK2",
+    "total": 855,
+    "train": 700,
+    "test": 155,
+    "train_scaffolds": 325,
+    "test_scaffolds": 77,
+    "train_pIC50_range": [
+      4.017728766960432,
+      9.522878745280337
+    ],
+    "test_pIC50_range": [
+      4.040958607678906,
+      9.0
+    ],
+    "cv_fold_sizes": [
+      140,
+      140,
+      140,
+      140,
+      140
+    ]
+  },
+  {
+    "target": "CDK4",
+    "total": 972,
+    "train": 773,
+    "test": 199,
+    "train_scaffolds": 291,
+    "test_scaffolds": 76,
+    "train_pIC50_range": [
+      4.0067401685632635,
+      10.585026652029182
+    ],
+    "test_pIC50_range": [
+      4.853871964321762,
+      9.93323054581489
+    ],
+    "cv_fold_sizes": [
+      155,
+      155,
+      155,
+      154,
+      154
+    ]
+  },
+  {
+    "target": "CDK6",
+    "total": 758,
+    "train": 631,
+    "test": 127,
+    "train_scaffolds": 241,
+    "test_scaffolds": 63,
+    "train_pIC50_range": [
+      4.327902142064283,
+      10.0
+    ],
+    "test_pIC50_range": [
+      4.6020599913279625,
+      8.94692155651658
+    ],
+    "cv_fold_sizes": [
+      127,
+      126,
+      126,
+      126,
+      126
+    ]
+  },
+  {
+    "target": "PIK3CA",
+    "total": 4424,
+    "train": 3597,
+    "test": 827,
+    "train_scaffolds": 1461,
+    "test_scaffolds": 356,
+    "train_pIC50_range": [
+      3.5482135644757093,
+      10.221848749616356
+    ],
+    "test_pIC50_range": [
+      3.8477116556169433,
+      9.638272163982407
+    ],
+    "cv_fold_sizes": [
+      720,
+      720,
+      719,
+      719,
+      719
+    ]
+  },
+  {
+    "target": "PIK3CB",
+    "total": 1602,
+    "train": 1239,
+    "test": 363,
+    "train_scaffolds": 610,
+    "test_scaffolds": 150,
+    "train_pIC50_range": [
+      3.9586073148417746,
+      9.522878745280337
+    ],
+    "test_pIC50_range": [
+      3.886056647693163,
+      9.522878745280337
+    ],
+    "cv_fold_sizes": [
+      248,
+      248,
+      248,
+      248,
+      247
+    ]
+  },
+  {
+    "target": "PIK3CG",
+    "total": 2399,
+    "train": 1914,
+    "test": 485,
+    "train_scaffolds": 892,
+    "test_scaffolds": 211,
+    "train_pIC50_range": [
+      3.0385789059335515,
+      9.769551078621726
+    ],
+    "test_pIC50_range": [
+      4.0,
+      9.522878745280337
+    ],
+    "cv_fold_sizes": [
+      383,
+      383,
+      383,
+      383,
+      382
+    ]
+  },
+  {
+    "target": "PIK3CD",
+    "total": 4852,
+    "train": 3891,
+    "test": 961,
+    "train_scaffolds": 1701,
+    "test_scaffolds": 440,
+    "train_pIC50_range": [
+      4.0,
+      10.397940008672037
+    ],
+    "test_pIC50_range": [
+      4.167491087293763,
+      10.065501548756432
+    ],
+    "cv_fold_sizes": [
+      779,
+      778,
+      778,
+      778,
+      778
+    ]
+  }
+]
