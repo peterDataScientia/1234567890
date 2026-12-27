@@ -1,0 +1,100 @@
+name: Locked QSAR baseline training
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-baselines.yml']
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy scipy scikit-learn xgboost joblib
+      - env:
+          TARGET: ${{ matrix.target }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          python - <<'PY'
+          import os,json,csv,hashlib,platform
+          from pathlib import Path
+          import numpy as np, scipy, sklearn, xgboost, joblib, rdkit
+          from scipy.stats import spearmanr
+          from sklearn.base import clone
+          from sklearn.dummy import DummyRegressor
+          from sklearn.svm import SVR
+          from sklearn.ensemble import RandomForestRegressor,ExtraTreesRegressor
+          from sklearn.metrics import mean_squared_error,mean_absolute_error,r2_score
+          from xgboost import XGBRegressor
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          g=os.environ['TARGET'];p=Path('results/seven_target_locked');o=Path('baseline')/g;o.mkdir(parents=True,exist_ok=True)
+          f=p/(g+'_features.npz');h=hashlib.sha256(f.read_bytes()).hexdigest();assert h==json.loads((p/'manifest.json').read_text())[f.name]
+          d=np.load(f,allow_pickle=False);y=d['y'];sp=d['split'];fold=d['cv_fold'];grp=d['group']
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          X=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(s))) for s in d['smiles']],dtype=np.uint8)
+          tr=np.flatnonzero(sp=='train');te=np.flatnonzero(sp=='test')
+          def verify(a,b):
+              assert not set(grp[a])&set(grp[b])
+              assert not {r.tobytes() for r in X[a]}&{r.tobytes() for r in X[b]}
+          verify(tr,te)
+          models={'Dummy':DummyRegressor(strategy='mean'),'SVR':SVR(C=10,epsilon=.1,gamma='scale'),'RF':RandomForestRegressor(n_estimators=300,random_state=2026,n_jobs=2),'ET':ExtraTreesRegressor(n_estimators=300,random_state=2026,n_jobs=2),'XGB':XGBRegressor(n_estimators=300,max_depth=6,learning_rate=.05,subsample=.8,colsample_bytree=.8,random_state=2026,n_jobs=2,objective='reg:squarederror')}
+          def metrics(a,b):
+              s=spearmanr(a,b).statistic if np.std(b)>0 else None
+              return dict(RMSE=float(np.sqrt(mean_squared_error(a,b))),MAE=float(mean_absolute_error(a,b)),R2=float(r2_score(a,b)),Spearman=float(s) if s is not None and np.isfinite(s) else None)
+          rows=[];pred=[];rank=[]
+          for name,m in models.items():
+              oof=np.full(len(y),np.nan)
+              for k in range(5):
+                  a=tr[fold[tr]!=k];b=tr[fold[tr]==k];verify(a,b)
+                  est=clone(m).fit(X[a],y[a]);oof[b]=est.predict(X[b])
+                  rows.append(dict(model=name,fold=k+1,**metrics(y[b],oof[b])))
+              assert np.isfinite(oof[tr]).all()
+              score=metrics(y[tr],oof[tr]);rows.append(dict(model=name,fold='pooled',**score))
+              rank.append(dict(model=name,mean_cv_RMSE=float(np.mean([r['RMSE'] for r in rows if r['model']==name and isinstance(r['fold'],int)])),**score))
+              for i in tr:pred.append(dict(model=name,smiles=str(d['smiles'][i]),fold=int(fold[i])+1,observed=float(y[i]),predicted=float(oof[i])))
+              joblib.dump(clone(m).fit(X[tr],y[tr]),o/(name+'.joblib'),compress=3)
+          rank.sort(key=lambda r:r['mean_cv_RMSE'])
+          for name,items in [('cv_metrics',rows),('oof_predictions',pred),('ranking',rank)]:
+              with (o/(name+'.csv')).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(items[0]));w.writeheader();w.writerows(items)
+          report=dict(target=g,train=len(tr),heldout=len(te),quarantine=int(sum(sp=='quarantine')),bits=2048,source_sha256=h,versions=dict(python=platform.python_version(),rdkit=rdkit.__version__,numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,xgboost=xgboost.__version__),parameters={n:m.get_params() for n,m in models.items()},ranking=rank,test_evaluated=False)
+          (o/'summary.json').write_text(json.dumps(report,indent=2,default=str));print(json.dumps(report,indent=2,default=str))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-${{ matrix.target }}
+          path: baseline/
+  collect:
+    needs: train
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: baseline-*
+          merge-multiple: true
+          path: baseline
+      - run: |
+          mkdir -p results/seven_target_baselines
+          find baseline -name '*.csv' -o -name '*.json' | while read f; do
+            dest="results/seven_target_baselines/${f#baseline/}"
+            mkdir -p "$(dirname "$dest")"
+            cp "$f" "$dest"
+          done
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_baselines
+          git diff --cached --quiet || git commit -m "Save training-only grouped CV baseline results"
+          git pull --rebase origin main
+          git push origin HEAD:main
