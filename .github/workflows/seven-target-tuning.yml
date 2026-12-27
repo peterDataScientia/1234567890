@@ -1,0 +1,95 @@
+name: Grouped QSAR hyperparameter optimization
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-tuning.yml']
+permissions:
+  contents: read
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy scipy scikit-learn xgboost joblib
+      - env:
+          TARGET: ${{ matrix.target }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,csv,platform
+          from pathlib import Path
+          import numpy as np,rdkit,sklearn,xgboost,scipy,joblib
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.model_selection import RandomizedSearchCV,PredefinedSplit
+          from sklearn.svm import SVR
+          from sklearn.ensemble import RandomForestRegressor,ExtraTreesRegressor
+          from xgboost import XGBRegressor
+          g=os.environ['TARGET'];p=Path('results/seven_target_locked');o=Path('tuning')/g;o.mkdir(parents=True,exist_ok=True)
+          f=p/(g+'_features.npz');sha=hashlib.sha256(f.read_bytes()).hexdigest();assert sha==json.loads((p/'manifest.json').read_text())[f.name]
+          d=np.load(f,allow_pickle=False);tr=np.flatnonzero(d['split']=='train');te=np.flatnonzero(d['split']=='test')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          X=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(s))) for s in d['smiles']],dtype=np.uint8)
+          def verify(a,b):
+              assert not set(d['group'][a])&set(d['group'][b])
+              assert not {r.tobytes() for r in X[a]}&{r.tobytes() for r in X[b]}
+          verify(tr,te);fold=d['cv_fold'][tr];assert set(fold)==set(range(5))
+          for k in range(5):verify(tr[fold!=k],tr[fold==k])
+          X=X[tr];y=d['y'][tr];cv=PredefinedSplit(fold)
+          specs={
+            'SVR':(SVR(),dict(C=[.3,1,3,10,30,100],epsilon=[.025,.05,.1,.2,.3],gamma=['scale',.001,.003,.01,.03,.1])),
+            'RF':(RandomForestRegressor(random_state=2026,n_jobs=1),dict(n_estimators=[200,300,500],max_features=['sqrt',.1,.3,.6,1.0],min_samples_leaf=[1,2,4,8],max_depth=[None,12,24])),
+            'ET':(ExtraTreesRegressor(random_state=2026,n_jobs=1),dict(n_estimators=[200,300,500],max_features=['sqrt',.1,.3,.6,1.0],min_samples_leaf=[1,2,4,8],max_depth=[None,12,24])),
+            'XGB':(XGBRegressor(random_state=2026,n_jobs=1,objective='reg:squarederror'),dict(n_estimators=[150,300,500],max_depth=[3,4,6,8],learning_rate=[.025,.05,.1],subsample=[.7,.85,1.],colsample_bytree=[.3,.6,.8,1.],reg_lambda=[1,5,10],min_child_weight=[1,3,5]))}
+          ranking=[]
+          for name,(model,space) in specs.items():
+              search=RandomizedSearchCV(model,space,n_iter=24 if g=='CDK2' else 16,scoring='neg_root_mean_squared_error',cv=cv,random_state=2026,n_jobs=2,refit=True,error_score='raise',return_train_score=True)
+              search.fit(X,y)
+              result=search.cv_results_;rows=[]
+              for i,params in enumerate(result['params']):
+                  rows.append(dict(params=json.dumps(params),mean_cv_RMSE=-float(result['mean_test_score'][i]),std_cv_RMSE=float(result['std_test_score'][i]),mean_train_RMSE=-float(result['mean_train_score'][i]),rank=int(result['rank_test_score'][i]),**{f'fold{k+1}_RMSE':-float(result[f'split{k}_test_score'][i]) for k in range(5)}))
+              with (o/(name+'_search.csv')).open('w',newline='') as h:
+                  w=csv.DictWriter(h,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+              ranking.append(dict(model=name,mean_cv_RMSE=-float(search.best_score_),params=search.best_params_))
+              joblib.dump(search.best_estimator_,o/(name+'.joblib'),compress=3)
+          ranking.sort(key=lambda r:r['mean_cv_RMSE'])
+          report=dict(target=g,training=len(tr),heldout=len(te),test_evaluated=False,source_sha256=sha,seed=2026,bits=2048,versions=dict(python=platform.python_version(),rdkit=rdkit.__version__,sklearn=sklearn.__version__,numpy=np.__version__,scipy=scipy.__version__,xgboost=xgboost.__version__),ranking=ranking)
+          (o/'summary.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tuned-${{ matrix.target }}
+          path: tuning/
+  collect:
+    needs: tune
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tuned-*
+          merge-multiple: true
+          path: tuning
+      - run: |
+          mkdir -p results/seven_target_tuning
+          find tuning -type f \( -name '*.csv' -o -name '*.json' \) | while read f; do
+            dest="results/seven_target_tuning/${f#tuning/}"
+            mkdir -p "$(dirname "$dest")"
+            cp "$f" "$dest"
+          done
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_tuning
+          git diff --cached --quiet || git commit -m "Save grouped CV hyperparameter search results"
+          git pull --rebase origin main
+          git push origin HEAD:main
