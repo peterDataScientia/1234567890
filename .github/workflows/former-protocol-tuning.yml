@@ -1,0 +1,114 @@
+name: Former protocol seven target tuning
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/former-protocol-tuning.yml']
+permissions:
+  contents: write
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import joblib
+          import os,json,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          from sklearn.model_selection import GroupKFold,cross_val_predict,RandomizedSearchCV
+          from sklearn.svm import SVR
+          from sklearn.ensemble import RandomForestRegressor,ExtraTreesRegressor
+          from sklearn.metrics import r2_score,mean_squared_error,mean_absolute_error
+          from xgboost import XGBRegressor
+          g=os.environ['TARGET']
+          d=pd.read_csv(f'results/seven_target_former_protocol/{g}_provisional_model_ready.csv')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def mol(s):return Chem.MolFromSmiles(str(s))
+          def fp(s):return gen.GetFingerprintAsNumPy(mol(s))
+          def sc(s):return MurckoScaffold.MurckoScaffoldSmiles(mol=mol(s),includeChirality=False)
+          held=[]
+          for p in Path('results/seven_target_locked').glob('*_features.npz'):
+              z=np.load(p,allow_pickle=True)
+              held.extend(z['smiles'][z['split']=='test'].tolist())
+          assert held
+          hs={sc(s) for s in held};hf={fp(s).tobytes() for s in held}
+          X=np.array([fp(s) for s in d.SMILES]);groups=np.array([sc(s) for s in d.SMILES])
+          keep=np.array([s not in hs and f.tobytes() not in hf for s,f in zip(groups,X)])
+          # Merge scaffold groups connected by identical fingerprints to prevent CV leakage.
+          d=d.loc[keep].reset_index(drop=True);X=X[keep];groups=groups[keep]
+          parent={s:s for s in groups}
+          def root(s):
+              while parent[s]!=s:s=parent[s]
+              return s
+          seen={}
+          for s,f in zip(groups,X):
+              k=f.tobytes()
+              if k in seen:parent[root(s)]=root(seen[k])
+              else:seen[k]=s
+          groups=np.array([root(s) for s in groups])
+          y=d.pIC50.to_numpy();cv=list(GroupKFold(5).split(X,y,groups))
+          for tr,va in cv:
+              assert not set(groups[tr])&set(groups[va])
+              assert not {f.tobytes() for f in X[tr]}&{f.tobytes() for f in X[va]}
+          models={'SVR':SVR(),'RF':RandomForestRegressor(n_estimators=200,random_state=2026,n_jobs=2),'ET':ExtraTreesRegressor(n_estimators=200,random_state=2026,n_jobs=2),'XGB':XGBRegressor(n_estimators=200,random_state=2026,n_jobs=2)}
+          out=Path('tuning')/g;out.mkdir(parents=True)
+          spaces={'SVR':dict(C=[.3,1,3,10,30,100],epsilon=[.025,.05,.1,.2,.3],gamma=['scale',.001,.003,.01,.03,.1]),'RF':dict(n_estimators=[200,300,500],max_features=['sqrt',.1,.3,.6,1.],min_samples_leaf=[1,2,4,8],max_depth=[None,12,24]),'ET':dict(n_estimators=[200,300,500],max_features=['sqrt',.1,.3,.6,1.],min_samples_leaf=[1,2,4,8],max_depth=[None,12,24]),'XGB':dict(n_estimators=[150,300,500],max_depth=[3,4,6,8],learning_rate=[.025,.05,.1],subsample=[.7,.85,1.],colsample_bytree=[.3,.6,.8,1.],reg_lambda=[1,5,10],min_child_weight=[1,3,5])}
+          rows=[]
+          d['cv_fold']=-1
+          for i,(_,va) in enumerate(cv):d.loc[va,'cv_fold']=i
+          for name,m in models.items():
+              m.set_params(**({'n_jobs':1} if name!='SVR' else {}))
+              search=RandomizedSearchCV(m,spaces[name],n_iter=24 if g=='CDK2' else 16,scoring='neg_root_mean_squared_error',cv=cv,n_jobs=2,random_state=2026,error_score='raise',refit=True)
+              search.fit(X,y)
+              pred=cross_val_predict(search.best_estimator_,X,y,cv=cv,n_jobs=1)
+              rows.append(dict(model=name,mean_cv_RMSE=-search.best_score_,R2=r2_score(y,pred),RMSE=mean_squared_error(y,pred)**.5,MAE=mean_absolute_error(y,pred),params=search.best_params_))
+              pd.DataFrame(search.cv_results_).to_csv(out/(name+'_search.csv'),index=False)
+              joblib.dump(search.best_estimator_,out/(name+'.joblib'),compress=3)
+              d[name+'_OOF']=pred
+              print(rows[-1],flush=True)
+          rows.sort(key=lambda r:r['mean_cv_RMSE'])
+          d.to_csv(out/'oof.csv',index=False)
+          pd.DataFrame(rows).to_csv(out/'metrics.csv',index=False)
+          print(json.dumps(dict(target=g,total=len(keep),training=len(d),quarantined=int((~keep).sum()),metrics=rows,test_evaluated=False),indent=2))
+          (out/'summary.json').write_text(json.dumps(dict(target=g,total=len(keep),training=len(d),quarantined=int((~keep).sum()),metrics=rows,test_evaluated=False)))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-tuned-${{ matrix.target }}
+          path: tuning/
+  collect:
+    needs: baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: former-tuned-*
+          merge-multiple: true
+          path: collected
+      - run: |
+          mkdir -p results/former_protocol_tuning
+          for d in collected/*; do
+            target=$(basename "$d")
+            mkdir -p "results/former_protocol_tuning/$target"
+            cp "$d"/*.csv "$d"/*.json "results/former_protocol_tuning/$target/"
+          done
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/former_protocol_tuning
+          git commit -m "Save former protocol tuning metrics and OOF predictions"
+          git pull --rebase
+          git push
