@@ -1,0 +1,1 @@
+Source: Google Drive Primary/CDK/01_CDK_ChEMBL_Download.ipynb, cell ae5a30d2. Original curation reproduced on archived current raw records. Provisional only; assay confidence, variants, duplicates and discordance not exclusion criteria in original. No modelling or holdout evaluation. Historical counts compared, not assumed identical.
