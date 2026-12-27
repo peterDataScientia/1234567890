@@ -1,0 +1,141 @@
+[
+  {
+    "target": "CDK2",
+    "raw_records": 3692,
+    "provisional_records": 2012,
+    "review_records": 1680,
+    "provisional_unique_parents": 1764,
+    "flags": {
+      "unassigned_tetrahedral_stereo": 425,
+      "review": 1680,
+      "provisional_candidate": 2012,
+      "non_exact_relation": 866,
+      "potential_duplicate": 399,
+      "invalid_value": 40,
+      "non_B_assay": 42,
+      "validity_comment": 98,
+      "invalid_or_missing_structure": 5,
+      "non_nM_units": 90,
+      "uniform_panel_value": 3
+    }
+  },
+  {
+    "target": "CDK4",
+    "raw_records": 1787,
+    "provisional_records": 1157,
+    "review_records": 630,
+    "provisional_unique_parents": 1095,
+    "flags": {
+      "unassigned_tetrahedral_stereo": 266,
+      "review": 630,
+      "potential_duplicate": 174,
+      "non_exact_relation": 160,
+      "provisional_candidate": 1157,
+      "validity_comment": 4,
+      "invalid_or_missing_structure": 1,
+      "invalid_value": 4,
+      "non_B_assay": 41,
+      "non_nM_units": 39,
+      "uniform_panel_value": 3
+    }
+  },
+  {
+    "target": "CDK6",
+    "raw_records": 1131,
+    "provisional_records": 798,
+    "review_records": 333,
+    "provisional_unique_parents": 763,
+    "flags": {
+      "provisional_candidate": 798,
+      "validity_comment": 2,
+      "non_exact_relation": 108,
+      "review": 333,
+      "non_nM_units": 8,
+      "invalid_value": 8,
+      "unassigned_tetrahedral_stereo": 68,
+      "potential_duplicate": 151,
+      "uniform_panel_value": 3,
+      "non_B_assay": 23
+    }
+  },
+  {
+    "target": "PIK3CA",
+    "raw_records": 10031,
+    "provisional_records": 6170,
+    "review_records": 3861,
+    "provisional_unique_parents": 5693,
+    "flags": {
+      "unassigned_tetrahedral_stereo": 1069,
+      "review": 3861,
+      "potential_duplicate": 1019,
+      "non_exact_relation": 2051,
+      "provisional_candidate": 6170,
+      "non_nM_units": 179,
+      "invalid_value": 176,
+      "validity_comment": 89,
+      "target_description_mismatch": 23,
+      "non_B_assay": 61,
+      "uniform_panel_value": 3,
+      "invalid_or_missing_structure": 7
+    }
+  },
+  {
+    "target": "PIK3CB",
+    "raw_records": 4917,
+    "provisional_records": 2516,
+    "review_records": 2401,
+    "provisional_unique_parents": 2163,
+    "flags": {
+      "provisional_candidate": 2516,
+      "potential_duplicate": 655,
+      "review": 2401,
+      "non_exact_relation": 1273,
+      "unassigned_tetrahedral_stereo": 647,
+      "non_nM_units": 95,
+      "invalid_value": 92,
+      "validity_comment": 34,
+      "non_B_assay": 59,
+      "uniform_panel_value": 3,
+      "invalid_or_missing_structure": 7
+    }
+  },
+  {
+    "target": "PIK3CG",
+    "raw_records": 9414,
+    "provisional_records": 3849,
+    "review_records": 5565,
+    "provisional_unique_parents": 3200,
+    "flags": {
+      "provisional_candidate": 3849,
+      "validity_comment": 203,
+      "non_exact_relation": 4599,
+      "review": 5565,
+      "potential_duplicate": 1440,
+      "unassigned_tetrahedral_stereo": 1370,
+      "non_nM_units": 78,
+      "invalid_value": 75,
+      "non_B_assay": 66,
+      "invalid_or_missing_structure": 9
+    }
+  },
+  {
+    "target": "PIK3CD",
+    "raw_records": 15146,
+    "provisional_records": 6715,
+    "review_records": 8431,
+    "provisional_unique_parents": 5800,
+    "flags": {
+      "provisional_candidate": 6715,
+      "non_exact_relation": 6418,
+      "review": 8431,
+      "unassigned_tetrahedral_stereo": 4452,
+      "potential_duplicate": 3183,
+      "non_nM_units": 126,
+      "invalid_value": 124,
+      "validity_comment": 38,
+      "non_B_assay": 12,
+      "uniform_panel_value": 3,
+      "invalid_or_missing_structure": 17
+    }
+  }
+]
