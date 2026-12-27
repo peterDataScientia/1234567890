@@ -1,0 +1,63 @@
+name: Seven target leakage audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-leakage.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy scipy
+      - run: |
+          python - <<'PY'
+          import csv,json,hashlib
+          from pathlib import Path
+          import numpy as np
+          from scipy.stats import ks_2samp,wasserstein_distance
+          from rdkit import Chem,DataStructs
+          p=Path('results/seven_target_features');o=Path('results/seven_target_leakage');o.mkdir(parents=True,exist_ok=True)
+          manifest=json.loads((p/'manifest.json').read_text())
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          summary=[];global_sets={k:set() for k in ['train','test']};global_sc={k:set() for k in ['train','test']}
+          for g in genes:
+              f=p/(g+'_features.npz');assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest['files'][f.name]
+              d=np.load(f,allow_pickle=False);X=d['X'];y=d['y'];sm=d['smiles'];sc=d['scaffold'];split=d['split'];fold=d['cv_fold']
+              conn=[Chem.MolToSmiles(Chem.MolFromSmiles(str(s)),isomericSmiles=False) for s in sm]
+              fps=[DataStructs.CreateFromBitString(''.join(map(str,r))) for r in X]
+              detail=[]
+              for name,tr,te in [('holdout',np.flatnonzero(split=='train'),np.flatnonzero(split=='test'))]+[(f'cv{k+1}',np.flatnonzero((split=='train')&(fold!=k)),np.flatnonzero(fold==k)) for k in range(5)]:
+                  assert not set(sc[tr])&set(sc[te])
+                  assert not set(sm[tr])&set(sm[te])
+                  ref=[fps[i] for i in tr];maxs=[];collisions=0
+                  for i in te:
+                      sims=DataStructs.BulkTanimotoSimilarity(fps[i],ref);j=int(np.argmax(sims));v=float(sims[j]);maxs.append(v)
+                      collisions+=int(v==1)
+                      detail.append(dict(partition=name,query_smiles=sm[i],nearest_smiles=sm[tr[j]],tanimoto=v,query_pIC50=y[i],nearest_pIC50=y[tr[j]]))
+                  ks=ks_2samp(y[tr],y[te])
+                  summary.append(dict(target=g,partition=name,reference=len(tr),query=len(te),shared_connectivity=len({conn[i] for i in tr}&{conn[i] for i in te}),identical_fingerprint_queries=collisions,median_similarity=float(np.median(maxs)),q95_similarity=float(np.quantile(maxs,.95)),max_similarity=max(maxs),queries_ge_085=sum(v>=.85 for v in maxs),queries_ge_095=sum(v>=.95 for v in maxs),ks_statistic=float(ks.statistic),ks_pvalue=float(ks.pvalue),wasserstein=float(wasserstein_distance(y[tr],y[te]))))
+              for k in global_sets:
+                  global_sets[k].update(conn[i] for i in np.flatnonzero(split==k));global_sc[k].update(sc[split==k])
+              with (o/(g+'_nearest_neighbors.csv')).open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(detail[0]));w.writeheader();w.writerows(detail)
+          with (o/'summary.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(summary[0]));w.writeheader();w.writerows(summary)
+          report=dict(global_shared_connectivity=len(global_sets['train']&global_sets['test']),global_shared_scaffolds=len(global_sc['train']&global_sc['test']),holdout=[r for r in summary if r['partition']=='holdout'],note='Similarity thresholds are diagnostic; no split changed. Identical fingerprints are not necessarily identical molecules.')
+          (o/'summary.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_leakage
+          git diff --cached --quiet || git commit -m "Audit scaffold splits for molecular similarity and distribution shift"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-leakage
+          path: results/seven_target_leakage/
