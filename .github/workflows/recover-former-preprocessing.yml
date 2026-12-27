@@ -1,0 +1,36 @@
+name: Recover former CDK preprocessing
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/recover-former-preprocessing.yml']
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          mkdir -p recovery
+          git log --all --name-only --pretty=format: | sort -u | grep -Ei 'curat|preprocess|clean|harmon|model_ready|standardiz|chembl|audit' > recovery/paths.txt || true
+          git log --all --oneline --regexp-ignore-case --grep='curat\|preprocess\|clean\|model.ready\|chembl' > recovery/commits.txt
+          git ls-files > recovery/current_paths.txt
+          cat recovery/paths.txt
+          cat recovery/commits.txt
+          python - <<'PY'
+          import subprocess,pathlib
+          out=pathlib.Path('recovery')
+          for p in (out/'paths.txt').read_text().splitlines():
+              if not p.endswith(('.py','.ipynb','.yml','.yaml','.R','.sh')): continue
+              if p.startswith('results/seven_target'): continue
+              for sha in subprocess.check_output(['git','log','--all','--format=%H','--',p],text=True).splitlines()[:3]:
+                  r=subprocess.run(['git','show',sha+':'+p],capture_output=True)
+                  if r.returncode==0:
+                      dest=out/'sources'/sha/p;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(r.stdout)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-preprocessing-recovery
+          path: recovery/
