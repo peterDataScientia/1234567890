@@ -1,0 +1,67 @@
+name: CDK2 CDK4 generalization audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/cdk-generalization-audit.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas==3.1.2 joblib==1.6.0
+      - run: |
+          python - <<'PY'
+          import json,hashlib,joblib,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from scipy.stats import spearmanr
+          from sklearn.metrics import r2_score,mean_absolute_error
+          root=Path('results/former_protocol_archive')
+          hashes=json.loads((root/'sha256.json').read_text())
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def fp(s):return gen.GetFingerprint(Chem.MolFromSmiles(str(s)))
+          def dist(y):return dict(n=len(y),mean=float(np.mean(y)),sd=float(np.std(y)),min=float(np.min(y)),max=float(np.max(y)),median=float(np.median(y)))
+          out=Path('results/cdk_generalization_audit');out.mkdir(parents=True,exist_ok=True)
+          for g,m in [('CDK2','SVR'),('CDK4','XGB')]:
+              p=root/g/g
+              for name in ['oof.csv',m+'.joblib']:
+                  f=p/name
+                  assert hashlib.sha256(f.read_bytes()).hexdigest()==hashes[str(f.relative_to(root))]
+              d=pd.read_csv(p/'oof.csv')
+              f=Path('results/seven_target_locked')/(g+'_features.npz')
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==json.loads((f.parent/'manifest.json').read_text())[f.name]
+              z=np.load(f,allow_pickle=True);mask=z['split']=='test';sm=z['smiles'][mask];y=z['y'][mask]
+              train=[fp(s) for s in d.SMILES];test=[fp(s) for s in sm]
+              X=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(s))) for s in sm])
+              pred=joblib.load(p/(m+'.joblib')).predict(X)
+              ty=d.pIC50.to_numpy()
+              sim=np.array([DataStructs.BulkTanimotoSimilarity(t,train) for t in test])
+              idx=sim.argmax(axis=1);mx=sim.max(axis=1)
+              err=pred-y
+              q=pd.DataFrame(dict(SMILES=sm,observed=y,predicted=pred,residual=err,abs_error=abs(err),nearest_similarity=mx,nearest_train_smiles=d.SMILES.to_numpy()[idx],nearest_train_pIC50=ty[idx],nearest_activity_gap=abs(y-ty[idx])))
+              q.to_csv(out/(g+'_residuals.csv'),index=False)
+              q['similarity_bin']=pd.cut(mx,[0,.4,.6,.8,1],include_lowest=True)
+              q.groupby('similarity_bin',observed=True).agg(n=('abs_error','size'),MAE=('abs_error','mean'),bias=('residual','mean')).to_csv(out/(g+'_similarity_bins.csv'))
+              former=pd.read_csv(f'results/seven_target_former_protocol/{g}_provisional_model_ready.csv')
+              pairs=q[['SMILES','observed']].merge(former[['SMILES','pIC50']],on='SMILES')
+              pairs['label_difference']=pairs.pIC50-pairs.observed
+              pairs.to_csv(out/(g+'_label_comparison.csv'),index=False)
+              stats=dict(target=g,training=dist(ty),test=dist(y),R2=r2_score(y,pred),RMSE=float(np.sqrt(np.mean(err**2))),MAE=mean_absolute_error(y,pred),bias=float(err.mean()),similarity=dist(mx),similarity_error_spearman=float(spearmanr(mx,abs(err)).statistic),nearest_cliffs=int(((mx>=.85)&(abs(y-ty[idx])>=2)).sum()),label_overlap=len(pairs),label_MAE=float(pairs.label_difference.abs().mean()) if len(pairs) else None,label_difference_over_one=int((pairs.label_difference.abs()>1).sum()))
+              (out/(g+'_summary.json')).write_text(json.dumps(stats,indent=2))
+              print(json.dumps(stats,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-generalization-audit
+          path: results/cdk_generalization_audit/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/cdk_generalization_audit
+          git diff --cached --quiet || (git commit -m "Save CDK generalization diagnostics" && git pull --rebase && git push)
