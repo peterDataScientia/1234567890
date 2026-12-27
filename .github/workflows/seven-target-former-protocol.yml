@@ -1,0 +1,77 @@
+name: Seven target former protocol reproduction
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-former-protocol.yml']
+permissions:
+  contents: write
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 pandas
+      - run: |
+          python - <<'PY'
+          import pandas as pd,numpy as np,json,gzip,hashlib
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem.MolStandardize import rdMolStandardize
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          from functools import lru_cache
+          @lru_cache(maxsize=None)
+          def standardize(smiles):
+              if not isinstance(smiles,str): return None
+              try:
+                  m=Chem.MolFromSmiles(smiles)
+                  if m is None:return None
+                  m=rdMolStandardize.FragmentParent(rdMolStandardize.Cleanup(m))
+                  m=rdMolStandardize.Uncharger().uncharge(m)
+                  if not any(a.GetAtomicNum()==6 for a in m.GetAtoms()):return None
+                  return Chem.MolToSmiles(m,isomericSmiles=True)
+              except Exception:return None
+          out=Path('results/seven_target_former_protocol');out.mkdir(parents=True,exist_ok=True)
+          summary=[];expected={'CDK2':2101,'CDK4':1325,'CDK6':818}
+          for name in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              root=Path('data/cdk/overlap_raw' if name.startswith('CDK') else 'data/pi3k/raw')
+              f=root/(name+'_raw.json.gz')
+              df=pd.DataFrame(json.loads(gzip.decompress(f.read_bytes())))
+              assert not df.activity_id.duplicated().any()
+              x=df.copy();log={'target':name,'raw':len(x),'source_sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+              def keep(mask,label):
+                  global x
+                  x=x.loc[mask.fillna(False)].copy();log[label]=len(x)
+              keep(x.standard_relation.eq('='),'exact_relation')
+              keep(x.standard_units.eq('nM'),'nM')
+              keep(x.assay_type.eq('B'),'binding_assay')
+              x['IC50_nM']=pd.to_numeric(x.standard_value,errors='coerce')
+              keep(x.IC50_nM.gt(0)&np.isfinite(x.IC50_nM),'positive_numeric')
+              x['SMILES']=x.canonical_smiles.map(standardize)
+              keep(x.SMILES.notna(),'valid_structures')
+              x['pIC50']=9-np.log10(x.IC50_nM)
+              x.to_csv(out/f'{name}_curated_measurements.csv.gz',index=False)
+              a=x.groupby('SMILES',as_index=False).agg(pIC50=('pIC50','median'),n_measurements=('pIC50','size'),pIC50_sd=('pIC50','std'),pIC50_min=('pIC50','min'),pIC50_max=('pIC50','max'))
+              a['IC50_nM']=10**(9-a.pIC50)
+              a['scaffold']=a.SMILES.map(lambda sm:MurckoScaffold.MurckoScaffoldSmiles(smiles=sm,includeChirality=False))
+              a.to_csv(out/f'{name}_provisional_model_ready.csv',index=False)
+              old=pd.read_csv(f'results/seven_target_final_audit/{name}_validated.csv')
+              log.update(model_ready=len(a),current_strict=len(old),historical_expected=expected.get(name),shared_structures=len(set(a.SMILES)&set(old.parent_smiles)),discordant_over_one=int(((a.pIC50_max-a.pIC50_min)>1).sum()))
+              summary.append(log)
+          pd.DataFrame(summary).to_csv(out/'summary.csv',index=False)
+          print(pd.DataFrame(summary).to_string(index=False))
+          (out/'protocol.txt').write_text('Source: Google Drive Primary/CDK/01_CDK_ChEMBL_Download.ipynb, cell ae5a30d2. Original curation reproduced on archived current raw records. Provisional only; assay confidence, variants, duplicates and discordance not exclusion criteria in original. No modelling or holdout evaluation. Historical counts compared, not assumed identical.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-protocol-seven-targets
+          path: results/seven_target_former_protocol/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add results/seven_target_former_protocol
+          git commit -m "Reproduce former MSc curation across seven targets"
+          git pull --rebase
+          git push
