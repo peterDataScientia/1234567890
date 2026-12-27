@@ -1,0 +1,71 @@
+name: Seven target scaffold splits and features
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-features.yml']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit numpy scikit-learn
+      - run: |
+          python - <<'PY'
+          import csv,json,hashlib,collections
+          from pathlib import Path
+          import numpy as np
+          import rdkit,sklearn
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.model_selection import GroupShuffleSplit,GroupKFold
+          p=Path('results/seven_target_final_audit');o=Path('results/seven_target_features');o.mkdir(parents=True,exist_ok=True)
+          manifest=json.loads((p/'manifest.json').read_text())
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          data={}
+          # Global scaffold assignment prevents cross-target scaffold leakage.
+          for g in genes:
+              f=p/(g+'_validated.csv')
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest[g]['validated_sha256']
+              data[g]=list(csv.DictReader(f.open()))
+          groups=sorted({r['scaffold'] for rows in data.values() for r in rows})
+          rng=np.random.default_rng(2026);rng.shuffle(groups)
+          test=set(groups[:round(.2*len(groups))])
+          summary=[]
+          for g,rows in data.items():
+              X=[];y=[];labels=[];grp=[];smiles=[]
+              for r in rows:
+                  m=Chem.MolFromSmiles(r['parent_smiles']);assert m is not None
+                  X.append(gen.GetFingerprintAsNumPy(m));y.append(float(r['pIC50']));grp.append(r['scaffold']);smiles.append(r['parent_smiles']);labels.append('test' if r['scaffold'] in test else 'train')
+              X=np.asarray(X,dtype=np.uint8);y=np.asarray(y);labels=np.asarray(labels);grp=np.asarray(grp)
+              tr=np.flatnonzero(labels=='train');te=np.flatnonzero(labels=='test')
+              assert len(tr)>0 and len(te)>0 and not set(grp[tr])&set(grp[te])
+              fold=np.full(len(rows),-1,dtype=int)
+              for k,(_,va) in enumerate(GroupKFold(n_splits=5).split(X[tr],y[tr],grp[tr])):
+                  fold[tr[va]]=k
+              assert np.all(fold[tr]>=0)
+              for k in range(5):assert not set(grp[tr[fold[tr]==k]])&set(grp[tr[fold[tr]!=k]])
+              np.savez_compressed(o/(g+'_features.npz'),X=X,y=y,split=labels,cv_fold=fold,smiles=np.asarray(smiles),scaffold=grp)
+              with (o/(g+'_split.csv')).open('w',newline='') as f:
+                  w=csv.writer(f);w.writerow(['parent_smiles','scaffold','split','cv_fold']);w.writerows(zip(smiles,grp,labels,fold))
+              summary.append(dict(target=g,total=len(rows),train=len(tr),test=len(te),train_scaffolds=len(set(grp[tr])),test_scaffolds=len(set(grp[te])),train_pIC50_range=[float(y[tr].min()),float(y[tr].max())],test_pIC50_range=[float(y[te].min()),float(y[te].max())],cv_fold_sizes=[int(sum(fold==k)) for k in range(5)]))
+          (o/'summary.json').write_text(json.dumps(summary,indent=2))
+          (o/'manifest.json').write_text(json.dumps(dict(seed=2026,rdkit=rdkit.__version__,sklearn=sklearn.__version__,fingerprint='Morgan radius 2 2048 bits chirality',split='global random scaffold groups 80/20; five grouped CV folds per target',files={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in o.iterdir() if f.is_file() and f.name!='manifest.json'}),indent=2))
+          print(json.dumps(summary,indent=2))
+          PY
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/seven_target_features
+          git diff --cached --quiet || git commit -m "Prepare scaffold-disjoint splits and ECFP4 features"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seven-target-features
+          path: results/seven_target_features/
