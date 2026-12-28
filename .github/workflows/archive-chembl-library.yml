@@ -1,0 +1,51 @@
+name: Archive ChEMBL library permanently
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/archive-chembl-library.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52275045157
+          name: chembl-standardized-ecfp4
+          path: prepared
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52246933537
+          name: chembl-full-structure-library
+          path: library
+      - run: |
+          set -euo pipefail
+          sha256sum -c results/chembl_library/sha256.txt
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('prepared')
+          manifest=json.loads(pathlib.Path('results/chembl_prepared/sha256.json').read_text())
+          for name,digest in manifest.items():
+              with (p/name).open('rb') as f:
+                  assert hashlib.file_digest(f,'sha256').hexdigest()==digest,name
+          assert json.loads((p/'summary.json').read_text())['counts']['fingerprinted']==2778088
+          PY
+          mkdir -p archive
+          tar -czf archive/chembl37-standardized-ecfp4.tar.gz -C prepared .
+          cp library/chemreps.txt.gz archive/chembl37-chemreps.txt.gz
+          cp prepared/{summary.json,sha256.json} archive/
+          (cd archive && sha256sum * > SHA256SUMS.txt)
+          test "$(stat -c%s archive/chembl37-standardized-ecfp4.tar.gz)" -lt 2147483648
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=chembl37-screening-library-v1
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "ChEMBL 37 screening library v1" --notes "Verified raw ChEMBL structures and standardized ECFP4 library. 2,778,088 unique compounds; mapping and checksums included. Source: EMBL-EBI ChEMBL 37. ChEMBL data attribution and license apply."
+          gh release upload "$tag" archive/* --clobber
+          gh release view "$tag" --json url,assets
