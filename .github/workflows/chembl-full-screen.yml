@@ -1,0 +1,132 @@
+name: Full ChEMBL seven-target screening
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/chembl-full-screen.yml']
+permissions:
+  contents: write
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CDK2, CDK4, CDK6, PIK3CA, PIK3CB, PIK3CG, PIK3CD]
+        partition: [0, 1, 2, 3]
+    env:
+      TARGET: ${{ matrix.target }}
+      PART: ${{ matrix.partition }}
+      GH_TOKEN: ${{ github.token }}
+      OMP_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas==3.1.2 joblib==1.6.0
+      - run: |
+          mkdir -p archive prepared output
+          gh release download chembl37-screening-library-v1 -p chembl37-standardized-ecfp4.tar.gz -p SHA256SUMS.txt -D archive
+          (cd archive && grep 'chembl37-standardized-ecfp4.tar.gz$' SHA256SUMS.txt | sha256sum -c -)
+          tar -xzf archive/chembl37-standardized-ecfp4.tar.gz -C prepared
+      - run: |
+          python -u - <<'PY'
+          import os,json,hashlib,time,joblib
+          from pathlib import Path
+          import numpy as np,pandas as pd
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          g=os.environ['TARGET'];part=int(os.environ['PART'])
+          root=Path('results/former_protocol_archive')
+          manifest=json.loads((root/'sha256.json').read_text())
+          p=Path('prepared');out=Path('output')
+          checks=json.loads(Path('results/chembl_prepared/sha256.json').read_text())
+          def verify(f,d):
+              with f.open('rb') as h:assert hashlib.file_digest(h,'sha256').hexdigest()==d,str(f)
+          winner='XGB' if g=='CDK4' else 'SVR'
+          rel=f'{g}/{g}/{winner}.joblib';verify(root/rel,manifest[rel])
+          model=joblib.load(root/rel)
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          rel=f'{g}/{g}/oof.csv';verify(root/rel,manifest[rel])
+          train=pd.read_csv(root/rel);seen=set(train.SMILES)
+          tf=[gen.GetFingerprint(Chem.MolFromSmiles(s)) for s in train.SMILES]
+          ad=pd.read_csv('results/independent_ad_assessment/summary.csv')
+          threshold=float(ad.loc[ad.target==g,'threshold'].iloc[0])
+          ref=pd.read_csv(f'results/former_diagnostics_final/{g}/independent_test/predictions.csv')
+          Xt=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s)) for s in ref.SMILES])
+          assert np.max(np.abs(model.predict(Xt)-ref.predicted_pIC50))<1e-5
+          records=[]
+          for sh in json.loads((p/'summary.json').read_text())['shards']:
+              i=sh['index'];n=sh['n']
+              if i%4!=part:continue
+              a=p/f'shard_{i:04d}.npy';b=p/f'shard_{i:04d}.csv.gz'
+              verify(a,checks[a.name]);verify(b,checks[b.name])
+              bits=np.load(a,allow_pickle=False);d=pd.read_csv(b)
+              assert bits.shape==(n,256) and len(d)==n and d.parent_smiles.is_unique
+              preds=[];sims=[];t=time.perf_counter()
+              for start in range(0,n,2000):
+                  packed=bits[start:start+2000]
+                  preds.extend(model.predict(np.unpackbits(packed,axis=1,bitorder='little')))
+                  sims.extend(max(DataStructs.BulkTanimotoSimilarity(DataStructs.CreateFromBinaryText(row.tobytes()),tf)) for row in packed)
+              pred=np.array(preds);sim=np.array(sims)
+              assert len(pred)==len(sim)==n and np.isfinite(pred).all() and np.isfinite(sim).all()
+              d['pIC50']=pred;d['similarity']=sim;d['inside_AD']=sim>=threshold;d['training_seen']=d.parent_smiles.isin(seen)
+              f=out/f'{g}_{i:04d}.csv.gz';d.to_csv(f,index=False)
+              r=dict(target=g,shard=i,n=n,inside_AD=int((sim>=threshold).sum()),training_seen=int(d.training_seen.sum()),seconds=time.perf_counter()-t,sha256=hashlib.sha256(f.read_bytes()).hexdigest())
+              records.append(r);print(r,flush=True)
+          assert len(records)==14
+          (out/f'{g}_part{part}_summary.json').write_text(json.dumps(dict(target=g,partition=part,threshold=threshold,model=winner,shards=records),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-${{ matrix.target }}-${{ matrix.partition }}
+          path: output/
+          retention-days: 30
+  collect:
+    needs: screen
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-*
+          path: collected
+      - run: |
+          mkdir -p results/chembl_full_screen release
+          python - <<'PY'
+          import json,hashlib,csv,tarfile
+          from pathlib import Path
+          root=Path('collected');out=Path('results/chembl_full_screen')
+          totals=[]
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              rows=[]
+              for f in root.glob(f'screen-{g}-*/*_summary.json'):
+                  for r in json.loads(f.read_text())['shards']:
+                      p=f.parent/f"{g}_{r['shard']:04d}.csv.gz"
+                      assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']
+                      rows.append(r)
+              assert sorted(r['shard'] for r in rows)==list(range(56))
+              assert sum(r['n'] for r in rows)==2778088
+              totals.append(dict(target=g,n=sum(r['n'] for r in rows),inside_AD=sum(r['inside_AD'] for r in rows),training_seen=sum(r['training_seen'] for r in rows)))
+              with tarfile.open(f'release/{g}.tar','w') as tar:
+                  for folder in sorted(root.glob(f'screen-{g}-*')):
+                      for f in sorted(folder.iterdir()):tar.add(f,arcname=f.name)
+          with (out/'summary.csv').open('w') as f:
+              w=csv.DictWriter(f,fieldnames=list(totals[0]));w.writeheader();w.writerows(totals)
+          assert sum(r['n'] for r in totals)==19446616
+          PY
+          cp results/chembl_full_screen/summary.csv release/
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          tag=chembl37-seven-target-screen-${GITHUB_RUN_ID}
+          gh release create "$tag" release/* --title "Full ChEMBL seven-target screening" --notes "Frozen model predictions, exact nearest training Tanimoto AD and training overlap. 19,446,616 target-compound predictions."
+          echo "$tag" > results/chembl_full_screen/release_tag.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/chembl_full_screen
+          git commit -m "Archive full screening summary"
+          git pull --rebase
+          git push
