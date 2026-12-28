@@ -1,0 +1,68 @@
+name: Archive former diagnostics
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/collect-former-diagnostics.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==3.1.2 numpy==2.5.5
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52126704673
+          pattern: former-confirmation-*
+          path: recovered
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52116675680
+          pattern: former-itv-*
+          path: itv
+      - run: |
+          python - <<'PY'
+          import json,hashlib,shutil
+          from pathlib import Path
+          import pandas as pd,numpy as np
+          out=Path('results/former_diagnostics_final');out.mkdir(parents=True,exist_ok=True)
+          summaries=[];curves=[];domains=[];tests=[]
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              p=Path('recovered')/('former-confirmation-'+g)/g
+              t=Path('itv')/('former-itv-'+g)/g
+              s=json.loads((p/'summary.json').read_text());assert s['target']==g and s['permutation_n']==100 and not s['test_accessed']
+              q=pd.read_csv(p/'y_randomization.csv');assert len(q)==100
+              a=pd.read_csv(p/'training_ad.csv');l=pd.read_csv(p/'learning_curves.csv')
+              v=json.loads((t/'metrics.json').read_text());assert v['target']==g
+              assert len(pd.read_csv(t/'predictions.csv'))==v['n_test']
+              dest=out/g;shutil.copytree(p,dest,dirs_exist_ok=True);shutil.copytree(t,dest/'independent_test',dirs_exist_ok=True)
+              summaries.append(dict(target=g,model=s['model'],CV_R2=s['observed']['R2'],random_mean_R2=q.R2.mean(),p=s['permutation_p'],bonferroni_p=min(1,7*s['permutation_p'])))
+              tests.append(v)
+              for frac,b in l.groupby('fraction'):
+                  curves.append(dict(target=g,fraction=frac,n_fits=len(b),mean_train_RMSE=b.train_RMSE.mean(),mean_validation_RMSE=b.RMSE.mean(),sd_validation_RMSE=b.RMSE.std(),mean_validation_R2=b.R2.mean(),gap=b.RMSE.mean()-b.train_RMSE.mean()))
+              threshold=float(a.similarity.quantile(.10))
+              for label,mask in [('inside',a.similarity>=threshold),('outside',a.similarity<threshold)]:
+                  b=a.loc[mask];domains.append(dict(target=g,rule='training OOF similarity q10',threshold=threshold,domain=label,n=len(b),coverage=len(b)/len(a),MAE=b.abs_error.mean(),RMSE=np.sqrt(np.mean(b.abs_error**2))))
+          for name,rows in [('permutation_summary',summaries),('learning_curve_summary',curves),('ad_summary',domains),('independent_test_summary',tests)]:
+              pd.DataFrame(rows).to_csv(out/(name+'.csv'),index=False)
+          (out/'protocol.txt').write_text('AD candidate rule: tenth percentile of grouped training OOF nearest-neighbor similarity; descriptive training assessment only, not calibrated uncertainty or externally validated AD. Learning curves use fixed models and original folds; training subsets sampled by rows within fold. Permutation tests use frozen hyperparameters; no repeated model selection. Bonferroni correction reported. No independent test data used to choose AD thresholds.\n')
+          manifest={str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file() and p.name!='sha256.json'}
+          (out/'sha256.json').write_text(json.dumps(manifest,indent=2))
+          print(pd.DataFrame(domains).to_string(index=False));print(pd.DataFrame(curves).to_string(index=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: former-diagnostics-final
+          path: results/former_diagnostics_final/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/former_diagnostics_final
+          git diff --cached --quiet || (git commit -m "Archive diagnostics and independent validation" && git pull --rebase && git push)
