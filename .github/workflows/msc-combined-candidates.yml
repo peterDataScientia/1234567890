@@ -1,0 +1,72 @@
+name: Combined MSc candidate analysis
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/msc-combined-candidates.yml']
+permissions:
+  contents: write
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.3.5 rdkit==2025.9.4
+      - run: |
+          mkdir -p archive extracted results/msc_combined_candidates
+          gh release download chembl37-msc-svr-52309916336 -D archive
+          (cd archive && sha256sum -c SHA256SUMS.txt)
+          for f in archive/*.tar; do tar -xf "$f" -C extracted; done
+      - run: |
+          python - <<'PY'
+          import pandas as pd,numpy as np,json,hashlib
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import Descriptors,Crippen,rdMolDescriptors,QED
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          out=Path('results/msc_combined_candidates')
+          cols=['SMILES','CDK2_SVR','CDK4_SVR','CDK6_SVR','AD_min','SVR_dual','SVR_fold']
+          frames=[]
+          for f in sorted(Path('extracted').glob('msc_*.csv.gz')):
+              d=pd.read_csv(f).rename(columns={'parent_smiles':'SMILES'})
+              q=d[d.unseen & (d.SVR_dual>=6) & (d.AD_min>=.3) & (d.SVR_fold>=2)].copy()
+              q['source']='ChEMBL';q['source_id']=q.representative_chembl_id
+              frames.append(q[cols+['source','source_id']])
+          for source in ['COCONUT','LOTUS']:
+              d=pd.read_csv(f'FINAL_SVR_SCREENING/{source}_AD030_selective2.csv')
+              d['source']=source;d['source_id']=d['identifier'] if 'identifier' in d else ''
+              frames.append(d[cols+['source','source_id']])
+          d=pd.concat(frames,ignore_index=True)
+          assert len(d)==1320 and (d.SVR_fold>=10).sum()==27
+          assert np.allclose(d.SVR_fold,10**(d[['CDK2_SVR','CDK4_SVR']].min(axis=1)-d.CDK6_SVR),rtol=1e-5)
+          d['canonical_SMILES']=d.SMILES.map(lambda s:Chem.MolToSmiles(Chem.MolFromSmiles(s),isomericSmiles=True))
+          d.to_csv(out/'all_source_candidates.csv',index=False)
+          groups=[]
+          for s,q in d.groupby('canonical_SMILES'):
+              m=Chem.MolFromSmiles(s)
+              row=q.sort_values('SVR_fold',ascending=False).iloc[0].to_dict()
+              row['sources']=';'.join(sorted(q.source.unique()))
+              row['source_records']=len(q)
+              row['prediction_max_range']=max(q[c].max()-q[c].min() for c in ['CDK2_SVR','CDK4_SVR','CDK6_SVR'])
+              row.update(MW=Descriptors.MolWt(m),LogP=Crippen.MolLogP(m),TPSA=rdMolDescriptors.CalcTPSA(m),HBD=rdMolDescriptors.CalcNumHBD(m),HBA=rdMolDescriptors.CalcNumHBA(m),QED=QED.qed(m),scaffold=MurckoScaffold.MurckoScaffoldSmiles(mol=m))
+              groups.append(row)
+          u=pd.DataFrame(groups).sort_values(['SVR_fold','AD_min'],ascending=False)
+          u.to_csv(out/'unique_candidates.csv',index=False)
+          high=u[u.SVR_fold>=10];high.to_csv(out/'tenfold_candidates.csv',index=False)
+          reliable=u[u.AD_min>=.6];reliable.to_csv(out/'AD060_candidates.csv',index=False)
+          summary=dict(source_records=len(d),unique_candidates=len(u),tenfold_source_records=int((d.SVR_fold>=10).sum()),tenfold_unique=len(high),AD060_unique=len(reliable),unique_scaffolds=int(u.scaffold.nunique()),discordant_duplicate_predictions=int((u.prediction_max_range>1e-5).sum()))
+          (out/'summary.json').write_text(json.dumps(summary,indent=2))
+          print(summary)
+          PY
+          cp FINAL_SVR_SCREENING/SVR_screening_summary.csv results/msc_combined_candidates/natural_product_summary.csv
+          cp archive/summary.csv results/msc_combined_candidates/chembl_summary.csv
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/msc_combined_candidates
+          git commit -m "Save combined MSc candidate tables and descriptor analysis"
+          git pull --rebase
+          git push
