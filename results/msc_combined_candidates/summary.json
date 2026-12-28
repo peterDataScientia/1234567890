@@ -1,0 +1,9 @@
+{
+  "source_records": 1320,
+  "unique_candidates": 1316,
+  "tenfold_source_records": 27,
+  "tenfold_unique": 26,
+  "AD060_unique": 13,
+  "unique_scaffolds": 668,
+  "discordant_duplicate_predictions": 0
+}
