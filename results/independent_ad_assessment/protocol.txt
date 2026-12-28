@@ -1,0 +1,1 @@
+Frozen training OOF q10 thresholds, nearest similarity to full training set. No threshold adjustment, model refit or test-based selection. Small outside-domain samples are descriptive. Independent set previously evaluated; this is a secondary assessment, not a new blind validation.
