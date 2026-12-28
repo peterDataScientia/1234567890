@@ -1,0 +1,96 @@
+name: ChEMBL standardization and fingerprints
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/chembl-standardize.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52246933537
+          name: chembl-full-structure-library
+          path: library
+      - run: |
+          sha256sum -c results/chembl_library/sha256.txt
+          mkdir -p prepared
+          python -u - <<'PY'
+          import csv,gzip,sqlite3,json,hashlib
+          from pathlib import Path
+          import numpy as np
+          from rdkit import Chem,RDLogger,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from rdkit.Chem.MolStandardize import rdMolStandardize as S
+          RDLogger.DisableLog('rdApp.*')
+          out=Path('prepared')
+          db=sqlite3.connect('structures.sqlite')
+          db.execute('CREATE TABLE parents(smiles TEXT PRIMARY KEY, representative TEXT)')
+          u=S.Uncharger()
+          counts=dict(raw=0,invalid=0,noncarbon=0,valid=0,unique=0,duplicates=0)
+          with gzip.open('library/chemreps.txt.gz','rt') as f,gzip.open(out/'mapping.csv.gz','wt',newline='') as m:
+              w=csv.writer(m);w.writerow(['chembl_id','parent_smiles','status'])
+              for r in csv.DictReader(f,delimiter='\t'):
+                  counts['raw']+=1;cid=r['chembl_id'];s=''
+                  try:
+                      mol=Chem.MolFromSmiles(r['canonical_smiles'])
+                      if mol is None:raise ValueError('parse')
+                      mol=u.uncharge(S.FragmentParent(S.Cleanup(mol)))
+                      if not any(a.GetAtomicNum()==6 for a in mol.GetAtoms()):
+                          status='noncarbon'
+                      else:
+                          s=Chem.MolToSmiles(mol,isomericSmiles=True)
+                          if not s:raise ValueError('empty')
+                          status='valid'
+                  except Exception:status='invalid'
+                  counts[status]+=1
+                  if status=='valid':
+                      cur=db.execute('INSERT OR IGNORE INTO parents VALUES (?,?)',(s,cid))
+                      counts['unique' if cur.rowcount else 'duplicates']+=1
+                  w.writerow([cid,s,status])
+                  if counts['raw']%50000==0:
+                      db.commit();print(counts,flush=True)
+          db.commit()
+          assert counts['raw']==2897819 and counts['valid']==counts['unique']+counts['duplicates']
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          cursor=db.execute('SELECT smiles,representative FROM parents ORDER BY smiles')
+          shards=[];total=0
+          while True:
+              batch=cursor.fetchmany(50000)
+              if not batch:break
+              bits=np.empty((len(batch),256),dtype=np.uint8)
+              idx=len(shards)
+              with gzip.open(out/f'shard_{idx:04d}.csv.gz','wt',newline='') as f:
+                  w=csv.writer(f);w.writerow(['parent_smiles','representative_chembl_id'])
+                  for i,(s,cid) in enumerate(batch):
+                      mol=Chem.MolFromSmiles(s);assert mol is not None
+                      bits[i]=np.frombuffer(DataStructs.BitVectToBinaryText(gen.GetFingerprint(mol)),dtype=np.uint8)
+                      w.writerow([s,cid])
+              np.save(out/f'shard_{idx:04d}.npy',bits,allow_pickle=False)
+              total+=len(batch);shards.append(dict(index=idx,n=len(batch)));print('fingerprints',total,flush=True)
+          assert total==counts['unique']
+          (out/'summary.json').write_text(json.dumps(dict(counts=counts,shards=shards,encoding='RDKit binary text; unpackbits bitorder=little',radius=2,fpSize=2048,includeChirality=True),indent=2))
+          (out/'sha256.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir() if p.is_file() and p.name!='sha256.json'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chembl-standardized-ecfp4
+          path: prepared/
+          retention-days: 30
+      - run: |
+          mkdir -p results/chembl_prepared
+          cp prepared/{summary.json,sha256.json} results/chembl_prepared/
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/chembl_prepared
+          git diff --cached --quiet || (git commit -m "Record standardized ChEMBL library manifest" && git pull --rebase && git push)
