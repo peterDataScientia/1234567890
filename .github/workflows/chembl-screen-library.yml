@@ -19,7 +19,15 @@ jobs:
           echo "$VERSION" > library/version.txt
           URL="https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/$VERSION/${VERSION}_chemreps.txt.gz"
           echo "$URL" > library/source.txt
-          curl -fL --retry 5 "$URL" -o library/chemreps.txt.gz
+          for attempt in $(seq 1 10); do
+            if curl -fL --connect-timeout 60 --retry 2 -C - "$URL" -o library/chemreps.txt.gz && gzip -t library/chemreps.txt.gz; then
+              break
+            fi
+            if gzip -t library/chemreps.txt.gz 2>/dev/null; then break; fi
+            echo "Download attempt $attempt incomplete; retrying"
+            sleep 10
+            if [ "$attempt" = 5 ]; then rm -f library/chemreps.txt.gz; fi
+          done
           gzip -t library/chemreps.txt.gz
           sha256sum library/chemreps.txt.gz > library/sha256.txt
           python - <<'PY'
