@@ -1,0 +1,166 @@
+name: Recover MSc SVR screening
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/chembl-msc-recovery.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [7]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PART: ${{ matrix.part }}
+      OPENBLAS_NUM_THREADS: 2
+      OMP_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2025.9.4 numpy==2.3.5 scikit-learn==1.8.0 pandas==2.2.3 joblib==1.5.3
+      - run: |
+          mkdir -p archive prepared output
+          gh release download chembl37-screening-library-v1 -p chembl37-standardized-ecfp4.tar.gz -p SHA256SUMS.txt -D archive
+          (cd archive && grep 'chembl37-standardized-ecfp4.tar.gz$' SHA256SUMS.txt | sha256sum -c -)
+          tar -xzf archive/chembl37-standardized-ecfp4.tar.gz -C prepared
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52303172677
+          name: msc-screen-7
+          path: output
+      - run: |
+          python -u - <<'PY'
+          import os,json,hashlib,joblib
+          from pathlib import Path
+          import numpy as np,pandas as pd
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=False)
+          targets=['CDK2','CDK4','CDK6'];models={};refs={};provenance={}
+          for g in targets:
+              p=Path(f'CDK_pilot_results/{g}_SVR.joblib')
+              model=joblib.load(p);assert model.n_features_in_==2048
+              test=pd.read_csv(f'CDK_pilot_results/{g}_test_predictions.csv')
+              X=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s)) for s in test.SMILES])
+              delta=float(np.max(np.abs(model.predict(X)-test.predicted)))
+              assert delta<1e-5,(g,delta)
+              d=pd.read_csv(f'files/{g}_provisional_model_ready.csv')
+              tr=d[~d.SMILES.isin(test.SMILES)]
+              refs[g]=(set(d.SMILES),[gen.GetFingerprint(Chem.MolFromSmiles(s)) for s in tr.SMILES])
+              models[g]=model
+              provenance[g]=dict(model_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),reference_delta=delta,n_train=len(tr))
+          out=Path('output');part=int(os.environ['PART']);rows=[];rejects=[]
+          checks=json.loads(Path('results/chembl_prepared/sha256.json').read_text())
+          for sh in json.loads(Path('prepared/summary.json').read_text())['shards']:
+              i=sh['index'];n=sh['n']
+              if i%8!=part:continue
+              f=Path(f'prepared/shard_{i:04d}.csv.gz')
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==checks[f.name]
+              d=pd.read_csv(f);assert len(d)==n and d.parent_smiles.is_unique
+              saved=out/f'msc_{i:04d}.csv.gz'
+              if i in [7,15]:
+                  expected={7:'b73757a0626186f378293957482dd3f85f57b531c6a23426a8f60c50f057f4e0',15:'3f6029596c73f5c945a828472c999a72ae6a840790c6e47f15237f7113f11a32'}
+                  assert hashlib.sha256(saved.read_bytes()).hexdigest()==expected[i]
+                  old=pd.read_csv(saved);assert len(old)==n and old.parent_smiles.equals(d.parent_smiles)
+                  rows.append(dict(shard=i,n=n,rejected=0,sha256=expected[i]));continue
+              blocks=[]
+              for start in range(0,n,512):
+                  q=d.iloc[start:start+512].copy()
+                  ms=[Chem.MolFromSmiles(s) for s in q.parent_smiles]
+                  valid=[j for j,m in enumerate(ms) if m is not None]
+                  for j,m in enumerate(ms):
+                      if m is None:rejects.append(dict(shard=i,SMILES=q.iloc[j].parent_smiles,chembl_id=q.iloc[j].representative_chembl_id,reason='historical RDKit parse failure'))
+                  q=q.iloc[valid].copy();ms=[ms[j] for j in valid]
+                  if not ms:continue
+                  fps=[gen.GetFingerprint(m) for m in ms]
+                  X=np.array([gen.GetFingerprintAsNumPy(m) for m in ms])
+                  for g in targets:
+                      q[g+'_SVR']=models[g].predict(X)
+                      q[g+'_similarity']=[max(DataStructs.BulkTanimotoSimilarity(f,refs[g][1])) for f in fps]
+                      q[g+'_known']=q.parent_smiles.isin(refs[g][0])
+                  q['AD_min']=q[[g+'_similarity' for g in targets]].min(axis=1)
+                  q['unseen']=~q[[g+'_known' for g in targets]].any(axis=1)
+                  q['SVR_dual']=q[['CDK2_SVR','CDK4_SVR']].min(axis=1)
+                  q['SVR_margin']=q.SVR_dual-q.CDK6_SVR
+                  q['SVR_fold']=10**q.SVR_margin
+                  assert np.isfinite(q[[g+'_SVR' for g in targets]+['SVR_fold']]).all().all()
+                  blocks.append(q)
+              d=pd.concat(blocks);nr=sum(x['shard']==i for x in rejects);assert len(d)+nr==n
+              f=out/f'msc_{i:04d}.csv.gz';d.to_csv(f,index=False)
+              rows.append(dict(shard=i,n=len(d),rejected=nr,sha256=hashlib.sha256(f.read_bytes()).hexdigest()))
+              print(rows[-1],flush=True)
+          assert len(rows)==7
+          pd.DataFrame(rejects,columns=['shard','SMILES','chembl_id','reason']).to_csv(out/'rejected.csv',index=False)
+          (out/f'part{part}_summary.json').write_text(json.dumps(dict(models=provenance,shards=rows),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msc-screen-${{ matrix.part }}
+          path: output/
+  collect:
+    needs: screen
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52303172677
+          pattern: msc-screen-[0-6]
+          path: collected
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: msc-screen-*
+          path: collected
+      - run: |
+          mkdir -p release results/chembl_msc_screen
+          python - <<'PY'
+          import json,hashlib,tarfile,csv,gzip
+          from pathlib import Path
+          root=Path('collected');out=Path('results/chembl_msc_screen')
+          rows=[];stats={a:[0,0,0] for a in [0,.3,.4,.5,.6]};unseen=0
+          for f in root.glob('*/*_summary.json'):
+              for r in json.loads(f.read_text())['shards']:
+                  p=f.parent/f"msc_{r['shard']:04d}.csv.gz"
+                  assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']
+                  rows.append(r)
+                  with gzip.open(p,'rt') as h:
+                      for q in csv.DictReader(h):
+                          if q['unseen']!='True':continue
+                          unseen+=1
+                          for a,v in stats.items():
+                              if float(q['AD_min'])>=a and float(q['SVR_dual'])>=6:
+                                  v[0]+=1;v[1]+=float(q['SVR_fold'])>=2;v[2]+=float(q['SVR_fold'])>=10
+          assert sorted(r['shard'] for r in rows)==list(range(56))
+          rejected=sum(r.get('rejected',0) for r in rows)
+          screened=sum(r['n'] for r in rows)
+          assert screened+rejected==2778088
+          with (out/'summary.csv').open('w') as f:
+              w=csv.writer(f);w.writerow(['AD','total','screened','rejected','unseen','dual_hits','selective2','selective10'])
+              for a,v in stats.items():w.writerow([a,2778088,screened,rejected,unseen,*v])
+          for folder in sorted(root.glob('msc-screen-*')):
+              with tarfile.open('release/'+folder.name+'.tar','w') as t:
+                  for f in sorted(folder.iterdir()):t.add(f,arcname=f.name)
+          PY
+          cp results/chembl_msc_screen/summary.csv release/
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          tag=chembl37-msc-svr-${GITHUB_RUN_ID}
+          gh release create "$tag" release/* --title "Original MSc SVR ChEMBL screening" --notes "Historical CDK2 CDK4 CDK6 SVR, nonchiral ECFP4, full predictions and historical selectivity criteria."
+          echo "$tag" > results/chembl_msc_screen/release_tag.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/chembl_msc_screen
+          git commit -m "Save original MSc ChEMBL screening summary"
+          git pull --rebase
+          git push
