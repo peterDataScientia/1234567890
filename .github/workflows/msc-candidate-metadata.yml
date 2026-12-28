@@ -1,0 +1,75 @@
+name: MSc 26 candidate metadata audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/msc-candidate-metadata.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pandas rdkit==2025.9.4
+      - run: |
+          python -u - <<'PY'
+          import requests,pandas as pd,json,gzip,time
+          from pathlib import Path
+          from urllib.parse import urljoin
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          from rdkit import Chem
+          base='https://www.ebi.ac.uk/chembl/api/data/'
+          s=requests.Session();s.mount('https://',HTTPAdapter(max_retries=Retry(total=6,backoff_factor=2,status_forcelist=[429,500,502,503,504])))
+          out=Path('results/msc_candidate_metadata');out.mkdir(parents=True,exist_ok=True)
+          def get(url,params=None):
+              r=s.get(url,params=params,timeout=120);r.raise_for_status();return r.json()
+          def pages(resource,params):
+              url=base+resource+'.json';p=dict(params,limit=1000);rows=[]
+              while url:
+                  j=get(url,p);rows.extend(j[resource]);n=j['page_meta']['next'];url=urljoin(base,n) if n else None;p=None
+              assert len(rows)==j['page_meta']['total_count']
+              return rows
+          d=pd.read_csv('results/msc_combined_candidates/tenfold_candidates.csv');assert len(d)==26
+          meta=[];activities=[];documents={};targets={};assays={};raw={}
+          for q in d.to_dict('records'):
+              cid=q['source_id'];m=get(base+'molecule/'+cid+'.json')
+              parent=(m.get('molecule_hierarchy') or {}).get('parent_chembl_id') or cid
+              forms=pages('molecule',{'molecule_hierarchy__parent_chembl_id':parent})
+              ids=sorted({cid,parent}|{x['molecule_chembl_id'] for x in forms})
+              a=pages('activity',{'molecule_chembl_id__in':','.join(ids)})
+              raw[cid]=dict(molecule=m,forms=forms,activities=a)
+              for x in a:activities.append(dict(candidate_id=cid,**x))
+              st=m.get('molecule_structures') or {};p=m.get('molecule_properties') or {}
+              meta.append(dict(candidate_id=cid,parent_id=parent,forms=';'.join(ids),pref_name=m.get('pref_name'),synonyms=';'.join(str(x.get('molecule_synonym','')) for x in m.get('molecule_synonyms',[])),max_phase=m.get('max_phase'),molecule_type=m.get('molecule_type'),inchi_key=st.get('standard_inchi_key'),chembl_smiles=st.get('canonical_smiles'),formula=p.get('full_molformula'),activity_count=len(a),target_count=len({x.get('target_chembl_id') for x in a}),document_count=len({x.get('document_chembl_id') for x in a}),predicted_JSF=q['SVR_fold'],AD=q['AD_min']))
+              print(cid,len(a),flush=True)
+          for field,resource,cache in [('document_chembl_id','document',documents),('target_chembl_id','target',targets),('assay_chembl_id','assay',assays)]:
+              ids=sorted({x[field] for x in activities if x.get(field)})
+              for i in range(0,len(ids),50):
+                  batch=ids[i:i+50]
+                  for x in pages(resource, {field+'__in':','.join(batch)}):cache[x[field]]=x
+              assert set(ids)==set(cache),(resource,len(ids),len(cache))
+          accessions={'P24941':'CDK2','P11802':'CDK4','Q00534':'CDK6'}
+          cdk=[]
+          for x in activities:
+              t=targets.get(x.get('target_chembl_id'),{});a=assays.get(x.get('assay_chembl_id'),{});doc=documents.get(x.get('document_chembl_id'),{})
+              genes=sorted({accessions[c['accession']] for c in t.get('target_components',[]) if c.get('accession') in accessions})
+              if genes:cdk.append(dict(**x,CDK_genes=';'.join(genes),target_type=t.get('target_type'),target_organism=t.get('organism'),confidence_score=a.get('confidence_score'),doi=doc.get('doi'),pubmed_id=doc.get('pubmed_id'),publication_title=doc.get('title')))
+          pd.DataFrame(meta).to_csv(out/'compound_metadata.csv',index=False)
+          pd.DataFrame(activities).to_csv(out/'all_experimental_activities.csv.gz',index=False)
+          pd.DataFrame(cdk).to_csv(out/'CDK_experimental_activities.csv',index=False)
+          pd.DataFrame(documents.values()).to_csv(out/'publications.csv',index=False)
+          pd.DataFrame(targets.values()).to_csv(out/'targets.csv',index=False)
+          with gzip.open(out/'raw_metadata.json.gz','wt') as f:json.dump(dict(status=get(base+'status.json'),compounds=raw,targets=targets,documents=documents,assays=assays),f)
+          summary=dict(candidates=len(meta),activities=len(activities),CDK_records=len(cdk),candidates_with_CDK_records=len({x['candidate_id'] for x in cdk}),documents=len(documents),targets=len(targets))
+          (out/'summary.json').write_text(json.dumps(summary,indent=2));print(summary)
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/msc_candidate_metadata
+          git commit -m "Save ChEMBL metadata and experimental activity audit for 26 candidates"
+          git pull --rebase
+          git push
