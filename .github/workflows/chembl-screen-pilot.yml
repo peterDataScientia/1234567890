@@ -1,0 +1,84 @@
+name: ChEMBL seven-target screening pilot
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/chembl-screen-pilot.yml']
+permissions:
+  contents: write
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 scipy==1.18.1 scikit-learn==1.10.0 xgboost==3.5.0 pandas==3.1.2 joblib==1.6.0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p archive prepared
+          gh release download chembl37-screening-library-v1 -p chembl37-standardized-ecfp4.tar.gz -p SHA256SUMS.txt -D archive
+          (cd archive && grep 'chembl37-standardized-ecfp4.tar.gz$' SHA256SUMS.txt | sha256sum -c -)
+          tar -xzf archive/chembl37-standardized-ecfp4.tar.gz -C prepared
+      - run: |
+          mkdir -p results/chembl_screen_pilot
+          python -u - <<'PY'
+          import hashlib,json,time,joblib
+          from pathlib import Path
+          import numpy as np,pandas as pd
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          root=Path('results/former_protocol_archive')
+          manifest=json.loads((root/'sha256.json').read_text())
+          p=Path('prepared')
+          checks=json.loads(Path('results/chembl_prepared/sha256.json').read_text())
+          def verify(f,d):
+              with f.open('rb') as h:assert hashlib.file_digest(h,'sha256').hexdigest()==d,str(f)
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          rng=np.random.default_rng(2026)
+          rows=[];xs=[]
+          for sh in json.loads((p/'summary.json').read_text())['shards']:
+              i=sh['index'];n=sh['n'];a=p/f'shard_{i:04d}.npy';b=p/f'shard_{i:04d}.csv.gz'
+              verify(a,checks[a.name]);verify(b,checks[b.name])
+              bits=np.load(a,allow_pickle=False);d=pd.read_csv(b)
+              assert bits.shape==(n,256) and len(d)==n
+              ix=rng.choice(n,size=min(n,200),replace=False)
+              rows.append(d.iloc[ix].copy());xs.append(np.unpackbits(bits[ix],axis=1,bitorder='little'))
+          d=pd.concat(rows,ignore_index=True);X=np.concatenate(xs)
+          assert d.parent_smiles.is_unique
+          for i,s in enumerate(d.parent_smiles):
+              assert np.array_equal(X[i],gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s))),s
+          fps=[gen.GetFingerprint(Chem.MolFromSmiles(s)) for s in d.parent_smiles]
+          ad=pd.read_csv('results/independent_ad_assessment/summary.csv')
+          report=[]
+          for g in ['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']:
+              winner='XGB' if g=='CDK4' else 'SVR'
+              rel=f'{g}/{g}/{winner}.joblib';verify(root/rel,manifest[rel])
+              model=joblib.load(root/rel)
+              ref=pd.read_csv(f'results/former_diagnostics_final/{g}/independent_test/predictions.csv')
+              Xt=np.array([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s)) for s in ref.SMILES])
+              delta=float(np.max(np.abs(model.predict(Xt)-ref.predicted_pIC50)))
+              assert delta<1e-5,(g,delta)
+              t=time.perf_counter();pred=model.predict(X);elapsed=time.perf_counter()-t
+              assert np.isfinite(pred).all()
+              rel=f'{g}/{g}/oof.csv';verify(root/rel,manifest[rel]);train=pd.read_csv(root/rel)
+              tf=[gen.GetFingerprint(Chem.MolFromSmiles(s)) for s in train.SMILES]
+              threshold=float(ad.loc[ad.target==g,'threshold'].iloc[0])
+              t=time.perf_counter();sim=np.array([max(DataStructs.BulkTanimotoSimilarity(f,tf)) for f in fps]);adtime=time.perf_counter()-t
+              d[g+'_pIC50']=pred;d[g+'_similarity']=sim;d[g+'_inside_AD']=sim>=threshold;d[g+'_training_seen']=d.parent_smiles.isin(set(train.SMILES))
+              r=dict(target=g,model=winner,n=len(d),prediction_seconds=elapsed,AD_seconds=adtime,reference_max_abs_delta=delta,estimated_full_hours=(elapsed+adtime)*2778088/len(d)/3600,AD_coverage=float((sim>=threshold).mean()))
+              report.append(r);print(r,flush=True)
+          out=Path('results/chembl_screen_pilot');d.to_csv(out/'predictions.csv.gz',index=False);pd.DataFrame(report).to_csv(out/'benchmark.csv',index=False)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chembl-screen-pilot
+          path: results/chembl_screen_pilot/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/chembl_screen_pilot
+          git commit -m "Save seven-target screening pilot results"
+          git pull --rebase
+          git push
