@@ -1,0 +1,18 @@
+{
+  "target": "PIK3CG",
+  "model": "SVR",
+  "observed": {
+    "R2": 0.6595382294709674,
+    "RMSE": 0.7222387550485512,
+    "MAE": 0.5456653039254324
+  },
+  "permutation_n": 100,
+  "permutation_mean_R2": -0.3581657508020669,
+  "permutation_p": 0.009900990099009901,
+  "training_similarity_quantiles": {
+    "q05": 0.38365721567378147,
+    "q10": 0.49560439560439556,
+    "q50": 0.7205882352941176
+  },
+  "test_accessed": false
+}

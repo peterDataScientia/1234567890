@@ -1,0 +1,10 @@
+{
+  "target": "PIK3CG",
+  "model": "SVR",
+  "n_test": 485,
+  "R2": 0.5975908802275438,
+  "RMSE": 0.7430466537611047,
+  "MAE": 0.5528463582044685,
+  "Spearman": 0.7554381856510877,
+  "model_sha256": "7f887af1d3ced30d54b31d0db486e6bfe368aeef2de9c444d43fcab21a0540f9"
+}

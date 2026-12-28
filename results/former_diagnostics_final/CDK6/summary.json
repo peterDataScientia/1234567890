@@ -1,0 +1,18 @@
+{
+  "target": "CDK6",
+  "model": "SVR",
+  "observed": {
+    "R2": 0.5326164680044836,
+    "RMSE": 0.5742822570348999,
+    "MAE": 0.4269139884142036
+  },
+  "permutation_n": 100,
+  "permutation_mean_R2": -0.18158824237579071,
+  "permutation_p": 0.009900990099009901,
+  "training_similarity_quantiles": {
+    "q05": 0.3855421686746988,
+    "q10": 0.5939990623534928,
+    "q50": 0.7857142857142857
+  },
+  "test_accessed": false
+}

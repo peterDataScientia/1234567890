@@ -1,0 +1,18 @@
+{
+  "target": "CDK4",
+  "model": "XGB",
+  "observed": {
+    "R2": 0.654939560701562,
+    "RMSE": 0.6808724760993607,
+    "MAE": 0.5010535048894945
+  },
+  "permutation_n": 100,
+  "permutation_mean_R2": -0.13739587612786733,
+  "permutation_p": 0.009900990099009901,
+  "training_similarity_quantiles": {
+    "q05": 0.3176737967914438,
+    "q10": 0.47572319909245603,
+    "q50": 0.7740015360983103
+  },
+  "test_accessed": false
+}
