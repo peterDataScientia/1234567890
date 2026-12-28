@@ -37,11 +37,11 @@ jobs:
           db=sqlite3.connect('structures.sqlite')
           db.execute('CREATE TABLE parents(smiles TEXT PRIMARY KEY, representative TEXT)')
           u=S.Uncharger()
-          counts=dict(raw=0,invalid=0,noncarbon=0,valid=0,unique=0,duplicates=0)
+          counts=dict(raw=0,invalid=0,noncarbon=0,roundtrip_invalid=0,valid=0,unique=0,duplicates=0)
           with gzip.open('library/chemreps.txt.gz','rt') as f,gzip.open(out/'mapping.csv.gz','wt',newline='') as m:
-              w=csv.writer(m);w.writerow(['chembl_id','parent_smiles','status'])
+              w=csv.writer(m);w.writerow(['chembl_id','parent_smiles','status','reason'])
               for r in csv.DictReader(f,delimiter='\t'):
-                  counts['raw']+=1;cid=r['chembl_id'];s=''
+                  counts['raw']+=1;cid=r['chembl_id'];s='';reason=''
                   try:
                       mol=Chem.MolFromSmiles(r['canonical_smiles'])
                       if mol is None:raise ValueError('parse')
@@ -52,33 +52,50 @@ jobs:
                           s=Chem.MolToSmiles(mol,isomericSmiles=True)
                           if not s:raise ValueError('empty')
                           status='valid'
-                  except Exception:status='invalid'
+                          try:
+                              check=Chem.MolFromSmiles(s)
+                              if check is None:raise ValueError('standardized SMILES cannot be parsed')
+                              if Chem.MolToSmiles(check,isomericSmiles=True)!=s:raise ValueError('non-idempotent canonical SMILES')
+                          except Exception as e:status='roundtrip_invalid';reason=str(e)
+                  except Exception as e:status='invalid';reason=str(e)
                   counts[status]+=1
                   if status=='valid':
                       cur=db.execute('INSERT OR IGNORE INTO parents VALUES (?,?)',(s,cid))
                       counts['unique' if cur.rowcount else 'duplicates']+=1
-                  w.writerow([cid,s,status])
+                  w.writerow([cid,s,status,reason])
                   if counts['raw']%50000==0:
                       db.commit();print(counts,flush=True)
           db.commit()
           assert counts['raw']==2897819 and counts['valid']==counts['unique']+counts['duplicates']
+          (out/'standardization_counts.json').write_text(json.dumps(counts,indent=2))
+          print('FINAL STANDARDIZATION',counts,flush=True)
           gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
           cursor=db.execute('SELECT smiles,representative FROM parents ORDER BY smiles')
-          shards=[];total=0
+          shards=[];total=0;rejected=0
           while True:
               batch=cursor.fetchmany(50000)
               if not batch:break
               bits=np.empty((len(batch),256),dtype=np.uint8)
-              idx=len(shards)
+              idx=len(shards);kept=0
               with gzip.open(out/f'shard_{idx:04d}.csv.gz','wt',newline='') as f:
                   w=csv.writer(f);w.writerow(['parent_smiles','representative_chembl_id'])
                   for i,(s,cid) in enumerate(batch):
-                      mol=Chem.MolFromSmiles(s);assert mol is not None
-                      bits[i]=np.frombuffer(DataStructs.BitVectToBinaryText(gen.GetFingerprint(mol)),dtype=np.uint8)
+                      try:
+                          mol=Chem.MolFromSmiles(s)
+                          if mol is None:raise ValueError('parse')
+                          packed=np.frombuffer(DataStructs.BitVectToBinaryText(gen.GetFingerprint(mol)),dtype=np.uint8)
+                          assert packed.shape==(256,)
+                      except Exception as e:
+                          with open(out/'fingerprint_rejected.jsonl','a') as err:
+                              err.write(json.dumps(dict(parent_smiles=s,representative_chembl_id=cid,reason=str(e)))+'\n')
+                          rejected+=1;continue
+                      bits[kept]=packed;kept+=1
                       w.writerow([s,cid])
-              np.save(out/f'shard_{idx:04d}.npy',bits,allow_pickle=False)
-              total+=len(batch);shards.append(dict(index=idx,n=len(batch)));print('fingerprints',total,flush=True)
-          assert total==counts['unique']
+              np.save(out/f'shard_{idx:04d}.npy',bits[:kept],allow_pickle=False)
+              total+=kept;shards.append(dict(index=idx,n=kept));print('fingerprints',total,flush=True)
+          assert total+rejected==counts['unique']
+          counts['fingerprint_rejected']=rejected;counts['fingerprinted']=total
+          assert counts['raw']==counts['valid']+counts['invalid']+counts['noncarbon']+counts['roundtrip_invalid']
           (out/'summary.json').write_text(json.dumps(dict(counts=counts,shards=shards,encoding='RDKit binary text; unpackbits bitorder=little',radius=2,fpSize=2048,includeChirality=True),indent=2))
           (out/'sha256.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir() if p.is_file() and p.name!='sha256.json'},indent=2))
           PY
@@ -87,6 +104,12 @@ jobs:
           name: chembl-standardized-ecfp4
           path: prepared/
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: chembl-preparation-partial-audit
+          path: prepared/
+          retention-days: 7
       - run: |
           mkdir -p results/chembl_prepared
           cp prepared/{summary.json,sha256.json} results/chembl_prepared/
