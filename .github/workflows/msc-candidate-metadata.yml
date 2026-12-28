@@ -30,7 +30,7 @@ jobs:
           def pages(resource,params):
               url=base+resource+'.json';p=dict(params,limit=1000);rows=[]
               while url:
-                  j=get(url,p);rows.extend(j[resource]);n=j['page_meta']['next'];url=urljoin(base,n) if n else None;p=None
+                  j=get(url,p);rows.extend(j[{'molecule':'molecules','activity':'activities','document':'documents','target':'targets','assay':'assays'}[resource]]);n=j['page_meta']['next'];url=urljoin(base,n) if n else None;p=None
               assert len(rows)==j['page_meta']['total_count']
               return rows
           d=pd.read_csv('results/msc_combined_candidates/tenfold_candidates.csv');assert len(d)==26
