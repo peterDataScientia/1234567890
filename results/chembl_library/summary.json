@@ -1,0 +1,6 @@
+{
+  "total_rows": 2897819,
+  "nonempty_smiles": 2897819,
+  "version": "chembl_37",
+  "source": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_37/chembl_37_chemreps.txt.gz"
+}
