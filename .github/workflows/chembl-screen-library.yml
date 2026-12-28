@@ -1,0 +1,49 @@
+name: ChEMBL screening library acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/chembl-screen-library.yml']
+permissions:
+  contents: write
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p library
+          curl -fL --retry 5 https://www.ebi.ac.uk/chembl/api/data/status.json -o library/status.json
+          VERSION=$(python -c "import json; print(json.load(open('library/status.json'))['chembl_db_version'].lower())")
+          [[ "$VERSION" =~ ^chembl_[0-9]+$ ]]
+          echo "$VERSION" > library/version.txt
+          URL="https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/$VERSION/${VERSION}_chemreps.txt.gz"
+          echo "$URL" > library/source.txt
+          curl -fL --retry 5 "$URL" -o library/chemreps.txt.gz
+          gzip -t library/chemreps.txt.gz
+          sha256sum library/chemreps.txt.gz > library/sha256.txt
+          python - <<'PY'
+          import gzip,csv,json
+          from pathlib import Path
+          with gzip.open('library/chemreps.txt.gz','rt') as f:
+              r=csv.DictReader(f,delimiter='\t')
+              assert 'chembl_id' in r.fieldnames and 'canonical_smiles' in r.fieldnames,r.fieldnames
+              n=valid=0
+              for row in r:
+                  n+=1;valid+=bool(row['canonical_smiles'].strip())
+          s=dict(total_rows=n,nonempty_smiles=valid,version=Path('library/version.txt').read_text().strip(),source=Path('library/source.txt').read_text().strip())
+          assert n>1000000
+          Path('library/summary.json').write_text(json.dumps(s,indent=2));print(s)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chembl-full-structure-library
+          path: library/
+          retention-days: 30
+      - run: |
+          mkdir -p results/chembl_library
+          cp library/{status.json,version.txt,source.txt,sha256.txt,summary.json} results/chembl_library/
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/chembl_library
+          git diff --cached --quiet || (git commit -m "Record ChEMBL library provenance" && git pull --rebase && git push)
