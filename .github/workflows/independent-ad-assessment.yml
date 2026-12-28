@@ -1,0 +1,56 @@
+name: Independent AD assessment
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/independent-ad-assessment.yml']
+permissions:
+  contents: write
+jobs:
+  assess:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rdkit==2026.9.3 numpy==2.5.5 pandas==3.1.2 scikit-learn==1.10.0
+      - run: |
+          python - <<'PY'
+          import json,hashlib,numpy as np,pandas as pd
+          from pathlib import Path
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.metrics import r2_score
+          root=Path('results/former_diagnostics_final')
+          hashes=json.loads((root/'sha256.json').read_text())
+          for name,h in hashes.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==h
+          rules=pd.read_csv(root/'ad_summary.csv')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=True)
+          def fp(s):return gen.GetFingerprint(Chem.MolFromSmiles(str(s)))
+          out=Path('results/independent_ad_assessment');out.mkdir(parents=True,exist_ok=True)
+          rows=[]
+          for g in rules.target.unique():
+              threshold=float(rules.loc[(rules.target==g)&(rules.domain=='inside'),'threshold'].iloc[0])
+              train=pd.read_csv(root/g/'training_ad.csv')
+              test=pd.read_csv(root/g/'independent_test/predictions.csv')
+              refs=[fp(s) for s in train.SMILES]
+              test['nearest_similarity']=[max(DataStructs.BulkTanimotoSimilarity(fp(s),refs)) for s in test.SMILES]
+              test['inside_AD']=test.nearest_similarity>=threshold
+              test['residual']=test.predicted_pIC50-test.observed_pIC50
+              test.to_csv(out/(g+'_predictions.csv'),index=False)
+              for label,mask in [('all',np.ones(len(test),dtype=bool)),('inside',test.inside_AD),('outside',~test.inside_AD)]:
+                  b=test.loc[mask];n=len(b);e=b.residual
+                  rows.append(dict(target=g,threshold=threshold,domain=label,n=n,coverage=n/len(test),MAE=float(e.abs().mean()) if n else None,RMSE=float(np.sqrt((e**2).mean())) if n else None,bias=float(e.mean()) if n else None,R2=r2_score(b.observed_pIC50,b.predicted_pIC50) if n>=2 and b.observed_pIC50.nunique()>1 else None))
+          df=pd.DataFrame(rows);df.to_csv(out/'summary.csv',index=False);print(df.to_string(index=False))
+          (out/'protocol.txt').write_text('Frozen training OOF q10 thresholds, nearest similarity to full training set. No threshold adjustment, model refit or test-based selection. Small outside-domain samples are descriptive. Independent set previously evaluated; this is a secondary assessment, not a new blind validation.\n')
+          (out/'sha256.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir() if p.is_file() and p.name!='sha256.json'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: independent-ad-assessment
+          path: results/independent_ad_assessment/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/independent_ad_assessment
+          git diff --cached --quiet || (git commit -m "Save independent AD assessment" && git pull --rebase && git push)
