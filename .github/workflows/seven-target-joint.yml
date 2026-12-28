@@ -1,0 +1,93 @@
+name: Seven target joint screening
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/seven-target-joint.yml']
+permissions:
+  contents: write
+jobs:
+  joint:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas numpy
+      - run: |
+          mkdir -p archive extracted results/seven_target_joint
+          gh release download chembl37-seven-target-screen-52302081373 -D archive
+          (cd archive && sha256sum -c SHA256SUMS.txt)
+          for f in archive/*.tar; do tar -xf "$f" -C extracted; done
+      - run: |
+          python -u - <<'PY'
+          import pandas as pd,numpy as np,json
+          from pathlib import Path
+          from collections import Counter
+          genes=['CDK2','CDK4','CDK6','PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          core=['CDK2','CDK4','PIK3CA'];off=['CDK6','PIK3CB','PIK3CG','PIK3CD']
+          out=Path('results/seven_target_joint');counts=Counter();selected=[];strict=[]
+          for i in range(56):
+              d=None
+              for g in genes:
+                  files=list(Path('extracted').rglob(f'{g}_{i:04d}.csv.gz'));assert len(files)==1
+                  q=pd.read_csv(files[0]);keys=['parent_smiles','representative_chembl_id']
+                  assert not q.parent_smiles.duplicated().any()
+                  assert np.isfinite(q.pIC50).all()
+                  if d is None:d=q[keys].copy()
+                  else:assert d[keys].equals(q[keys]),(g,i)
+                  for c in ['pIC50','similarity','inside_AD','training_seen']:
+                      d[g+'_'+c]=q[c].values
+              counts['screened']+=len(d)
+              unseen=~d[[g+'_training_seen' for g in genes]].any(axis=1)
+              allad=d[[g+'_inside_AD' for g in genes]].all(axis=1)
+              coread=d[[g+'_inside_AD' for g in core]].all(axis=1)
+              d['core_min']=d[[g+'_pIC50' for g in core]].min(axis=1)
+              d['off_max']=d[[g+'_pIC50' for g in off]].max(axis=1)
+              d['joint_fold']=10**(d.core_min-d.off_max)
+              d['AD_min']=d[[g+'_similarity' for g in genes]].min(axis=1)
+              d['all_AD']=allad;d['core_AD']=coread;d['unseen_all']=unseen
+              counts['all_AD']+=int(allad.sum());counts['core_AD']+=int(coread.sum());counts['unseen_all']+=int(unseen.sum())
+              counts['unseen_all_AD']+=int((unseen&allad).sum())
+              for p in [6,7]:
+                  for f in [2,10,100]:
+                      mask=unseen&(d.core_min>=p)&(d.joint_fold>=f)
+                      for label,a in [('any_AD',True),('core_AD',coread),('all_AD',allad)]:
+                          counts[f'p{p}_fold{f}_{label}']+=int((mask&a).sum())
+              mask=unseen&(d.core_min>=6)&(d.joint_fold>=2)
+              selected.append(d[mask].copy())
+              strict.append(d[unseen&allad].copy())
+              counts['p7_off5']+=int((unseen&(d.core_min>=7)&(d.off_max<=5)).sum())
+              counts['p7_off5_all_AD']+=int((unseen&allad&(d.core_min>=7)&(d.off_max<=5)).sum())
+              print(i,len(d),flush=True)
+          assert counts['screened']==2778088
+          c=pd.concat(selected,ignore_index=True);a=pd.concat(strict,ignore_index=True)
+          c.to_csv(out/'selective_candidates.csv.gz',index=False)
+          a.to_csv(out/'all_AD_unseen.csv.gz',index=False)
+          # Exact nondominated front within the stated candidate pool.
+          # Maximize three core predictions, minimize four off-target predictions, maximize minimum similarity.
+          def pareto(d):
+              x=d[[g+'_pIC50' for g in core+off]+['AD_min']].to_numpy(copy=True)
+              x[:,3:7]*=-1
+              order=np.argsort(-x[:,0],kind='stable');front=[]
+              for i in order:
+                  if front:
+                      z=x[front]
+                      if np.any(np.all(z>=x[i],axis=1)&np.any(z>x[i],axis=1)):continue
+                      keep=~(np.all(x[i]>=z,axis=1)&np.any(x[i]>z,axis=1))
+                      front=list(np.asarray(front)[keep])
+                  front.append(i)
+              return d.iloc[front].sort_values(['joint_fold','AD_min'],ascending=False)
+          for label,pool in [('selective',c),('all_AD',a),('selective_all_AD',c[c.all_AD])]:
+              f=pareto(pool);f.to_csv(out/f'pareto_{label}.csv',index=False);counts['pareto_'+label]=len(f)
+          (out/'summary.json').write_text(json.dumps(dict(counts),indent=2))
+          print(dict(counts))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/seven_target_joint
+          git commit -m "Save seven target joint screening and Pareto analysis"
+          git pull --rebase
+          git push
