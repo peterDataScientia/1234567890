@@ -1,0 +1,128 @@
+{
+  "CDK2": {
+    "records": 2101,
+    "invalid": 0,
+    "unique_molecules": 2101,
+    "unique_connectivity": 2013,
+    "unique_nonempty_scaffolds": 896,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK2_train": {
+    "records": 1653,
+    "invalid": 0,
+    "unique_molecules": 1653,
+    "unique_connectivity": 1595,
+    "unique_nonempty_scaffolds": 708,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK2_holdout": {
+    "records": 448,
+    "invalid": 0,
+    "unique_molecules": 448,
+    "unique_connectivity": 418,
+    "unique_nonempty_scaffolds": 188,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK4": {
+    "records": 1325,
+    "invalid": 0,
+    "unique_molecules": 1325,
+    "unique_connectivity": 1202,
+    "unique_nonempty_scaffolds": 504,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK4_train": {
+    "records": 1074,
+    "invalid": 0,
+    "unique_molecules": 1074,
+    "unique_connectivity": 977,
+    "unique_nonempty_scaffolds": 415,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK4_holdout": {
+    "records": 251,
+    "invalid": 0,
+    "unique_molecules": 251,
+    "unique_connectivity": 225,
+    "unique_nonempty_scaffolds": 89,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK6": {
+    "records": 818,
+    "invalid": 0,
+    "unique_molecules": 818,
+    "unique_connectivity": 783,
+    "unique_nonempty_scaffolds": 335,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK6_train": {
+    "records": 660,
+    "invalid": 0,
+    "unique_molecules": 660,
+    "unique_connectivity": 638,
+    "unique_nonempty_scaffolds": 279,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK6_holdout": {
+    "records": 158,
+    "invalid": 0,
+    "unique_molecules": 158,
+    "unique_connectivity": 145,
+    "unique_nonempty_scaffolds": 56,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK_union": {
+    "records": 3166,
+    "invalid": 0,
+    "unique_molecules": 3166,
+    "unique_connectivity": 2975,
+    "unique_nonempty_scaffolds": 1321,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "CDK_train_union": {
+    "records": 2495,
+    "invalid": 0,
+    "unique_molecules": 2495,
+    "unique_connectivity": 2354,
+    "unique_nonempty_scaffolds": 1056,
+    "acyclic_molecules": 0,
+    "duplicates": 0
+  },
+  "ANPDB": {
+    "records": 11444,
+    "invalid": 0,
+    "unique_molecules": 11444,
+    "unique_connectivity": 9942,
+    "unique_nonempty_scaffolds": 3740,
+    "acyclic_molecules": 630,
+    "duplicates": 0
+  },
+  "COCONUT": {
+    "records": 738793,
+    "invalid": 4,
+    "unique_molecules": 738767,
+    "unique_connectivity": 491779,
+    "unique_nonempty_scaffolds": 126553,
+    "acyclic_molecules": 82532,
+    "duplicates": 22
+  },
+  "LOTUS": {
+    "records": 276518,
+    "invalid": 0,
+    "unique_molecules": 276499,
+    "unique_connectivity": 137746,
+    "unique_nonempty_scaffolds": 39538,
+    "acyclic_molecules": 12603,
+    "duplicates": 19
+  }
+}

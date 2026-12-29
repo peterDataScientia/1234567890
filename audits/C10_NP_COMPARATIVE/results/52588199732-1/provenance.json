@@ -1,0 +1,106 @@
+{
+  "utc": "2026-12-29T19:11:20.036980+00:00",
+  "pinned_commit": "a11a8b842f813eff9989c5a009e25bb6f810ee42",
+  "workflow_run": "52588199732",
+  "workflow_sha": "14adf7e7a5197a43a7ef11ef7c3e64cf690eb1a1",
+  "python": "3.12.16",
+  "rdkit": "2025.09.4",
+  "numpy": "2.3.5",
+  "sources": {
+    "CDK2_data.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK2_provisional_model_ready.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK2_provisional_model_ready.csv",
+      "sha256": "771fdc4ad5d44862aaa04116fc71b9c4b6495cc402926b7ef83683ca59464995",
+      "bytes": 355595
+    },
+    "CDK2_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK2/SVR/holdout_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK2/SVR/holdout_predictions.csv",
+      "sha256": "73d7c12ada9195ec52067766d8bdb5b30a0b130d88bb1dd31a2fe536bce5d83c",
+      "bytes": 64191
+    },
+    "CDK2_pilot_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK2_test_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK2_test_predictions.csv",
+      "sha256": "e6836dc4b2a833a09e288551e630056e08a2c8e6536e270f76e3b01d2cb562df",
+      "bytes": 60366
+    },
+    "CDK4_data.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK4_provisional_model_ready.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK4_provisional_model_ready.csv",
+      "sha256": "31d53a3afd796dac71d72f92498bc162e0dc0a7be960b8b4f5ba6b8dbbf647b2",
+      "bytes": 238100
+    },
+    "CDK4_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK4/SVR/holdout_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK4/SVR/holdout_predictions.csv",
+      "sha256": "2370358b9bcdb3a3ea83f2ade8bacf51275a1ce66aa5f75214c174c410aa3c10",
+      "bytes": 39135
+    },
+    "CDK4_pilot_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK4_test_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK4_test_predictions.csv",
+      "sha256": "b6104b73b66f7f69455091896fa6cb075184ab28c2adafd54c0d4f766493b623",
+      "bytes": 36986
+    },
+    "CDK6_data.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK6_provisional_model_ready.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/files/CDK6_provisional_model_ready.csv",
+      "sha256": "6bcc496cd44334b862ffcb7be917b9e05858140bcd34b284cf53b930a74f2bc9",
+      "bytes": 152109
+    },
+    "CDK6_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK6/SVR/holdout_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_LOCKED_VALIDATION/outputs/CDK6/SVR/holdout_predictions.csv",
+      "sha256": "01631bfe707191a8adb4b6a48681fa3df15ac6c30794398a315522b3eba5958b",
+      "bytes": 25843
+    },
+    "CDK6_pilot_holdout.csv": {
+      "url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK6_test_predictions.csv",
+      "effective_url": "https://raw.githubusercontent.com/peterDataScientia/1234567890/a11a8b842f813eff9989c5a009e25bb6f810ee42/CDK_pilot_results/CDK6_test_predictions.csv",
+      "sha256": "9f8544a10cc3e4250eecdde637ec84a54522f80393b4b252358b7c4074bbc90e",
+      "bytes": 24370
+    },
+    "ANPDB.sdf": {
+      "url": "https://phabidb.vm.uni-freiburg.de/static/anpdb/download/ANPDB_molecules.sdf",
+      "effective_url": "https://phabidb.vm.uni-freiburg.de/static/anpdb/download/ANPDB_molecules.sdf",
+      "sha256": "7a68085202e1a163f13b3948d395d51afe7405c186d33d51c034e61fbe880485",
+      "bytes": 34406298
+    },
+    "coconut_csv-11-2026.zip": {
+      "url": "https://coconut.s3.uni-jena.de/prod/downloads/2026-11/coconut_csv-11-2026.zip",
+      "effective_url": "https://coconut.s3.uni-jena.de/prod/downloads/2026-11/coconut_csv-11-2026.zip",
+      "sha256": "74582c17f34ce33ea8ff27ba721a7bcfb654e2521aa94d6d3caf53f19159187a",
+      "bytes": 247958739,
+      "smiles_column": "canonical_smiles"
+    },
+    "LOTUS_DB.smi": {
+      "url": "https://zenodo.org/records/19733706/files/LOTUS_DB.smi?download=1",
+      "effective_url": "https://zenodo.org/records/19733706/files/LOTUS_DB.smi?download=1",
+      "sha256": "54f84e9eb6fb12466b2cf13a95d971073401d6ec777bdebd47f6c3da15de9c01",
+      "bytes": 25345417,
+      "release_note": "Research deposit DOI 10.5281/zenodo.19733706; official landing-page link unavailable. Not asserted identical to original screening snapshot."
+    }
+  },
+  "method": {
+    "molecular_identity": "canonical isomeric SMILES, no extra salt stripping, neutralization or tautomer adjustment; stereochemistry preserved",
+    "connectivity": "remove stereochemistry only before canonical SMILES; isotopes retained",
+    "scaffold": "non-generic Bemis-Murcko, chirality ignored; empty acyclic scaffolds excluded",
+    "fingerprint": "Morgan radius 2, 2048 bits, non-chiral as original model; similarity does not establish identity or applicability domain",
+    "holdouts": "locked and pilot membership and pIC50 agree; training excludes locked holdout; descriptive only",
+    "references": "full pinned CDK datasets, training-only subsets and union; full NP releases, not unseen-screening subsets",
+    "source_note": "COCONUT and LOTUS snapshot may differ from original screening if original export unavailable"
+  },
+  "citations": {
+    "ANPDB": "10.1093/nar/gkaf1186 (CC BY-NC 4.0)",
+    "COCONUT": "10.1093/nar/gkae1063",
+    "LOTUS": "10.7554/eLife.70780"
+  },
+  "output_sha256": {
+    "similarity_summary.csv": "35c6610776f99b519cd99506a27798e8b4df1cf4cf8943cb06e8c50d891e1815",
+    "library_counts.json": "3b3ca79a5647dc8814614c2d88be6f9351aa936a4b6128a942ac7185a46a8435",
+    "incremental_ANPDB.json": "ecaf6947958526393a680e2bdd916b26e661989045e2af6034a5fe69d7118368",
+    "ANPDB_per_molecule.csv": "5e56852607d58004217e489730ef8476bc62671eaa838aeb0d69c3cffe1d47d9",
+    "overlap.csv": "211db6a4aeb01c0c28354a9ccac5fe3cec5e6fa23722bf6f50090307b9554410"
+  }
+}

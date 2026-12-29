@@ -1,0 +1,20 @@
+{
+  "keys": {
+    "ANPDB_total": 11444,
+    "absent_from_both": 2524,
+    "present_in_either": 8920,
+    "absent_from_both_and_CDK": 2524
+  },
+  "conn": {
+    "ANPDB_total": 9942,
+    "absent_from_both": 1409,
+    "present_in_either": 8533,
+    "absent_from_both_and_CDK": 1409
+  },
+  "scaf": {
+    "ANPDB_total": 3740,
+    "absent_from_both": 342,
+    "present_in_either": 3398,
+    "absent_from_both_and_CDK": 342
+  }
+}
