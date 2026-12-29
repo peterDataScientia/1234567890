@@ -42,6 +42,7 @@ jobs:
           OUT="audits/C10_ANPDB/results/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add -- "$OUT"
+          git add -f -- "$OUT"
           git commit -m "Save C10 ANPDB audit results (${GITHUB_RUN_ID})"
+          git pull --rebase origin main
           git push origin HEAD:main
