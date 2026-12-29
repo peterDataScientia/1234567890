@@ -4,7 +4,7 @@ on:
   push:
     paths: ['.github/workflows/original-msc-dataset-audit.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -44,10 +44,28 @@ jobs:
               report[g]=r
           joint=set.intersection(*sets.values()); hold=set.intersection(*tests.values())
           report['joint']={'all_three':len(joint),'all_three_holdout':len(hold),'pairwise':{a+'_'+b:len(sets[a]&sets[b]) for a,b in [('CDK2','CDK4'),('CDK2','CDK6'),('CDK4','CDK6')]}}
+          training=set.union(*(sets[g]-tests[g] for g in sets))
+          training_scaffolds=set(map(scaffold,training))
+          clean=hold-training
+          scaffold_clean={s for s in clean if scaffold(s) not in training_scaffolds}
+          report['joint'].update(cross_target_training_overlap=len(hold&training),cross_target_scaffold_overlap=len(clean-scaffold_clean),joint_scaffold_clean=len(scaffold_clean))
+          pd.DataFrame({'SMILES':sorted(hold),'absent_all_training':[s in clean for s in sorted(hold)],'scaffold_clean':[s in scaffold_clean for s in sorted(hold)]}).to_csv('audit/joint_holdout_audit.csv',index=False)
           pd.DataFrame({'SMILES':sorted(joint),'all_three_holdout':[s in hold for s in sorted(joint)]}).to_csv('audit/joint_overlap.csv',index=False)
           Path('audit/report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
           PY
+      - name: Persist audit results on main
+        run: |
+          git fetch origin main
+          git worktree add --detach /tmp/audit-main origin/main
+          mkdir -p /tmp/audit-main/results/original_msc_dataset_audit
+          cp audit/* /tmp/audit-main/results/original_msc_dataset_audit/
+          cd /tmp/audit-main
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/original_msc_dataset_audit/
+          git diff --cached --quiet || git commit -m "Save original MSc audit and cross-target scaffold checks"
+          git push origin HEAD:main
       - uses: actions/upload-artifact@v4
         with:
           name: original-msc-audit
