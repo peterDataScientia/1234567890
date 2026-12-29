@@ -1,0 +1,219 @@
+{
+  "source_commit": "bd655186b47a3fc0e2ae23a1210dac8b409c79c5",
+  "run_id": "52521371364",
+  "final_stereochemistry_preserving": {
+    "target_counts": {
+      "CDK2": {
+        "total": 855,
+        "train": 700,
+        "locked_test": 155,
+        "quarantine": 0
+      },
+      "CDK4": {
+        "total": 972,
+        "train": 773,
+        "locked_test": 198,
+        "quarantine": 1
+      },
+      "CDK6": {
+        "total": 758,
+        "train": 631,
+        "locked_test": 126,
+        "quarantine": 1
+      }
+    },
+    "pairwise": [
+      {
+        "target_a": "CDK2",
+        "target_b": "CDK4",
+        "shared_all": 214,
+        "shared_locked_test": 29
+      },
+      {
+        "target_a": "CDK2",
+        "target_b": "CDK6",
+        "shared_all": 188,
+        "shared_locked_test": 20
+      },
+      {
+        "target_a": "CDK4",
+        "target_b": "CDK6",
+        "shared_all": 618,
+        "shared_locked_test": 93
+      }
+    ],
+    "unique_union": 1742,
+    "triple_all": 177,
+    "triple_all_locked_test": 17,
+    "triple_test_in_any_training": 0,
+    "triple_test_structure_clean": 17,
+    "triple_test_scaffold_clean": 17,
+    "triple_test_group_clean": 17,
+    "triple_partition_counts": {
+      "train/train/train": 160,
+      "train/train/test": 0,
+      "train/train/quarantine": 0,
+      "train/test/train": 0,
+      "train/test/test": 0,
+      "train/test/quarantine": 0,
+      "train/quarantine/train": 0,
+      "train/quarantine/test": 0,
+      "train/quarantine/quarantine": 0,
+      "test/train/train": 0,
+      "test/train/test": 0,
+      "test/train/quarantine": 0,
+      "test/test/train": 0,
+      "test/test/test": 17,
+      "test/test/quarantine": 0,
+      "test/quarantine/train": 0,
+      "test/quarantine/test": 0,
+      "test/quarantine/quarantine": 0,
+      "quarantine/train/train": 0,
+      "quarantine/train/test": 0,
+      "quarantine/train/quarantine": 0,
+      "quarantine/test/train": 0,
+      "quarantine/test/test": 0,
+      "quarantine/test/quarantine": 0,
+      "quarantine/quarantine/train": 0,
+      "quarantine/quarantine/test": 0,
+      "quarantine/quarantine/quarantine": 0
+    },
+    "global_seven_target_leakage": {
+      "structure": 0,
+      "scaffold": 0,
+      "locked_group": 0,
+      "connectivity": 0
+    },
+    "identity": "Exact stored stereochemistry-preserving parent_smiles; no stereo stripping, tautomer remapping or reaggregation.",
+    "training_scope": "All seven current target training sets"
+  },
+  "historical_msc": {
+    "target_counts": {
+      "CDK2": {
+        "total": 2101,
+        "train": 1653,
+        "locked_test": 448,
+        "quarantine": 0
+      },
+      "CDK4": {
+        "total": 1325,
+        "train": 1074,
+        "locked_test": 251,
+        "quarantine": 0
+      },
+      "CDK6": {
+        "total": 818,
+        "train": 660,
+        "locked_test": 158,
+        "quarantine": 0
+      }
+    },
+    "pairwise": [
+      {
+        "target_a": "CDK2",
+        "target_b": "CDK4",
+        "shared_all": 387,
+        "shared_locked_test": 66
+      },
+      {
+        "target_a": "CDK2",
+        "target_b": "CDK6",
+        "shared_all": 220,
+        "shared_locked_test": 14
+      },
+      {
+        "target_a": "CDK4",
+        "target_b": "CDK6",
+        "shared_all": 679,
+        "shared_locked_test": 117
+      }
+    ],
+    "unique_union": 3166,
+    "triple_all": 208,
+    "triple_all_locked_test": 11,
+    "triple_test_in_any_training": 0,
+    "triple_test_structure_clean": 11,
+    "triple_test_scaffold_clean": 11,
+    "triple_test_group_clean": 11,
+    "triple_partition_counts": {
+      "train/train/train": 197,
+      "train/train/test": 0,
+      "train/train/quarantine": 0,
+      "train/test/train": 0,
+      "train/test/test": 0,
+      "train/test/quarantine": 0,
+      "train/quarantine/train": 0,
+      "train/quarantine/test": 0,
+      "train/quarantine/quarantine": 0,
+      "test/train/train": 0,
+      "test/train/test": 0,
+      "test/train/quarantine": 0,
+      "test/test/train": 0,
+      "test/test/test": 11,
+      "test/test/quarantine": 0,
+      "test/quarantine/train": 0,
+      "test/quarantine/test": 0,
+      "test/quarantine/quarantine": 0,
+      "quarantine/train/train": 0,
+      "quarantine/train/test": 0,
+      "quarantine/train/quarantine": 0,
+      "quarantine/test/train": 0,
+      "quarantine/test/test": 0,
+      "quarantine/test/quarantine": 0,
+      "quarantine/quarantine/train": 0,
+      "quarantine/quarantine/test": 0,
+      "quarantine/quarantine/quarantine": 0
+    },
+    "historical_holdout_hash_checks": {
+      "CDK2": {
+        "expected": "0b3f61568f172bce1f0749a026e2a8e57f3cf493b742456d43438fc37335c96b",
+        "actual": "e6836dc4b2a833a09e288551e630056e08a2c8e6536e270f76e3b01d2cb562df",
+        "exact": false,
+        "line_ending_equivalent": false,
+        "locked_prediction_membership_and_labels_match": true
+      },
+      "CDK4": {
+        "expected": "2752a0f71f65f2eb356bffa809bf36c4a27ac583e396af3f6f5417f463266d6d",
+        "actual": "b6104b73b66f7f69455091896fa6cb075184ab28c2adafd54c0d4f766493b623",
+        "exact": false,
+        "line_ending_equivalent": false,
+        "locked_prediction_membership_and_labels_match": true
+      },
+      "CDK6": {
+        "expected": "0c1d0b1e52ab5035ab4a4dc8ecdc331e38f5eecc2ed1713bec42576c79791a30",
+        "actual": "9f8544a10cc3e4250eecdde637ec84a54522f80393b4b252358b7c4074bbc90e",
+        "exact": false,
+        "line_ending_equivalent": false,
+        "locked_prediction_membership_and_labels_match": true
+      }
+    },
+    "identity": "Exact original stored SMILES; no new stereo information inferred. Historical fingerprints were nonchiral.",
+    "holdout_caveat": "Historical holdout was previously inspected, not a pristine independent external test. Group-clean count equals scaffold-clean count because there is no cross-target merged group lock."
+  },
+  "source_sha256": {
+    "results/seven_target_final_audit/CDK2_validated.csv": "e050d0cff04392bfa8b17ccf58adcd7524e44c1f196dcf34465963923e8abe81",
+    "results/seven_target_locked/CDK2_split.csv": "066f7c634a88b6ae646a47a8c12c31c2ddf65bd4c310a791d0b0a99d14d67f82",
+    "results/seven_target_final_audit/CDK4_validated.csv": "8840b3b05bfd2ee272702ce9c1fd3b548dd051ae4505699b8c0f0048aaadbce7",
+    "results/seven_target_locked/CDK4_split.csv": "43f1149abf9cfdf7dfadbb4f8f24c06c2da9f04b19d2f6f326e464001cbde6a3",
+    "results/seven_target_final_audit/CDK6_validated.csv": "81055ea772eed9a6177696f0ecd5d2b52e8097fe8862d8b94dbbfe1c7d188cf9",
+    "results/seven_target_locked/CDK6_split.csv": "e3a27d2bb9858d8e453a5d4232487a7adce4201f9df64796502f7f97107ff4a1",
+    "results/seven_target_final_audit/PIK3CA_validated.csv": "a3a7a43ab178b05d8b2e1aa4c436500834927001dd4f3c87d1e5fb28fabe42ee",
+    "results/seven_target_locked/PIK3CA_split.csv": "3c78d884e78fbdf0284673813612bdfb980b998570149341f2a0d097317e8814",
+    "results/seven_target_final_audit/PIK3CB_validated.csv": "9c99035f33b4a4c9c348f7733d2a8ed935c304efcbb264bd0f0e9e5a1a09f164",
+    "results/seven_target_locked/PIK3CB_split.csv": "709b241665375bb4acde60e052ae644720139fa12aa5a70048353b84d538a498",
+    "results/seven_target_final_audit/PIK3CG_validated.csv": "b390f1e9c02bbfa04f93d2f77896a8ce38657577809a1988c38aa239429e2c3e",
+    "results/seven_target_locked/PIK3CG_split.csv": "e23b1b6769479710f70ddba7a17b67bf29304d9dd27e26c39825c60d11c86409",
+    "results/seven_target_final_audit/PIK3CD_validated.csv": "5ce77bc38bc957fced0e7bde25ccdbade9f273a23857779e387922695a4ed53d",
+    "results/seven_target_locked/PIK3CD_split.csv": "e3adac7a188e969998e916a8d478504742522fdd4c74f5e44f60e8e04a4676ef",
+    "results/seven_target_final_audit/stereo_overlap.csv": "e8fb9ecd0aeb7171dd958b3c9766a63b56df635887868f5a4466ddb10bd0d327",
+    "files/CDK2_provisional_model_ready.csv": "771fdc4ad5d44862aaa04116fc71b9c4b6495cc402926b7ef83683ca59464995",
+    "CDK_pilot_results/CDK2_test_predictions.csv": "e6836dc4b2a833a09e288551e630056e08a2c8e6536e270f76e3b01d2cb562df",
+    "CDK_LOCKED_VALIDATION/outputs/CDK2/SVR/holdout_predictions.csv": "73d7c12ada9195ec52067766d8bdb5b30a0b130d88bb1dd31a2fe536bce5d83c",
+    "files/CDK4_provisional_model_ready.csv": "31d53a3afd796dac71d72f92498bc162e0dc0a7be960b8b4f5ba6b8dbbf647b2",
+    "CDK_pilot_results/CDK4_test_predictions.csv": "b6104b73b66f7f69455091896fa6cb075184ab28c2adafd54c0d4f766493b623",
+    "CDK_LOCKED_VALIDATION/outputs/CDK4/SVR/holdout_predictions.csv": "2370358b9bcdb3a3ea83f2ade8bacf51275a1ce66aa5f75214c174c410aa3c10",
+    "files/CDK6_provisional_model_ready.csv": "6bcc496cd44334b862ffcb7be917b9e05858140bcd34b284cf53b930a74f2bc9",
+    "CDK_pilot_results/CDK6_test_predictions.csv": "9f8544a10cc3e4250eecdde637ec84a54522f80393b4b252358b7c4074bbc90e",
+    "CDK_LOCKED_VALIDATION/outputs/CDK6/SVR/holdout_predictions.csv": "01631bfe707191a8adb4b6a48681fa3df15ac6c30794398a315522b3eba5958b"
+  }
+}
