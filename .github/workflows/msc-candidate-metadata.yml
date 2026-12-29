@@ -15,7 +15,10 @@ jobs:
           python-version: '3.12'
       - run: pip install requests pandas rdkit==2025.9.4
       - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
           python -u - <<'PY'
+          import subprocess
           import requests,pandas as pd,json,gzip,time
           from pathlib import Path
           from urllib.parse import urljoin
@@ -34,30 +37,51 @@ jobs:
               assert len(rows)==j['page_meta']['total_count']
               return rows
           d=pd.read_csv('results/msc_combined_candidates/tenfold_candidates.csv');assert len(d)==26
+          checkpoint=out/'checkpoints';checkpoint.mkdir(exist_ok=True)
+          def save_checkpoint(path,obj):
+              tmp=path.with_suffix('.tmp')
+              with gzip.open(tmp,'wt') as f:json.dump(obj,f)
+              tmp.replace(path)
+              subprocess.run(['git','add','-f',str(path)],check=True)
+              subprocess.run(['git','commit','-m','Checkpoint '+path.name],check=True)
+              subprocess.run(['git','pull','--rebase'],check=True)
+              subprocess.run(['git','push'],check=True)
           meta=[];activities=[];documents={};targets={};assays={};raw={}
           for q in d.to_dict('records'):
-              cid=q['source_id'];m=get(base+'molecule/'+cid+'.json')
+              cid=q['source_id'];cp=checkpoint/(cid+'.json.gz')
+              if cp.exists():
+                  with gzip.open(cp,'rt') as f:cached=json.load(f)
+                  m=cached['molecule']
+              else:m=get(base+'molecule/'+cid+'.json')
               parent=(m.get('molecule_hierarchy') or {}).get('parent_chembl_id') or cid
-              forms=pages('molecule',{'molecule_hierarchy__parent_chembl_id':parent})
+              forms=cached['forms'] if cp.exists() else pages('molecule',{'molecule_hierarchy__parent_chembl_id':parent})
               ids=sorted({cid,parent}|{x['molecule_chembl_id'] for x in forms})
-              a=pages('activity',{'molecule_chembl_id__in':','.join(ids)})
+              a=cached['activities'] if cp.exists() else pages('activity',{'molecule_chembl_id__in':','.join(ids)})
+              if not cp.exists():save_checkpoint(cp,dict(molecule=m,forms=forms,activities=a))
               raw[cid]=dict(molecule=m,forms=forms,activities=a)
               for x in a:activities.append(dict(candidate_id=cid,**x))
               st=m.get('molecule_structures') or {};p=m.get('molecule_properties') or {}
               meta.append(dict(candidate_id=cid,parent_id=parent,forms=';'.join(ids),pref_name=m.get('pref_name'),synonyms=';'.join(str(x.get('molecule_synonym','')) for x in m.get('molecule_synonyms',[])),max_phase=m.get('max_phase'),molecule_type=m.get('molecule_type'),inchi_key=st.get('standard_inchi_key'),chembl_smiles=st.get('canonical_smiles'),formula=p.get('full_molformula'),activity_count=len(a),target_count=len({x.get('target_chembl_id') for x in a}),document_count=len({x.get('document_chembl_id') for x in a}),predicted_JSF=q['SVR_fold'],AD=q['AD_min']))
               print(cid,len(a),flush=True)
+          joined=checkpoint/'joined_metadata.json.gz'
+          if joined.exists():
+              with gzip.open(joined,'rt') as f:j=json.load(f)
+              documents=j['documents'];targets=j['targets'];assays=j['assays']
           for field,resource,cache in [('document_chembl_id','document',documents),('target_chembl_id','target',targets),('assay_chembl_id','assay',assays)]:
+              if joined.exists():continue
               ids=sorted({x[field] for x in activities if x.get(field)})
               for i in range(0,len(ids),50):
                   batch=ids[i:i+50]
                   for x in pages(resource, {field+'__in':','.join(batch)}):cache[x[field]]=x
               assert set(ids)==set(cache),(resource,len(ids),len(cache))
+          cp=checkpoint/'joined_metadata.json.gz'
+          if not cp.exists():save_checkpoint(cp,dict(documents=documents,targets=targets,assays=assays))
           accessions={'P24941':'CDK2','P11802':'CDK4','Q00534':'CDK6'}
           cdk=[]
           for x in activities:
               t=targets.get(x.get('target_chembl_id'),{});a=assays.get(x.get('assay_chembl_id'),{});doc=documents.get(x.get('document_chembl_id'),{})
               genes=sorted({accessions[c['accession']] for c in t.get('target_components',[]) if c.get('accession') in accessions})
-              if genes:cdk.append(dict(**x,CDK_genes=';'.join(genes),target_type=t.get('target_type'),target_organism=t.get('organism'),confidence_score=a.get('confidence_score'),doi=doc.get('doi'),pubmed_id=doc.get('pubmed_id'),publication_title=doc.get('title')))
+              if genes:cdk.append(dict(x,CDK_genes=';'.join(genes),target_type=t.get('target_type'),target_organism=t.get('organism'),confidence_score=a.get('confidence_score'),doi=doc.get('doi'),pubmed_id=doc.get('pubmed_id'),publication_title=doc.get('title')))
           pd.DataFrame(meta).to_csv(out/'compound_metadata.csv',index=False)
           pd.DataFrame(activities).to_csv(out/'all_experimental_activities.csv.gz',index=False)
           pd.DataFrame(cdk).to_csv(out/'CDK_experimental_activities.csv',index=False)
