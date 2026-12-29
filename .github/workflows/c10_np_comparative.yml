@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/c10_np_comparative.yml'
+      - 'audits/C10_NP_COMPARATIVE/audit.py'
 permissions:
   contents: write
 concurrency:
