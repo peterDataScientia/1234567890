@@ -1,0 +1,45 @@
+name: C10 comparative natural-product audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c10_np_comparative.yml'
+permissions:
+  contents: write
+concurrency:
+  group: c10-np-comparative
+  cancel-in-progress: false
+jobs:
+  chemical-space:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      AUDIT_OUT: audits/C10_NP_COMPARATIVE/results/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned chemistry dependencies
+        run: python -m pip install rdkit==2025.9.4 numpy==2.3.5
+      - name: Syntax check
+        run: python -m py_compile audits/C10_NP_COMPARATIVE/audit.py
+      - name: Audit full libraries against pinned MSc data
+        run: python -u audits/C10_NP_COMPARATIVE/audit.py
+      - name: Upload audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: C10-NP-comparative-${{ github.run_id }}
+          path: ${{ env.AUDIT_OUT }}
+          if-no-files-found: error
+      - name: Commit only audit outputs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$AUDIT_OUT"
+          git diff --cached --name-only
+          git commit -m "Save C10 comparative NP audit results $GITHUB_RUN_ID"
+          git pull --rebase origin main
+          git push origin HEAD:main
