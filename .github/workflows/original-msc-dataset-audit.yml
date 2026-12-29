@@ -1,0 +1,54 @@
+name: Original MSc dataset audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/original-msc-dataset-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a11a8b842f813eff9989c5a009e25bb6f810ee42
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas rdkit numpy
+      - run: |
+          mkdir -p audit
+          python - <<'PY'
+          import pandas as pd, numpy as np, json, hashlib
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem.Scaffolds import MurckoScaffold
+          sets={}; tests={}; report={}
+          def canonical(s):
+              m=Chem.MolFromSmiles(str(s))
+              return Chem.MolToSmiles(m) if m else None
+          def scaffold(s):
+              return MurckoScaffold.MurckoScaffoldSmiles(smiles=s) or '[acyclic]'
+          for g in ['CDK2','CDK4','CDK6']:
+              p=Path(f'files/{g}_provisional_model_ready.csv')
+              h=Path(f'CDK_pilot_results/{g}_test_predictions.csv')
+              d=pd.read_csv(p); t=pd.read_csv(h)
+              a=d.SMILES.map(canonical); b=t.SMILES.map(canonical)
+              allset=set(a.dropna()); test=set(b.dropna()); train=allset-test
+              sets[g]=allset; tests[g]=test
+              cols=[c for c in d if c.lower().replace('_','')=='pic50']
+              r=dict(rows=len(d),holdout_rows=len(t),unique=len(allset),train_unique=len(train),holdout_unique=len(test),invalid=int(a.isna().sum()),duplicates=int(a.dropna().duplicated().sum()),holdout_outside_dataset=len(test-allset),scaffold_overlap=len(set(map(scaffold,train))&set(map(scaffold,test))),columns=list(d.columns),sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+              if cols:
+                  v=pd.to_numeric(d[cols[0]],errors='coerce')
+                  r.update(pic50_missing_or_nonfinite=int((~np.isfinite(v)).sum()),pic50_min=float(v.min()),pic50_max=float(v.max()))
+              report[g]=r
+          joint=set.intersection(*sets.values()); hold=set.intersection(*tests.values())
+          report['joint']={'all_three':len(joint),'all_three_holdout':len(hold),'pairwise':{a+'_'+b:len(sets[a]&sets[b]) for a,b in [('CDK2','CDK4'),('CDK2','CDK6'),('CDK4','CDK6')]}}
+          pd.DataFrame({'SMILES':sorted(joint),'all_three_holdout':[s in hold for s in sorted(joint)]}).to_csv('audit/joint_overlap.csv',index=False)
+          Path('audit/report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-msc-audit
+          path: audit/
