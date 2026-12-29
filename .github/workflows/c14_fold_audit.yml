@@ -1,0 +1,27 @@
+name: C14 fold audit
+on:
+  push:
+    paths:
+      - '.github/workflows/c14_fold_audit.yml'
+      - 'audits/C14_FOLD_AUDIT/audit.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a11a8b842f813eff9989c5a009e25bb6f810ee42
+          path: original
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install scikit-learn==1.8.0 numpy==2.3.5 pandas==2.2.3
+      - run: python audits/C14_FOLD_AUDIT/audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C14-fold-audit
+          path: audits/C14_FOLD_AUDIT/results/
