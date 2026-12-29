@@ -39,18 +39,21 @@ gen_chiral=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includ
 manifest={"utc":datetime.now(timezone.utc).isoformat(),"repository":REPO,"pinned_commit":PIN,"workflow_run":os.getenv("GITHUB_RUN_ID"),"workflow_sha":os.getenv("GITHUB_SHA"),"python":platform.python_version(),"rdkit":rdBase.rdkitVersion,"numpy":np.__version__,"sources":{},"license":"ANPDB: CC BY-NC 4.0, https://phabidb.vm.uni-freiburg.de/anpdb/license/","citation":"Betow et al. (2026), Nucleic Acids Research 54(D1), D1336-D1344, doi:10.1093/nar/gkaf1186","method":{"identity":"RDKit canonical isomeric SMILES; no salt stripping, neutralization, tautomer adjustment or stereo removal","scaffold":"Bemis-Murcko non-generic, atom/bond types retained, chirality ignored in scaffold definition; empty acyclic scaffold excluded","fingerprint":"RDKit Morgan radius 2, 2048 bits, primary non-chiral (original model settings); secondary chirality-aware","similarity":"maximum Tanimoto across all reference structures, not a calibrated applicability-domain threshold","deduplication":"canonical isomeric identity; all SDF record indices retained"}}
 refs={}; train={}; hold={}; integrity=[]
 for t,(ntrain,ntest) in TARGETS.items():
-    files={"data":f"files/{t}_provisional_model_ready.csv","holdout":f"CDK_pilot_results/{t}_test_predictions.csv","config":f"CDK_LOCKED_VALIDATION/outputs/{t}/SVR/run_config.json"}
+    files={"data":f"files/{t}_provisional_model_ready.csv","holdout":f"CDK_pilot_results/{t}_test_predictions.csv","config":f"CDK_LOCKED_VALIDATION/outputs/{t}/SVR/run_config.json","saved":f"CDK_LOCKED_VALIDATION/outputs/{t}/SVR/holdout_predictions.csv"}
     paths={}
     for label,rel in files.items():
         p=tmp/f"{t}_{label}"
         manifest["sources"][rel]=download(BASE+rel,p); paths[label]=p
     config=json.loads(paths["config"].read_text())
-    assert config["data_sha256"]==sha(paths["data"]) and config["holdout_sha256"]==sha(paths["holdout"]), f"{t} historical SHA mismatch"
+    assert config["data_sha256"]==sha(paths["data"]), f"{t} dataset SHA mismatch"
+    historical_holdout_hash_match = config["holdout_sha256"]==sha(paths["holdout"])
     assert (config["n_train"],config["n_test"])==(ntrain,ntest)
     d=read_csv(paths["data"]); h=read_csv(paths["holdout"])
     by={r["SMILES"]:r for r in d}; hs={r["SMILES"] for r in h}
     assert len(by)==len(d)==ntrain+ntest and len(hs)==len(h)==ntest and hs<=by.keys()
     assert all(np.isclose(float(by[r["SMILES"]]["pIC50"]),float(r["observed"])) for r in h)
+    saved={r["SMILES"]:r for r in read_csv(paths["saved"])}
+    assert set(saved)==hs and all(np.isclose(float(r["observed"]),float(saved[r["SMILES"]]["pIC50"]),rtol=0,atol=1e-8) for r in h), f"{t} locked membership or label mismatch"
     tr=set(by)-hs
     assert not ({by[s]["scaffold"] for s in tr}&{by[s]["scaffold"] for s in hs}), f"{t} locked scaffold split mismatch"
     m={s:mol(s) for s in by}
@@ -58,13 +61,13 @@ for t,(ntrain,ntest) in TARGETS.items():
     train[t]={key(m[s]):m[s] for s in tr}
     hold[t]={key(m[s]):m[s] for s in hs}
     assert not (train[t].keys()&hold[t].keys()), f"{t} canonical identity collision across split"
-    integrity.append(dict(target=t,rows=len(d),training_rows=len(tr),holdout_rows=len(h),unique_isomeric=len(refs[t]),data_sha256=sha(paths["data"]),holdout_sha256=sha(paths["holdout"]),historical_hashes_match=True))
+    integrity.append(dict(target=t,rows=len(d),training_rows=len(tr),holdout_rows=len(h),unique_isomeric=len(refs[t]),data_sha256=sha(paths["data"]),holdout_sha256=sha(paths["holdout"]),dataset_hash_match=True,historical_holdout_hash_match=historical_holdout_hash_match,expected_holdout_sha256=config["holdout_sha256"],locked_membership_and_labels_match=True))
 table("locked_input_integrity.csv",integrity)
 source=tmp/"ANPDB_molecules.sdf"
 manifest["sources"]["ANPDB_official_SDF"]=download(ANP,source)
 # License attribution applies to ANPDB-derived outputs; raw SDF is not redistributed.
 np_mols={}; ids=defaultdict(list); invalid=[]; records=0
-supplier=Chem.ForwardSDMolSupplier(str(source),sanitize=True,removeHs=True,strictParsing=True)
+supplier=Chem.SDMolSupplier(str(source),sanitize=True,removeHs=True,strictParsing=True)
 for i,m in enumerate(supplier,1):
     records=i
     if m is None or m.GetNumAtoms()==0:
@@ -117,6 +120,6 @@ dump("provenance.json",manifest)
 report=["# C10 — ANPDB chemical-space audit","",f"Original MSc commit: `{PIN}`.",f"ANPDB valid unique isomeric molecules: {len(queries):,} from {records:,} SDF records; nonempty Murcko scaffolds: {len(np_scset):,}.","", "Reference | Unique molecules | Exact shared | Shared scaffolds | Median maximum Tanimoto | N ≥ 0.5","---|---:|---:|---:|---:|---:"]
 for row in summary:
     if row["subset"]=="full": report.append(f'{row["reference"]} | {row["reference_unique_molecules"]} | {row["exact_shared"]} | {row["shared_nonempty_scaffolds"]} | {row["median_max_tanimoto"]:.4f} | {row["n_ge_050"]}')
-report+=["","All historical data and holdout SHA-256 checks passed. No model training or data changes.","","Overlap measures chemical coverage of the pinned datasets, not geographic sampling bias, kinase inhibition or clinical efficacy. Full-set comparisons are descriptive; training-only comparisons are provided separately.","","ANPDB source: University of Freiburg, CC BY-NC 4.0. Betow et al. (2026), doi:10.1093/nar/gkaf1186. Derived data: canonicalization, scaffold extraction and similarity calculations; raw SDF not redistributed."]
+report+=["","Dataset SHA-256 checks and locked holdout membership and label checks passed. Historical holdout hash discrepancies are recorded in locked_input_integrity.csv. No model training or data changes.","","Overlap measures chemical coverage of the pinned datasets, not geographic sampling bias, kinase inhibition or clinical efficacy. Full-set comparisons are descriptive; training-only comparisons are provided separately.","","ANPDB source: University of Freiburg, CC BY-NC 4.0. Betow et al. (2026), doi:10.1093/nar/gkaf1186. Derived data: canonicalization, scaffold extraction and similarity calculations; raw SDF not redistributed."]
 (out/"README.md").write_text("\n".join(report)+"\n")
 print("\n".join(report),flush=True)
