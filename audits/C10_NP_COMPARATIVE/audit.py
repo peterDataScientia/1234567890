@@ -11,6 +11,8 @@ from rdkit.Chem import rdFingerprintGenerator
 from rdkit.Chem.Scaffolds import MurckoScaffold
 
 RDLogger.DisableLog("rdApp.*")
+# Full COCONUT metadata may exceed Python CSV default field size.
+csv.field_size_limit(2**31-1)
 PIN = "a11a8b842f813eff9989c5a009e25bb6f810ee42"
 TARGETS = ("CDK2", "CDK4", "CDK6")
 HASHES = dict(zip(TARGETS, ["771fdc4ad5d44862aaa04116fc71b9c4b6495cc402926b7ef83683ca59464995","31d53a3afd796dac71d72f92498bc162e0dc0a7be960b8b4f5ba6b8dbbf647b2","6bcc496cd44334b862ffcb7be917b9e05858140bcd34b284cf53b930a74f2bc9"]))
