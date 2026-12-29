@@ -1,0 +1,130 @@
+name: C25 CDK overlap audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/c25-cdk-overlap-audit.yml']
+permissions:
+  contents: write
+concurrency:
+  group: c25-cdk-overlap-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit frozen datasets and split memberships
+        run: |
+          python - <<'PY'
+          import csv, json, hashlib, itertools, math, os
+          from pathlib import Path
+          targets = ['CDK2','CDK4','CDK6']
+          genes = targets + ['PIK3CA','PIK3CB','PIK3CG','PIK3CD']
+          final = Path('results/seven_target_final_audit')
+          locked = Path('results/seven_target_locked')
+          out = Path('results/c25_overlap_audit')
+          out.mkdir(parents=True,exist_ok=True)
+          fm = json.loads((final/'manifest.json').read_text())
+          lm = json.loads((locked/'manifest.json').read_text())
+          provenance = {}
+          def read(path, expected=None):
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if expected is not None:
+                  assert digest == expected, (str(path),digest,expected)
+              provenance[str(path)] = digest
+              with path.open(newline='') as f:
+                  return list(csv.DictReader(f))
+          def index(rows,key):
+              d = {r[key]:r for r in rows}
+              assert len(d)==len(rows) and all(d), key
+              return d
+          def savecsv(path,rows,fields):
+              with path.open('w',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+          def union(sets):
+              return set().union(*sets)
+          def report(label, data, split, all_training, scaffold_training, group_training=None):
+              pools={g:set(data[g]) for g in targets}
+              tr={g:{s for s,r in split[g].items() if r['locked_split']=='train'} for g in targets}
+              te={g:{s for s,r in split[g].items() if r['locked_split']=='test'} for g in targets}
+              q={g:{s for s,r in split[g].items() if r['locked_split']=='quarantine'} for g in targets}
+              assert all(pools[g]==tr[g]|te[g]|q[g] and not (tr[g]&te[g] or tr[g]&q[g] or te[g]&q[g]) for g in targets)
+              triple=set.intersection(*(pools[g] for g in targets))
+              joint=set.intersection(*(te[g] for g in targets))
+              clean=joint-all_training
+              scaffold_clean={s for s in clean if all(split[g][s]['scaffold'] not in scaffold_training for g in targets)}
+              group_clean={s for s in scaffold_clean if group_training is None or all(split[g][s]['group'] not in group_training for g in targets)}
+              pairwise=[dict(target_a=a,target_b=b,shared_all=len(pools[a]&pools[b]),shared_locked_test=len(te[a]&te[b])) for a,b in itertools.combinations(targets,2)]
+              totals={g:dict(total=len(pools[g]),train=len(tr[g]),locked_test=len(te[g]),quarantine=len(q[g])) for g in targets}
+              rows=[]
+              for s in sorted(triple):
+                  p=[float(data[g][s]['pIC50']) for g in targets]
+                  assert all(map(math.isfinite,p))
+                  rows.append(dict(parent_smiles=s,**{g+'_pIC50':v for g,v in zip(targets,p)},**{g+'_split':split[g][s]['locked_split'] for g in targets},joint_locked_test=s in joint,not_in_any_training=s in clean,scaffold_disjoint=s in scaffold_clean,group_disjoint=s in group_clean,experimental_JSF=10**(min(p[:2])-p[2])))
+              savecsv(out/(label+'_triple_profiles.csv'),rows,['parent_smiles',*[g+'_pIC50' for g in targets],*[g+'_split' for g in targets],'joint_locked_test','not_in_any_training','scaffold_disjoint','group_disjoint','experimental_JSF'])
+              savecsv(out/(label+'_pairwise.csv'),pairwise,['target_a','target_b','shared_all','shared_locked_test'])
+              return dict(target_counts=totals,pairwise=pairwise,unique_union=len(union(pools.values())),triple_all=len(triple),triple_all_locked_test=len(joint),triple_test_in_any_training=len(joint&all_training),triple_test_structure_clean=len(clean),triple_test_scaffold_clean=len(scaffold_clean),triple_test_group_clean=len(group_clean),triple_partition_counts={k:sum(tuple(split[g][s]['locked_split'] for g in targets)==v for s in triple) for v in itertools.product(['train','test','quarantine'],repeat=3) for k in ['/'.join(v)]})
+          # Current stereochemistry-preserving final dataset and global lock.
+          data={};split={}
+          for g in genes:
+              data[g]=index(read(final/(g+'_validated.csv'),fm[g]['validated_sha256']),'parent_smiles')
+              split[g]=index(read(locked/(g+'_split.csv'),lm[g+'_split.csv']),'parent_smiles')
+              assert set(data[g])==set(split[g])
+              assert all(data[g][s]['scaffold']==r['scaffold'] for s,r in split[g].items())
+              assert all(r['locked_split'] in {'train','test','quarantine'} for r in split[g].values())
+          train=union({s for s,r in split[g].items() if r['locked_split']=='train'} for g in genes)
+          test=union({s for s,r in split[g].items() if r['locked_split']=='test'} for g in genes)
+          train_sc=union({r['scaffold'] for r in split[g].values() if r['locked_split']=='train'} for g in genes)
+          test_sc=union({r['scaffold'] for r in split[g].values() if r['locked_split']=='test'} for g in genes)
+          train_gr=union({r['group'] for r in split[g].values() if r['locked_split']=='train'} for g in genes)
+          test_gr=union({r['group'] for r in split[g].values() if r['locked_split']=='test'} for g in genes)
+          train_conn=union({data[g][s]['connectivity_smiles'] for s,r in split[g].items() if r['locked_split']=='train'} for g in genes)
+          test_conn=union({data[g][s]['connectivity_smiles'] for s,r in split[g].items() if r['locked_split']=='test'} for g in genes)
+          modern=report('final_stereo',data,split,train,train_sc,train_gr)
+          modern['global_seven_target_leakage']={'structure':len(train&test),'scaffold':len(train_sc&test_sc),'locked_group':len(train_gr&test_gr),'connectivity':len(train_conn&test_conn)}
+          modern['identity']='Exact stored stereochemistry-preserving parent_smiles; no stereo stripping, tautomer remapping or reaggregation.'
+          modern['training_scope']='All seven current target training sets'
+          existing=read(final/'stereo_overlap.csv')
+          for r in modern['pairwise']:
+              assert r['shared_all']==next(int(x['shared']) for x in existing if x['a']==r['target_a'] and x['b']==r['target_b'])
+          # Historical MSc model cohort, separately identified; no reinterpretation as current curated set.
+          old_data={};old_split={}
+          for g in targets:
+              conf=Path('CDK_LOCKED_VALIDATION/outputs')/g/'SVR/run_config.json'
+              cfg=json.loads(conf.read_text())
+              d=index(read(Path('files')/(g+'_provisional_model_ready.csv'),cfg['data_sha256']),'SMILES')
+              h=index(read(Path('CDK_pilot_results')/(g+'_test_predictions.csv'),cfg['holdout_sha256']),'SMILES')
+              assert set(h)<=set(d) and all(math.isclose(float(d[s]['pIC50']),float(r['observed']),abs_tol=1e-8) for s,r in h.items())
+              assert len(h)==cfg['n_test'] and len(d)-len(h)==cfg['n_train']
+              old_data[g]=d
+              old_split[g]={s:dict(scaffold=r['scaffold'],locked_split='test' if s in h else 'train') for s,r in d.items()}
+          old_train=union({s for s,r in old_split[g].items() if r['locked_split']=='train'} for g in targets)
+          old_sc=union({r['scaffold'] for r in old_split[g].values() if r['locked_split']=='train'} for g in targets)
+          historical=report('historical_msc',old_data,old_split,old_train,old_sc)
+          historical['identity']='Exact original stored SMILES; no new stereo information inferred. Historical fingerprints were nonchiral.'
+          historical['holdout_caveat']='Historical holdout was previously inspected, not a pristine independent external test. Group-clean count equals scaffold-clean count because there is no cross-target merged group lock.'
+          summary=dict(source_commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],final_stereochemistry_preserving=modern,historical_msc=historical,source_sha256=provenance)
+          (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+          print(json.dumps(summary,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('# C25 overlap audit\n\n')
+              for lab,r in [('Final stereo-aware cohort',modern),('Historical MSc cohort',historical)]:
+                  f.write(f'## {lab}\n\nTriple overlap: **{r["triple_all"]}**; joint locked test: **{r["triple_all_locked_test"]}**; no training structure overlap: **{r["triple_test_structure_clean"]}**; scaffold-clean: **{r["triple_test_scaffold_clean"]}**.\n\n')
+          PY
+      - name: Save audit outputs only
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f results/c25_overlap_audit/
+          git diff --cached --quiet || git commit -m "Save C25 experimental overlap and locked split audit"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c25-overlap-audit
+          path: results/c25_overlap_audit/
