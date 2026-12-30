@@ -1,0 +1,54 @@
+{
+  "id": 5090975,
+  "title": "Supplementary material from \"Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition\"",
+  "doi": "10.6084/m9.figshare.c.5090975.v1",
+  "url_public_html": null,
+  "description": "Estrogen receptor (ER) positive breast cancer is responsive to a number of targeted therapies used clinically. Unfortunately, the continuous application of any targeted therapy often results in resistance to the therapy. Our ultimate goal is to use mathematical modelling to optimize alternating therapies that not only decrease proliferation but also stave off resistance. Toward this end, we measured levels of key proteins and proliferation over a 7-day time course in ER+ MCF-7 breast cancer cells. Treatments included endocrine therapy, either estrogen deprivation, which mimics the effects of an aromatase inhibitor, or fulvestrant, an ER degrader. These data were used to calibrate a mathematical model based on key interactions between ER signalling and the cell cycle. We show that the calibrated model is capable of predicting the combination treatment of fulvestrant and estrogen deprivation. Further, we show that we can add a new drug, palbociclib, to the model by measuring only two key proteins, cMyc and hyperphosphorylated RB1, and adjusting only parameters associated with the drug. The model is then able to predict the combination treatment of estrogen deprivation and palbociclib. We illustrate the model's potential to explore protocols that limit proliferation and hold off resistance by not depending on any one therapy.",
+  "authors": [
+    {
+      "id": 131453,
+      "full_name": "Wei He",
+      "first_name": "Wei",
+      "last_name": "He",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 7121717,
+      "full_name": "Diane M. Demas",
+      "first_name": "Diane M.",
+      "last_name": "Demas",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 9238208,
+      "full_name": "Isabel P. Conde",
+      "first_name": "Isabel P.",
+      "last_name": "Conde",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 7121723,
+      "full_name": "Ayesha N. Shajahan-Haq",
+      "first_name": "Ayesha N.",
+      "last_name": "Shajahan-Haq",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 9238211,
+      "full_name": "William T. Baumann",
+      "first_name": "William T.",
+      "last_name": "Baumann",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    }
+  ]
+}

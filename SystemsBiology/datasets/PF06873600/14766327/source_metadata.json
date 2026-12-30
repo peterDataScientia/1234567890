@@ -1,0 +1,326 @@
+{
+  "id": 14766327,
+  "title": "Discovery of PF-06873600,\na CDK2/4/6 Inhibitor for\nthe Treatment of Cancer",
+  "doi": "10.1021/acs.jmedchem.1c00159.s001",
+  "url_public_html": "https://acs.figshare.com/articles/dataset/Discovery_of_PF-06873600_a_CDK2_4_6_Inhibitor_for_the_Treatment_of_Cancer/14766327",
+  "version": 1,
+  "license": {
+    "value": 10,
+    "name": "CC BY-NC 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+  },
+  "authors": [
+    {
+      "id": 2004784,
+      "full_name": "Kevin D. Freeman-Cook",
+      "first_name": "Kevin D.",
+      "last_name": "Freeman-Cook",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 799027,
+      "full_name": "Robert L. Hoffman",
+      "first_name": "Robert L.",
+      "last_name": "Hoffman",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 1334163,
+      "full_name": "Douglas C. Behenna",
+      "first_name": "Douglas C.",
+      "last_name": "Behenna",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10955067,
+      "full_name": "Britton Boras",
+      "first_name": "Britton",
+      "last_name": "Boras",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10955070,
+      "full_name": "Jordan Carelli",
+      "first_name": "Jordan",
+      "last_name": "Carelli",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 3104187,
+      "full_name": "Wade Diehl",
+      "first_name": "Wade",
+      "last_name": "Diehl",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2128093,
+      "full_name": "Rose Ann Ferre",
+      "first_name": "Rose Ann",
+      "last_name": "Ferre",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 103797,
+      "full_name": "You-Ai He",
+      "first_name": "You-Ai",
+      "last_name": "He",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10955073,
+      "full_name": "Andrea Hui",
+      "first_name": "Andrea",
+      "last_name": "Hui",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2058541,
+      "full_name": "Buwen Huang",
+      "first_name": "Buwen",
+      "last_name": "Huang",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2065525,
+      "full_name": "Nanni Huser",
+      "first_name": "Nanni",
+      "last_name": "Huser",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 1540795,
+      "full_name": "Rhys Jones",
+      "first_name": "Rhys",
+      "last_name": "Jones",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 4720167,
+      "full_name": "Susan E. Kephart",
+      "first_name": "Susan E.",
+      "last_name": "Kephart",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10955076,
+      "full_name": "John Lapek",
+      "first_name": "John",
+      "last_name": "Lapek",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 1309425,
+      "full_name": "Michele McTigue",
+      "first_name": "Michele",
+      "last_name": "McTigue",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 4604398,
+      "full_name": "Nichol Miller",
+      "first_name": "Nichol",
+      "last_name": "Miller",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 799034,
+      "full_name": "Brion W. Murray",
+      "first_name": "Brion W.",
+      "last_name": "Murray",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2128075,
+      "full_name": "Asako Nagata",
+      "first_name": "Asako",
+      "last_name": "Nagata",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 89308,
+      "full_name": "Lisa Nguyen",
+      "first_name": "Lisa",
+      "last_name": "Nguyen",
+      "is_active": false,
+      "url_name": "Lisa_Nguyen",
+      "orcid_id": ""
+    },
+    {
+      "id": 395727,
+      "full_name": "Sherry Niessen",
+      "first_name": "Sherry",
+      "last_name": "Niessen",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2200828,
+      "full_name": "Sacha Ninkovic",
+      "first_name": "Sacha",
+      "last_name": "Ninkovic",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2151259,
+      "full_name": "Inish O’Doherty",
+      "first_name": "Inish",
+      "last_name": "O’Doherty",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 1309407,
+      "full_name": "Martha A. Ornelas",
+      "first_name": "Martha A.",
+      "last_name": "Ornelas",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 3875254,
+      "full_name": "James Solowiej",
+      "first_name": "James",
+      "last_name": "Solowiej",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2025337,
+      "full_name": "Scott C. Sutton",
+      "first_name": "Scott C.",
+      "last_name": "Sutton",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2128105,
+      "full_name": "Khanh Tran",
+      "first_name": "Khanh",
+      "last_name": "Tran",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2025841,
+      "full_name": "Elaine Tseng",
+      "first_name": "Elaine",
+      "last_name": "Tseng",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 7511996,
+      "full_name": "Ravi Visswanathan",
+      "first_name": "Ravi",
+      "last_name": "Visswanathan",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 773491,
+      "full_name": "Meirong Xu",
+      "first_name": "Meirong",
+      "last_name": "Xu",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 2200813,
+      "full_name": "Luke Zehnder",
+      "first_name": "Luke",
+      "last_name": "Zehnder",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 58638,
+      "full_name": "Qin Zhang",
+      "first_name": "Qin",
+      "last_name": "Zhang",
+      "is_active": false,
+      "url_name": "Qin_Zhang",
+      "orcid_id": ""
+    },
+    {
+      "id": 4038041,
+      "full_name": "Cathy Zhang",
+      "first_name": "Cathy",
+      "last_name": "Zhang",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10955079,
+      "full_name": "Stephen Dann",
+      "first_name": "Stephen",
+      "last_name": "Dann",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    }
+  ],
+  "files": [
+    {
+      "id": 28373889,
+      "name": "jm1c00159_si_001.csv",
+      "size": 2707,
+      "is_link_only": false,
+      "download_url": "https://ndownloader.figshare.com/files/28373889",
+      "supplied_md5": "a859829313eb6e7c41b5dd44de829710",
+      "computed_md5": "",
+      "mimetype": "text/plain"
+    }
+  ],
+  "references": [
+    "https://doi.org/10.1021/acs.jmedchem.1c00159"
+  ]
+}

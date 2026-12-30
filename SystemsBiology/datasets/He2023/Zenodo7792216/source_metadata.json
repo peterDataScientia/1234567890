@@ -1,0 +1,164 @@
+{
+  "metadata": {
+    "title": "Modeling breast cancer proliferation, drug synergies, and alternating therapies",
+    "doi": "10.5281/zenodo.7792216",
+    "publication_date": "2023-05-19",
+    "description": "<p>Matlab code and data</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Wei He",
+        "affiliation": "Program in Genetics, Bioinformatics, and Computational Biology, VT BIOTRANS, Virginia Tech, Blacksburg, VA 24061, USA",
+        "orcid": "0000-0001-9069-1447"
+      },
+      {
+        "name": "Diane M. Demas",
+        "affiliation": "Department of Oncology, Lombardi Comprehensive Cancer Center, Georgetown University Medical Center, Washington, DC 20057, USA"
+      },
+      {
+        "name": "Ayesha N. Shajahan-Haq",
+        "affiliation": "Department of Oncology, Lombardi Comprehensive Cancer Center, Georgetown University Medical Center, Washington, DC 20057, USA",
+        "orcid": "0000-0001-7616-320X"
+      },
+      {
+        "name": "William T. Baumann",
+        "affiliation": "Department of Electrical and Computer Engineering, Virginia Tech, Blacksburg, VA 24061, USA",
+        "orcid": "0000-0001-9723-2307"
+      }
+    ],
+    "contributors": [
+      {
+        "name": "Wei He",
+        "affiliation": "Program in Genetics, Bioinformatics, and Computational Biology, VT BIOTRANS, Virginia Tech, Blacksburg, VA 24061, USA",
+        "type": "Producer",
+        "orcid": "0000-0001-9069-1447"
+      },
+      {
+        "name": "Diane M. Demas",
+        "affiliation": "Department of Oncology, Lombardi Comprehensive Cancer Center, Georgetown University Medical Center, Washington, DC 20057, USA",
+        "type": "DataCollector"
+      },
+      {
+        "name": "Ayesha N. Shajahan-Haq",
+        "affiliation": "Department of Oncology, Lombardi Comprehensive Cancer Center, Georgetown University Medical Center, Washington, DC 20057, USA",
+        "type": "ProjectLeader",
+        "orcid": "0000-0001-7616-320X"
+      },
+      {
+        "name": "William T. Baumann",
+        "affiliation": "Department of Electrical and Computer Engineering, Virginia Tech, Blacksburg, VA 24061, USA",
+        "type": "ProjectLeader",
+        "orcid": "0000-0001-9723-2307"
+      }
+    ],
+    "keywords": [
+      "Dynamic model of proliferation in response to anticancer therapies in breast cancer",
+      "Experimental verification of synergy between an anti-estrogen and CDK4/6 inhibitor",
+      "Optimizing alternating therapy protocols to limit proliferation and drug dosage"
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "DOI:https://doi.org/10.1016/j.isci.2023.106714",
+        "relation": "isCitedBy",
+        "resource_type": "publication-article",
+        "scheme": "handle"
+      }
+    ],
+    "references": [
+      "He, W., Demas, D.M., Shajahan-Haq, A.N., and Baumann, W.T. (2023). Modeling breast cancer proliferation, drug synergies, and alternating therapies. IScience 26."
+    ],
+    "language": "eng",
+    "resource_type": {
+      "title": "Journal article",
+      "type": "publication",
+      "subtype": "article"
+    },
+    "journal": {
+      "issue": "5",
+      "pages": "106714",
+      "title": "Modeling breast cancer proliferation, drug synergies, and alternating therapies",
+      "volume": "26"
+    },
+    "license": {
+      "id": "cc-by-3.0-us"
+    },
+    "relations": {
+      "version": [
+        {
+          "index": 0,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "7792215"
+          }
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "key": "cellnum.mat",
+      "size": 4443,
+      "checksum": "md5:3ee0d23b4eac2c82ef9497c891f92e00",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/cellnum.mat/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_main.m",
+      "size": 32930,
+      "checksum": "md5:44170f3ca3f4cf5a510773d04f87abb9",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_main.m/content"
+      }
+    },
+    {
+      "key": "protein.mat",
+      "size": 1417,
+      "checksum": "md5:90ca7430f9ef5afd6a290a7e43d64d4e",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/protein.mat/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_model_alternation.m",
+      "size": 1298,
+      "checksum": "md5:493e10f25e255246e80c502ff3e3d129",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_model_alternation.m/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_assignval.m",
+      "size": 922,
+      "checksum": "md5:ca0d9e2a39f1d95a2b66cec2fcb75f4a",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_assignval.m/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_model.m",
+      "size": 19072,
+      "checksum": "md5:2556f6a22d1abff769e3051aec7b081c",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_model.m/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_par.m",
+      "size": 11211,
+      "checksum": "md5:f524e536893f346f21ed22e8cd8e5dcf",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_par.m/content"
+      }
+    },
+    {
+      "key": "E2depICIpalbo_sim.m",
+      "size": 1069,
+      "checksum": "md5:a1f5eff0794a3e71346759affbe26250",
+      "links": {
+        "self": "https://zenodo.org/api/records/7792216/files/E2depICIpalbo_sim.m/content"
+      }
+    }
+  ]
+}

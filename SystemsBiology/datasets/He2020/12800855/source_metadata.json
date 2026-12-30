@@ -1,0 +1,74 @@
+{
+  "id": 12800855,
+  "title": "Matlab Code File 3:  Helper Function from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+  "doi": "10.6084/m9.figshare.12800855.v1",
+  "url_public_html": "https://rs.figshare.com/articles/dataset/Matlab_Code_File_3_Helper_Function_from_Mathematical_modelling_of_breast_cancer_cells_in_response_to_endocrine_therapy_and_Cdk4_6_inhibition/12800855",
+  "version": 1,
+  "license": {
+    "value": 1,
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "authors": [
+    {
+      "id": 131453,
+      "full_name": "Wei He",
+      "first_name": "Wei",
+      "last_name": "He",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 7121717,
+      "full_name": "Diane M. Demas",
+      "first_name": "Diane M.",
+      "last_name": "Demas",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 9238208,
+      "full_name": "Isabel P. Conde",
+      "first_name": "Isabel P.",
+      "last_name": "Conde",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 7121723,
+      "full_name": "Ayesha N. Shajahan-Haq",
+      "first_name": "Ayesha N.",
+      "last_name": "Shajahan-Haq",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 9238211,
+      "full_name": "William T. Baumann",
+      "first_name": "William T.",
+      "last_name": "Baumann",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    }
+  ],
+  "files": [
+    {
+      "id": 24235568,
+      "name": "rsif20200339_si_004.m",
+      "size": 928,
+      "is_link_only": false,
+      "download_url": "https://ndownloader.figshare.com/files/24235568",
+      "supplied_md5": "d005e7dd0c57c546ffe47cb1f314b47a",
+      "computed_md5": "d005e7dd0c57c546ffe47cb1f314b47a",
+      "mimetype": "text/plain"
+    }
+  ],
+  "references": [
+    "https://doi.org/10.1098/rsif.2020.0339"
+  ]
+}

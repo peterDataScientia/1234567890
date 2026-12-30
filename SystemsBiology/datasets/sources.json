@@ -1,0 +1,102 @@
+[
+  {
+    "source": "He2020",
+    "title": "Parameter Cohort:  Listing of the 400 Parameter Sets in the Cohort from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800873.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800873",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "Matlab Code File 2:  Differential Equations from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800870.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800870",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "SBML Version of the Model from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800867.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800867",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "Supporting Information:  Details of the Mathematical Model from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800864.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800864",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "Raw Data from the Experiments:  Western Blot Intensities and Coulter Counter Counts from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800861.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800861",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "Matlab Code File 1:  Main File from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800858.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800858",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2020",
+    "title": "Matlab Code File 3:  Helper Function from Mathematical modelling of breast cancer cells in response to endocrine therapy and Cdk4/6 inhibition",
+    "doi": "10.6084/m9.figshare.12800855.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/12800855",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "He2023",
+    "title": "Modeling breast cancer proliferation, drug synergies, and alternating therapies",
+    "doi": "10.5281/zenodo.7792216",
+    "license": "cc-by-3.0-us",
+    "upstream": "https://zenodo.org/api/records/7792216",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "WEE1_CDK46",
+    "title": "weihevt/npjsystbiolappl2025_E2ICIpalboAZD",
+    "doi": "",
+    "license": "MIT",
+    "upstream": "https://github.com/weihevt/npjsystbiolappl2025_E2ICIpalboAZD",
+    "commit": "61945e2235a3fc5628c2a028d1f94e76e75c2cb8",
+    "identity_verified": true,
+    "redistribution_allowed": false
+  },
+  {
+    "source": "CDK2_Inhibition",
+    "title": "Discrete vulnerability to pharmacological CDK2 inhibition is governed by heterogeneity of the cancer cell cycle.",
+    "doi": "10.6084/m9.figshare.25770186.v1",
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/25770186",
+    "identity_verified": true,
+    "redistribution_allowed": true
+  },
+  {
+    "source": "PF06873600",
+    "title": "Discovery of PF-06873600,\na CDK2/4/6 Inhibitor for\nthe Treatment of Cancer",
+    "doi": "10.1021/acs.jmedchem.1c00159.s001",
+    "license": "CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/",
+    "upstream": "https://api.figshare.com/v2/articles/14766327",
+    "identity_verified": true,
+    "redistribution_allowed": false
+  }
+]
