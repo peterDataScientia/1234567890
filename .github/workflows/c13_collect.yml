@@ -1,0 +1,40 @@
+name: Collect C13 results
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c13_collect.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52735451043
+          github-token: ${{ github.token }}
+          pattern: C13-*
+          path: collected
+      - run: |
+          mkdir -p audits/C13_fingerprints/results
+          find collected -name '*.csv' -exec cp {} audits/C13_fingerprints/results/ \;
+          python - <<'PY'
+          import csv,pathlib
+          p=pathlib.Path('audits/C13_fingerprints/results')
+          rows=[]
+          for f in p.glob('*_metrics.csv'):
+              rows.extend(csv.DictReader(f.open()))
+          assert len(rows)==372,len(rows)
+          rows.sort(key=lambda r:(r['target'],float(r['RMSE'])))
+          with (p/'ranking.csv').open('w') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          for t in ['CDK2','CDK4','CDK6']:
+              print(t,[r for r in rows if r['target']==t][:5])
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add audits/C13_fingerprints/results
+          git commit -m "Save C13 benchmark metrics and errors"
+          git push
