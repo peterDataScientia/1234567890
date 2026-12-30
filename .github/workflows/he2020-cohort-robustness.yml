@@ -1,0 +1,43 @@
+name: He2020 parameter cohort robustness audit
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-cohort-robustness.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-cohort-robustness
+  cancel-in-progress: false
+jobs:
+  cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/He2020_cohort
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned dependencies
+        run: python -m pip install numpy==1.26.4 scipy==1.14.1 openpyxl==3.1.5
+      - name: Evaluate parameter cohort on CPU with time limit
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: python SystemsBiology/He2020_cohort/cohort.py
+      - name: Commit only cohort audit results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- SystemsBiology/He2020_cohort/results
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_cohort/results/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Save cohort-wide sensitivity robustness outputs'
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
