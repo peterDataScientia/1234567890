@@ -1,0 +1,40 @@
+{
+  "input_sha256": {
+    "results/seven_target_locked/manifest.json": "cfc5bf84363c4995bdccb657bb3c44f88a830c6de712d10a87887c4fd2398c94",
+    "results/original_msc_dataset_audit/report.json": "088a076d59e2e38d4cc6827568d3db634f9c6d7ad9ac24cb57e8ee610a9df4d2",
+    "results/seven_target_locked/CDK2_split.csv": "066f7c634a88b6ae646a47a8c12c31c2ddf65bd4c310a791d0b0a99d14d67f82",
+    "results/seven_target_locked/CDK4_split.csv": "43f1149abf9cfdf7dfadbb4f8f24c06c2da9f04b19d2f6f326e464001cbde6a3",
+    "results/seven_target_locked/CDK6_split.csv": "e3a27d2bb9858d8e453a5d4232487a7adce4201f9df64796502f7f97107ff4a1",
+    "results/seven_target_locked/PIK3CA_split.csv": "3c78d884e78fbdf0284673813612bdfb980b998570149341f2a0d097317e8814",
+    "results/seven_target_locked/PIK3CB_split.csv": "709b241665375bb4acde60e052ae644720139fa12aa5a70048353b84d538a498",
+    "results/seven_target_locked/PIK3CG_split.csv": "e23b1b6769479710f70ddba7a17b67bf29304d9dd27e26c39825c60d11c86409",
+    "results/seven_target_locked/PIK3CD_split.csv": "e3adac7a188e969998e916a8d478504742522fdd4c74f5e44f60e8e04a4676ef",
+    "original_msc/files/CDK2_provisional_model_ready.csv": "771fdc4ad5d44862aaa04116fc71b9c4b6495cc402926b7ef83683ca59464995",
+    "original_msc/CDK_pilot_results/CDK2_test_predictions.csv": "e6836dc4b2a833a09e288551e630056e08a2c8e6536e270f76e3b01d2cb562df",
+    "original_msc/files/CDK4_provisional_model_ready.csv": "31d53a3afd796dac71d72f92498bc162e0dc0a7be960b8b4f5ba6b8dbbf647b2",
+    "original_msc/CDK_pilot_results/CDK4_test_predictions.csv": "b6104b73b66f7f69455091896fa6cb075184ab28c2adafd54c0d4f766493b623",
+    "original_msc/files/CDK6_provisional_model_ready.csv": "6bcc496cd44334b862ffcb7be917b9e05858140bcd34b284cf53b930a74f2bc9",
+    "original_msc/CDK_pilot_results/CDK6_test_predictions.csv": "9f8544a10cc3e4250eecdde637ec84a54522f80393b4b252358b7c4074bbc90e",
+    "results/seven_target_locked/PIK3CA_features.npz": "65b046bc345c5f78db055b55fa9b01c48870941f9067557c86eba5f2623fc66c",
+    "results/seven_target_locked/PIK3CB_features.npz": "6e567021c63a91929814e310d70a734833b4406f7460961e0e93e38944c86feb",
+    "results/seven_target_locked/PIK3CG_features.npz": "7d06e30299d96d87f9cd7817dcd5eddf215803223fcd58e05939cfbed4c498b4",
+    "results/seven_target_locked/PIK3CD_features.npz": "4f1c45319cfb8ddf408c123fbdc4d9f99d7779e039fc874ff782f69a4e806d3e"
+  },
+  "seed": 2026,
+  "views": [
+    "ECFP4",
+    "ECFP6_count",
+    "atom_pair",
+    "MACCS",
+    "ErG",
+    "MolFormer",
+    "ChemBERTa",
+    "RDKit"
+  ],
+  "model_revisions": {
+    "ibm-research/MoLFormer-XL-both-10pct": "7b12d946c181a37f6012b9dc3b002275de070314",
+    "DeepChem/ChemBERTa-77M-MLM": "ed8a5374f2024ec8da53760af91a33fb8f6a15ff"
+  },
+  "locked_holdout_evaluated": false,
+  "limitations": "Weights learned from inner OOF prediction fusion, then transferred to kernel fusion; frozen pretrained embeddings; exploratory outer CV; pretraining overlap not audited"
+}
