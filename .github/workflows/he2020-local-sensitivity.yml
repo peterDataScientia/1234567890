@@ -1,0 +1,44 @@
+name: He2020 local sensitivity audit
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-local-sensitivity.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-local-sensitivity
+  cancel-in-progress: false
+jobs:
+  sensitivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/He2020_reproduction/results
+            SystemsBiology/He2020_sensitivity
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned numerical dependencies
+        run: python -m pip install numpy==1.26.4 scipy==1.14.1
+      - name: Local sensitivity (no fitting)
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: python SystemsBiology/He2020_sensitivity/sensitivity.py
+      - name: Save sensitivity output only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- SystemsBiology/He2020_sensitivity/results
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_sensitivity/results/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Save He 2020 local sensitivity ranking and perturbation outputs'
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
