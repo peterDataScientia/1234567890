@@ -1,0 +1,79 @@
+{
+  "states": [
+    "ER",
+    "E2ER",
+    "ICIER",
+    "cyclinD1",
+    "cyclinD1p21",
+    "cyclinD1palbo",
+    "cMyc",
+    "p21",
+    "cyclinE",
+    "cyclinEp21",
+    "Rb",
+    "pRb",
+    "ppRb",
+    "cell"
+  ],
+  "parameters": 59,
+  "kinetic_growth_parameters": 57,
+  "estrogen_deprivation_parameters": 2,
+  "sbml_species": 20,
+  "sbml_rate_rules": 14,
+  "sbml_assignment_rules": 6,
+  "sbml_events": 1,
+  "parameter_values_match_sbml_after_k_pro_scaling": true,
+  "time_unit": "hours",
+  "external_treatment_concentrations": "micromolar in MATLAB main; SBML encodes micromole amounts, not verified physical intracellular concentrations",
+  "observables": "normalized fold relative to treatment start",
+  "source_sha256": {
+    "SystemsBiology/datasets/He2020/12800870/rsif20200339_si_003.m": "8b30c799d3bbc7b0276bcfb5c018b76eb62b4afb3c89d8683410c4368bdf8b25",
+    "SystemsBiology/datasets/He2020/12800858/rsif20200339_si_002.m": "a95eb31d3634307298d5f8dea429616c5c029ab8d424c423c9ee3a1f8840bfcc",
+    "SystemsBiology/datasets/He2020/12800855/rsif20200339_si_004.m": "b43dfe9d528204d9dbff79c1afcfad83ada7c0647911076346c5844c59a931c8",
+    "SystemsBiology/datasets/He2020/12800867/rsif20200339_si_005.xml": "e0771c46e81b45449878c4d6ef9e88d85186b2c81442f10c3693b5adb12e91c9"
+  },
+  "scipy": "1.14.1",
+  "numpy": "1.26.4",
+  "initial_state_max_abs_difference_vs_SBML": 3.880984422721667e-11,
+  "solver_comparison_max_abs_normalized_difference": 0.00015641007087374703,
+  "initial_noncell_rhs_max_abs": 2.0548007739762397e-12,
+  "cell_number_metrics": {
+    "E2": {
+      "day7_observed": 22.456,
+      "day7_simulated": 23.40603172360873,
+      "rmse_excluding_baseline": 0.8219929919927912
+    },
+    "E2dep": {
+      "day7_observed": 9.938,
+      "day7_simulated": 9.00441251475991,
+      "rmse_excluding_baseline": 0.6777833790074381
+    },
+    "E2ICI500nM": {
+      "day7_observed": 3.84,
+      "day7_simulated": 4.109194891611343,
+      "rmse_excluding_baseline": 0.2057328417541336
+    },
+    "E2depICI500nM": {
+      "day7_observed": 3.103,
+      "day7_simulated": 1.6900834431389389,
+      "rmse_excluding_baseline": 1.009422886783657
+    },
+    "E2palbo1uM": {
+      "day7_observed": 3.421,
+      "day7_simulated": 3.6263373428430214,
+      "rmse_excluding_baseline": 0.1714543629528964
+    },
+    "E2deppalbo1uM": {
+      "day7_observed": 1.427,
+      "day7_simulated": 2.0697380965555143,
+      "rmse_excluding_baseline": 0.6120047146778149
+    }
+  },
+  "limitations": [
+    "Python arithmetic port of MATLAB RHS; original MATLAB ode23tb was not executed",
+    "BDF tolerance matches original; Radau tighter cross-check",
+    "Comparison uses author-provided normalized means from main script, not independent validation or raw replicate reprocessing",
+    "No fit, no CDK2-specific inhibitor or CDK4/CDK6 split, no toxicity model",
+    "SBML checked for parameter values, state counts and initial condition, not independent SBML trajectory reproduction"
+  ]
+}
