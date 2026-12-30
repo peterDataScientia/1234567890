@@ -1,0 +1,43 @@
+name: CDK6 ECFP4 five-fold scaffold CV
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c13_ecfp4_5fold.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        target: [CDK6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a11a8b842f813eff9989c5a009e25bb6f810ee42
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: 0c8bae75e35e9f414ebb54ae014c8e51c68ca38e
+          path: archive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install scikit-learn==1.8.0 rdkit==2025.9.4 numpy==2.3.5 pandas==2.2.3 joblib==1.5.3 xgboost==2.1.4
+      - run: |
+          mkdir -p ecfp4_5fold_output
+          pip freeze > ecfp4_5fold_output/environment.txt
+          python -u audits/C13_fingerprints/ecfp4_5fold.py ${{ matrix.target }}
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: C13-ECFP4-5fold-${{ matrix.target }}
+          path: ecfp4_5fold_output/
