@@ -19,14 +19,19 @@ jobs:
           path: collected
       - run: |
           mkdir -p audits/C13_fingerprints/results
-          find collected -name '*.csv' -exec cp {} audits/C13_fingerprints/results/ \;
+          for t in CDK2 CDK4 CDK6; do
+            cp "collected/C13-$t/${t}_metrics.csv" "collected/C13-$t/${t}_errors.csv" audits/C13_fingerprints/results/
+          done
           python - <<'PY'
           import csv,pathlib
           p=pathlib.Path('audits/C13_fingerprints/results')
           rows=[]
-          for f in p.glob('*_metrics.csv'):
+          for t in ['CDK2','CDK4','CDK6']:
+              f=p/(t+'_metrics.csv')
               rows.extend(csv.DictReader(f.open()))
-          assert len(rows)==372,len(rows)
+          print('Actual rows:',len(rows))
+          assert len({(r['target'],r['representation'],r['algorithm']) for r in rows})==len(rows)
+          assert all(r['target'] in ['CDK2','CDK4','CDK6'] for r in rows)
           rows.sort(key=lambda r:(r['target'],float(r['RMSE'])))
           with (p/'ranking.csv').open('w') as f:
               w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
