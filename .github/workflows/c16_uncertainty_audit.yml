@@ -1,0 +1,71 @@
+name: C16 uncertainty audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c16_uncertainty_audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a11a8b842f813eff9989c5a009e25bb6f810ee42
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install scikit-learn==1.8.0 numpy==2.3.5 pandas==2.2.3 rdkit
+      - name: Development-only audit
+        run: |
+          mkdir -p c16
+          python - <<'PY'
+          import pandas as pd, numpy as np, json
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.svm import SVR
+          from sklearn.model_selection import GroupKFold, GroupShuffleSplit
+          from pathlib import Path
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048)
+          out=Path('c16')
+          tables=[]
+          for t in ['CDK2','CDK4','CDK6']:
+              d=pd.read_csv(f'files/{t}_provisional_model_ready.csv')
+              h=pd.read_csv(f'CDK_pilot_results/{t}_test_predictions.csv')
+              d=d[~d.SMILES.isin(h.SMILES)].reset_index(drop=True)
+              assert len(d)=={'CDK2':1653,'CDK4':1074,'CDK6':660}[t]
+              assert not set(d.scaffold.fillna('')) & set(h.scaffold.fillna('')) if 'scaffold' in h else True
+              X=np.stack([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s)) for s in d.SMILES])
+              y=d.pIC50.to_numpy(); g=d.scaffold.fillna('').to_numpy()
+              par=json.load(open(f'CDK_OPTUNA/outputs/{t}/SVR/selected_candidate.json'))['params']
+              pred=np.full(len(d),np.nan)
+              for i,j in GroupKFold(4).split(X,y,g):
+                  assert not set(g[i]) & set(g[j])
+                  pred[j]=SVR(kernel='rbf',**par).fit(X[i],y[i]).predict(X[j])
+              err=pred-y
+              q=d[['SMILES','pIC50']].copy(); q['predicted']=pred; q['error']=err
+              reps=np.full((len(d),20),np.nan)
+              for k,(i,j) in enumerate(GroupShuffleSplit(n_splits=20,test_size=.2,random_state=2024).split(X,y,g)):
+                  assert not set(g[i]) & set(g[j])
+                  reps[j,k]=SVR(kernel='rbf',**par).fit(X[i],y[i]).predict(X[j])
+              q['n_repeats']=np.isfinite(reps).sum(axis=1)
+              q['repeat_sd']=pd.DataFrame(reps).std(axis=1)
+              q.to_csv(out/f'{t}_development.csv',index=False)
+              pd.DataFrame(reps).assign(SMILES=d.SMILES).to_csv(out/f'{t}_repeats.csv',index=False)
+              s=dict(target=t,n=len(d),MAE=float(abs(err).mean()),RMSE=float(np.sqrt((err**2).mean())),abs_error_quantiles=dict(zip(['50','80','90','95'],np.quantile(abs(err),[.5,.8,.9,.95]).tolist())),median_repeat_sd=float(q.repeat_sd.median()))
+              print(json.dumps(s),flush=True)
+              (out/f'{t}_summary.json').write_text(json.dumps(s,indent=2))
+              tables.append(q.set_index('SMILES')[['pIC50','predicted']].add_suffix('_'+t))
+          joint=pd.concat(tables,axis=1,join='inner')
+          for col in ['pIC50','predicted']:
+              joint[col+'_logJSF']=joint[[col+'_CDK2',col+'_CDK4']].min(axis=1)-joint[col+'_CDK6']
+          joint['logJSF_error']=joint.predicted_logJSF-joint.pIC50_logJSF
+          joint.to_csv(out/'joint_development.csv')
+          print('JOINT',len(joint),joint.logJSF_error.abs().quantile([.5,.8,.9,.95]).to_dict())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C16-development-audit
+          path: c16/
