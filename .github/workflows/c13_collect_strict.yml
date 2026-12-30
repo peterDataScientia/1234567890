@@ -1,0 +1,45 @@
+name: Collect C13 results
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c13_collect_strict.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52753466200
+          github-token: ${{ github.token }}
+          pattern: C13-strict-*
+          path: collected
+      - run: |
+          mkdir -p audits/C13_fingerprints/strict_results
+          for t in CDK2 CDK4 CDK6; do
+            cp "collected/C13-strict-$t/${t}_metrics.csv" "collected/C13-strict-$t/${t}_errors.csv" audits/C13_fingerprints/strict_results/
+          done
+          python - <<'PY'
+          import csv,pathlib
+          p=pathlib.Path('audits/C13_fingerprints/strict_results')
+          rows=[]
+          for t in ['CDK2','CDK4','CDK6']:
+              f=p/(t+'_metrics.csv')
+              rows.extend(csv.DictReader(f.open()))
+          assert len(rows)==36,len(rows)
+          assert len({(r['target'],r['representation'],r['algorithm']) for r in rows})==len(rows)
+          assert all(r['target'] in ['CDK2','CDK4','CDK6'] for r in rows)
+          rows.sort(key=lambda r:(r['target'],float(r['RMSE'])))
+          with (p/'ranking.csv').open('w') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          for t in ['CDK2','CDK4','CDK6']:
+              print(t,[r for r in rows if r['target']==t])
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add audits/C13_fingerprints/strict_results
+          git commit -m "Save strict three representation metrics"
+          git push
