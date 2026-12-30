@@ -1,0 +1,13 @@
+{
+  "target": 400,
+  "accepted": 400,
+  "attempts": 400,
+  "complete_400": true,
+  "valid_ensemble_trajectories": 400,
+  "valid_holdout_scores": 400,
+  "calibration_min": 99.78878843646027,
+  "calibration_median": 187.2318599956418,
+  "calibration_max": 633.01201470702,
+  "holdout_median": 369.178682897082,
+  "acceptance_rule": "Replay all 400 deposited vectors without selection or refitting"
+}

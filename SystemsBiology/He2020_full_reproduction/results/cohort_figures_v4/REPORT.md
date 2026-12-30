@@ -1,0 +1,1 @@
+Original deposited cohort replay. S4-S8 compare deposited observations against central 98% ensemble bands, not digitized original bands. S9 compares per-set scores against approximate digitized centers. Objective scaling diagnostic is algebraic only, not evidence of author objective. Day5/day6 and five cell-count discrepancies remain unresolved. No holdout tuning.
