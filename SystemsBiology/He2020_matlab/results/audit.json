@@ -1,0 +1,18 @@
+{
+  "matlab_version": "25.2.0.3360999 (R2025b) Update 7",
+  "release": "2025b",
+  "solver": "ode23tb",
+  "relative_tolerance": 1E-6,
+  "absolute_tolerance": 1E-6,
+  "source_script_unmodified": true,
+  "conditions": 6,
+  "states": 14,
+  "parameter_values": 59,
+  "cell_rows": 30,
+  "protein_rows": 128,
+  "protein_series": 22,
+  "figures_generated": 28,
+  "figures_saved": 28,
+  "max_abs_normalized_trajectory_delta": 0.00034108719387759834,
+  "max_abs_state_trajectory_delta": 0.00061498988993236026
+}
