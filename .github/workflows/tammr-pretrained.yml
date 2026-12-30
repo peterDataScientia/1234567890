@@ -1,0 +1,61 @@
+name: TAMMR v0.3 pretrained fusion
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tammr-pretrained.yml']
+permissions:
+  contents: write
+concurrency:
+  group: tammr-pretrained
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '2026'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            benchmarks/multitask_cpu
+            results/seven_target_locked
+            results/original_msc_dataset_audit
+      - uses: actions/checkout@v4
+        with:
+          ref: a11a8b842f813eff9989c5a009e25bb6f810ee42
+          path: original_msc
+          sparse-checkout: |
+            files
+            CDK_pilot_results
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies (CPU only)
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python -m pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 rdkit==2025.3.3 transformers==4.48.3 huggingface-hub==0.28.1 einops==0.8.1
+      - name: Run bounded development-only benchmark
+        run: |
+          python -u benchmarks/multitask_cpu/tammr_pretrained.py
+          python -m pip freeze > tammr_pretrained_output/environment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tammr-pretrained-${{ github.run_id }}
+          path: tammr_pretrained_output/
+          retention-days: 14
+      - name: Save reproducible text results
+        run: |
+          dir=benchmarks/multitask_cpu/tammr_pretrained_results/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
+          mkdir -p "$dir"
+          cp tammr_pretrained_output/*.csv tammr_pretrained_output/provenance.json tammr_pretrained_output/environment.txt "$dir/"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f "$dir"
+          git commit -m "Save seven-target CPU feasibility benchmark ${GITHUB_RUN_ID}"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
