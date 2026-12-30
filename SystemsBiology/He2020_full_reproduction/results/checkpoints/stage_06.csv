@@ -1,0 +1,2 @@
+stage,name,n_parameters,n_data,cost_before,ga_cost,fminsearch_cost,cost_after,evaluations,invalid_evaluations,elapsed_seconds
+6,all_variable,44,84,107.769073832776,83.9022777596427,83.1264868147103,83.1264868147103,40,0,4.698077

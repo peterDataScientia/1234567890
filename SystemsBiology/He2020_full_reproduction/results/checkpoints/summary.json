@@ -1,0 +1,13 @@
+{
+  "matlab_release": "2025b",
+  "solver": "ode23tb",
+  "stages_completed": 6,
+  "fit_rows": 84,
+  "holdout_rows": 46,
+  "variable_parameters": 44,
+  "nominal_calibration_cost": 198.59557197681218,
+  "pilot_calibration_cost": 83.126486814710262,
+  "nominal_holdout_cost": 283.0871665915667,
+  "pilot_holdout_cost": 283.48946920055687,
+  "limitations": "Warm-start pilot with bounded optimizer: original initialization, exact bounds, seeds, acceptance threshold and normalization not fully recoverable. Not exact published parameter identification."
+}

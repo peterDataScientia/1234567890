@@ -1,0 +1,2 @@
+stage,name,n_parameters,n_data,cost_before,ga_cost,fminsearch_cost,cost_after,evaluations,invalid_evaluations,elapsed_seconds
+4,palbociclib,1,12,74.0398670007483,58.3141013843107,56.9148194243543,56.9148194243543,29,0,2.743909

@@ -1,0 +1,2 @@
+stage,name,n_parameters,n_data,cost_before,ga_cost,fminsearch_cost,cost_after,evaluations,invalid_evaluations,elapsed_seconds
+3,joint_proteins,39,60,33.4472251538399,33.4472251538399,33.4178175294929,33.4178175294929,40,0,2.898573
