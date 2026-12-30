@@ -1,0 +1,67 @@
+name: C16 buffer stage 3
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c16_buffer_stage3.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.3.5 pandas==2.2.3 scikit-learn==1.8.0 rdkit
+      - run: |
+          python - <<'PY'
+          import numpy as np,pandas as pd,itertools
+          from pathlib import Path
+          from rdkit import Chem,DataStructs
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.model_selection import GroupKFold
+          from sklearn.svm import SVR
+          import json
+          src=Path('audits/C16/results/52684887260-1')
+          out=Path('audits/C16/stage3');out.mkdir(parents=True,exist_ok=True)
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048)
+          rows=[]; joint=[]
+          for t in ['CDK2','CDK4','CDK6']:
+              d=pd.read_csv(src/f'{t}_development.csv')
+              raw=pd.read_csv(f'files/{t}_provisional_model_ready.csv')
+              h=pd.read_csv(f'CDK_pilot_results/{t}_test_predictions.csv')
+              raw=raw[~raw.SMILES.isin(h.SMILES)].reset_index(drop=True)
+              assert raw.SMILES.tolist()==d.SMILES.tolist()
+              g=raw.scaffold.fillna('').to_numpy()
+              fp=[gen.GetFingerprint(Chem.MolFromSmiles(s)) for s in d.SMILES]
+              sim=np.zeros(len(d))
+              for i,j in GroupKFold(4).split(d,d.pIC50,g):
+                  assert not set(g[i]) & set(g[j])
+                  ref=[fp[k] for k in i]
+                  for k in j: sim[k]=max(DataStructs.BulkTanimotoSimilarity(fp[k],ref))
+              d['similarity']=sim
+              d.to_csv(out/f'{t}_similarity.csv',index=False)
+              for ad,w in itertools.product([0,.3,.4,.5,.6],[0,.25,.5,.75,1,1.25,1.5,2]):
+                  a=d[d.similarity>=ad]; p=a.predicted;y=a.pIC50
+                  hi=p>6+w;lo=p<6-w
+                  rows.append(dict(target=t,ad=ad,buffer=w,n=len(a),coverage=len(a)/len(d),above=int(hi.sum()),below=int(lo.sum()),borderline=int((~(hi|lo)).sum()),false_above=int((hi&(y<6)).sum()),false_below=int((lo&(y>=6)).sum()),above_error=(y[hi]<6).mean(),below_error=(y[lo]>=6).mean()))
+              joint.append(d.set_index('SMILES')[['pIC50','predicted','similarity']].add_suffix('_'+t))
+          r=pd.DataFrame(rows);r.to_csv(out/'buffer_ad_grid.csv',index=False)
+          print(r.to_string(index=False))
+          j=pd.concat(joint,axis=1,join='inner')
+          j['observed_logJSF']=j[['pIC50_CDK2','pIC50_CDK4']].min(axis=1)-j.pIC50_CDK6
+          j['predicted_logJSF']=j[['predicted_CDK2','predicted_CDK4']].min(axis=1)-j.predicted_CDK6
+          j.to_csv(out/'joint.csv')
+          print('Joint positives',int(((j.pIC50_CDK2>=6)&(j.pIC50_CDK4>=6)&(j.observed_logJSF>=1)).sum()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C16-stage3
+          path: audits/C16/stage3/
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add audits/C16/stage3
+          git commit -m "Save C16 stage3 audit"
+          git push origin HEAD:main
