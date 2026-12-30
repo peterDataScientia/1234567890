@@ -1,0 +1,16 @@
+representation,error
+E3FPFingerprint{},TypeError('Passed data must be molecules (RDKit Mol objects) and each must have at least one conformation. You can use ConformerGenerator to add them.')
+ErGFingerprint{},"AttributeError(""module 'skfp.fingerprints' has no attribute 'ErGFingerprint'"")"
+"FCFPFingerprint{'radius': 1, 'fp_size': 2048, 'count_simulation': False}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 1, 'fp_size': 2048, 'count_simulation': True}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 2, 'fp_size': 2048, 'count_simulation': False}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 2, 'fp_size': 2048, 'count_simulation': True}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 3, 'fp_size': 2048, 'count_simulation': False}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 3, 'fp_size': 2048, 'count_simulation': True}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 4, 'fp_size': 2048, 'count_simulation': False}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+"FCFPFingerprint{'radius': 4, 'fp_size': 2048, 'count_simulation': True}","AttributeError(""module 'skfp.fingerprints' has no attribute 'FCFPFingerprint'"")"
+MQNFingerprint{},"AttributeError(""module 'skfp.fingerprints' has no attribute 'MQNFingerprint'"")"
+GETAWAYFingerprint{},TypeError('Passed data must be molecules (RDKit Mol objects) and each must have at least one conformation. You can use ConformerGenerator to add them.')
+WHIMFingerprint{},TypeError('Passed data must be molecules (RDKit Mol objects) and each must have at least one conformation. You can use ConformerGenerator to add them.')
+USRFingerprint{},TypeError('Passed data must be molecules (RDKit Mol objects) and each must have at least one conformation. You can use ConformerGenerator to add them.')
+USRCATFingerprint{},TypeError('Passed data must be molecules (RDKit Mol objects) and each must have at least one conformation. You can use ConformerGenerator to add them.')
