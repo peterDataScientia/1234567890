@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/c16_uncertainty_audit.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -65,7 +65,41 @@ jobs:
           joint.to_csv(out/'joint_development.csv')
           print('JOINT',len(joint),joint.logJSF_error.abs().quantile([.5,.8,.9,.95]).to_dict())
           PY
+      - name: Threshold-specific analysis
+        run: |
+          python - <<'PY'
+          import pandas as pd, numpy as np
+          from pathlib import Path
+          out=Path('c16')
+          rows=[]
+          for t in ['CDK2','CDK4','CDK6','joint']:
+              if t=='joint':
+                  d=pd.read_csv(out/'joint_development.csv')
+                  p=d.predicted_logJSF; y=d.pIC50_logJSF; cutoff=1
+              else:
+                  d=pd.read_csv(out/f'{t}_development.csv')
+                  p=d.predicted; y=d.pIC50; cutoff=6
+              for w in [.25,.5,.75,1,1.25,1.5,2]:
+                  near=(p-cutoff).abs()<=w
+                  hi=p>cutoff+w; lo=p<cutoff-w
+                  err=(p-y).abs()
+                  rows.append(dict(target=t,buffer=w,n=len(d),borderline=int(near.sum()),above=int(hi.sum()),below=int(lo.sum()),false_above=int((hi & (y<cutoff)).sum()),false_below=int((lo & (y>=cutoff)).sum()),above_error_rate=float((y[hi]<cutoff).mean()),below_error_rate=float((y[lo]>=cutoff).mean()),local_abs_error_q90=float(err[near].quantile(.9))))
+          r=pd.DataFrame(rows); r.to_csv(out/'threshold_audit.csv',index=False); print(r.to_string(index=False))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: C16-development-audit
           path: c16/
+      - name: Persist audit results
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git fetch origin main
+          git worktree add --detach /tmp/c16-save origin/main
+          dest=/tmp/c16-save/audits/C16/results/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
+          mkdir -p "$dest"
+          cp -r c16/. "$dest/"
+          cd /tmp/c16-save
+          git add audits/C16/results
+          git commit -m "Save C16 audit results ${GITHUB_RUN_ID}"
+          git push origin HEAD:main
