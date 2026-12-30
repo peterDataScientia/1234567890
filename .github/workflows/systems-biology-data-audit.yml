@@ -1,0 +1,229 @@
+name: CDK Systems Biology public data audit
+on:
+  push:
+    paths:
+      - '.github/workflows/systems-biology-data-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cdk-systems-biology-data-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            SystemsBiology/datasets
+          sparse-checkout-cone-mode: true
+          filter: blob:none
+      - name: Download and inspect public data with bounded limits
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv, datetime, hashlib, io, json, os, re, shutil, tempfile, urllib.request, urllib.parse, zipfile, tarfile, xml.etree.ElementTree as ET
+          from pathlib import Path, PurePosixPath
+          from collections import Counter
+          
+          ROOT = Path("SystemsBiology/datasets")
+          ROOT.mkdir(parents=True, exist_ok=True)
+          MAX_FILE=70*1024*1024
+          MAX_TOTAL=100*1024*1024
+          MAX_EXTRACT=150*1024*1024
+          saved=0
+          rows=[]
+          sources=[]
+          NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
+          AGENT="CDK-SystemsBiology-academic-data-audit/1.0"
+          def get(url, cap=MAX_FILE):
+              req=urllib.request.Request(url,headers={"User-Agent":AGENT,"Accept":"*/*"})
+              with urllib.request.urlopen(req,timeout=25) as resp:
+                  n=resp.headers.get("Content-Length")
+                  if n and int(n)>cap: raise ValueError("size cap exceeded")
+                  b=resp.read(cap+1)
+                  if len(b)>cap: raise ValueError("size cap exceeded")
+                  if resp.headers.get("Content-Type","").lower().startswith("text/html") and not url.endswith(".html"):
+                      raise ValueError("unexpected HTML response")
+                  return b
+          def js(url):
+              return json.loads(get(url, 5*1024*1024))
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          def permitted(license):
+              s=str(license).lower().replace("–","-")
+              if any(x in s for x in ("noncommercial","non-commercial","by-nc","by-nd","no derivatives","noassertion","unknown","not specified")):
+                  return False
+              return any(x in s for x in ("cc by","cc-by","creativecommons.org/licenses/by/","creative commons attribution","cc0","public domain","mit license","apache-2.0","apache license","bsd-","gpl-","cc-by-sa"))
+          def safe_name(n):
+              p=PurePosixPath(n.replace("\\","/"))
+              if p.is_absolute() or ".." in p.parts or not p.parts: raise ValueError("unsafe path")
+              return str(p)
+          def classify(name,b):
+              e=Path(name).suffix.lower()
+              if e in {".csv",".tsv",".txt",".dat"}:
+                  sample=b[:10000].decode("utf-8",errors="replace")
+                  n=sum(bool(re.search(r"\d",line)) for line in sample.splitlines())
+                  return "possible_numeric_table" if n>=2 else "text"
+              if e in {".xlsx",".xls",".mat",".npy",".npz",".h5",".hdf5",".rds",".rdata"}: return "structured_data_candidate"
+              if e in {".m",".py",".r",".jl",".ipynb",".sbml",".xml"}: return "model_or_code"
+              if e in {".pdf",".docx",".doc"}: return "document_not_machine_readable"
+              if e in {".png",".tif",".tiff",".jpeg",".jpg",".gif",".svg"}: return "image_not_numeric_table"
+              return "other"
+          def record(group,source,doi,license,name,url,b=None,status="error",note="",dest=""):
+              rows.append(dict(source=group,source_title=source,doi=doi,license=license,filename=name,download_url=url,bytes=len(b) if b is not None else "",sha256=sha(b) if b is not None else "",status=status,content_type=classify(name,b) if b is not None else "",repository_path=dest,observed_at_utc=NOW,note=note))
+          def persist(group,title,doi,license,name,url,b,allow, note=""):
+              global saved
+              name=safe_name(name)
+              dest=ROOT/group/name
+              if not allow: status="downloaded_not_redistributed_license_review"
+              elif len(b)>MAX_FILE or saved+len(b)>MAX_TOTAL: status="downloaded_not_redistributed_size_budget"
+              elif dest.exists() and dest.read_bytes()!=b: status="downloaded_not_redistributed_existing_conflict"
+              else:
+                  if not dest.exists():
+                      dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b);saved+=len(b)
+                  status="saved"
+              record(group,title,doi,license,name,url,b,status,note,str(dest) if status=="saved" else "")
+          def unpack(group,title,doi,license,name,url,b,allow, note=""):
+              # Preserve manifest hashes of the original archive, and extract safe, regular members.
+              if not (zipfile.is_zipfile(io.BytesIO(b)) or name.lower().endswith((".tar.gz",".tgz",".tar"))):
+                  persist(group,title,doi,license,name,url,b,allow,note);return
+              if Path(name).suffix.lower() in (".xlsx",".docx",".npz",".jar"):
+                  persist(group,title,doi,license,name,url,b,allow,note);return
+              record(group,title,doi,license,name,url,b,"archive_downloaded_extracted",note)
+              folder=Path(name).name.replace(".tar.gz","").replace(".tgz","").replace(".zip","").replace(".tar","")
+              count=0; total=0
+              if zipfile.is_zipfile(io.BytesIO(b)):
+                  with zipfile.ZipFile(io.BytesIO(b)) as z:
+                      for item in z.infolist():
+                          if item.is_dir(): continue
+                          if (item.external_attr>>16)&0o170000==0o120000: continue
+                          if item.file_size>MAX_FILE or total+item.file_size>MAX_EXTRACT or count>=1500:
+                              record(group,title,doi,license,item.filename,url,status="member_skipped_size_or_count");continue
+                          total+=item.file_size; count+=1
+                          persist(group,title,doi,license,folder+"/"+safe_name(item.filename),url,z.read(item),allow,"extracted from "+name)
+              else:
+                  with tarfile.open(fileobj=io.BytesIO(b),mode="r:*") as z:
+                      for item in z:
+                          if not item.isfile():continue
+                          if item.size>MAX_FILE or total+item.size>MAX_EXTRACT or count>=1500:
+                              record(group,title,doi,license,item.name,url,status="member_skipped_size_or_count");continue
+                          total+=item.size;count+=1
+                          persist(group,title,doi,license,folder+"/"+safe_name(item.name),url,z.extractfile(item).read(),allow,"extracted from "+name)
+          def download(group,title,doi,license,name,url,allow,expected=None):
+              try:
+                  b=get(url)
+                  if expected and hashlib.md5(b).hexdigest().lower()!=expected.lower(): raise ValueError("upstream MD5 mismatch")
+                  unpack(group,title,doi,license,name,url,b,allow)
+              except Exception as e:
+                  record(group,title,doi,license,name,url,status="download_failed",note=type(e).__name__+": "+str(e)[:220])
+          def meta(group,obj):
+              p=ROOT/group/"source_metadata.json";p.parent.mkdir(parents=True,exist_ok=True)
+              if not p.exists(): p.write_text(json.dumps(obj,indent=2,ensure_ascii=False)+"\n")
+          def fig(group,aid,expected):
+              url="https://api.figshare.com/v2/articles/"+str(aid)
+              d=js(url);title=d["title"];doi=d.get("doi","");lic=d.get("license") or {};license=lic.get("name","unknown")+" "+lic.get("url","")
+              if expected.lower() not in title.lower():raise ValueError("Figshare identity mismatch: "+title)
+              info={k:d.get(k) for k in ("id","title","doi","url_public_html","version","license","authors","files","references")}
+              meta(group+"/"+str(aid),info)
+              sources.append({"source":group,"title":title,"doi":doi,"license":license,"upstream":url,"identity_verified":True,"redistribution_allowed":permitted(license)})
+              for f in d.get("files",[]):
+                  download(group+"/"+str(aid),title,doi,license,f["name"],f["downloadUrl"],permitted(license),f.get("computed_md5") or f.get("supplied_md5"))
+          def he2020():
+              u="https://api.figshare.com/v2/collections/5090975"
+              c=js(u)
+              if "mathematical modelling of breast cancer cells" not in c["title"].lower():raise ValueError("collection identity mismatch")
+              meta("He2020", {k:c.get(k) for k in ("id","title","doi","url_public_html","description","authors")})
+              a=js(u+"/articles?page_size=100")
+              if not isinstance(a,list) or not a:raise ValueError("empty collection")
+              for item in a:
+                  try: fig("He2020",item["id"],"mathematical modelling of breast cancer cells")
+                  except Exception as e: record("He2020",str(item.get("title","")),"","",str(item.get("id","")),u,status="metadata_failed",note=str(e)[:220])
+          def zenodo():
+              u="https://zenodo.org/api/records/7792216"
+              d=js(u); m=d["metadata"];title=m["title"]; doi=m.get("doi",d.get("doi",""))
+              license=(m.get("license") or {}).get("id","unknown")
+              if not ("breast cancer" in title.lower() or "proliferation" in title.lower()):raise ValueError("Zenodo identity mismatch: "+title)
+              meta("He2023/Zenodo7792216",{"metadata":m,"files":[{k:f.get(k) for k in ("key","size","checksum","links")} for f in d.get("files",[])]})
+              sources.append({"source":"He2023","title":title,"doi":doi,"license":license,"upstream":u,"identity_verified":True,"redistribution_allowed":permitted(license)})
+              for f in d.get("files",[]):
+                  c=f.get("checksum","")
+                  download("He2023/Zenodo7792216",title,doi,license,f["key"],f["links"].get("self") or f["links"]["download"],permitted(license),c.split(":",1)[1] if c.startswith("md5:") else None)
+          def github():
+              u="https://api.github.com/repos/weihevt/WEE1Cdk46"
+              d=js(u); full=d["full_name"]; br=d["default_branch"]; lic=d.get("license") or {}
+              license=lic.get("spdx_id","unknown"); title=full
+              if d.get("owner",{}).get("login","").lower()!="weihevt": raise ValueError("repository owner mismatch")
+              commit=js("https://api.github.com/repos/"+full+"/commits/"+urllib.parse.quote(br,safe=""))["sha"]
+              meta("WEE1_CDK46",{"repository":full,"requested_repository":"weihevt/WEE1Cdk46","commit":commit,"license":lic,"source":d["html_url"]})
+              sources.append({"source":"WEE1_CDK46","title":title,"doi":"","license":license,"upstream":d["html_url"],"commit":commit,"identity_verified":True,"redistribution_allowed":permitted(license)})
+              download("WEE1_CDK46",title,"",license,"repository-"+commit[:12]+".zip","https://codeload.github.com/"+full+"/zip/"+commit,permitted(license))
+          def pmc(group,pmcid,expected,doi):
+              prefix="https://www.ebi.ac.uk/europepmc/webservices/rest/"+pmcid
+              x=ET.fromstring(get(prefix+"/fullTextXML",10*1024*1024))
+              title=" ".join("".join(x.find(".//article-title").itertext()).split())
+              if expected.lower() not in title.lower():raise ValueError("article identity mismatch: "+title)
+              licenses=[]
+              for node in x.findall(".//article-meta/permissions/license"):
+                  licenses.append(str(node.attrib.get("{http://www.w3.org/1999/xlink}href",""))+" "+" ".join("".join(node.itertext()).split()))
+              license=" | ".join(licenses) or "unknown"
+              hrefs=[]
+              for node in x.findall(".//supplementary-material"):
+                  for el in node.iter():
+                      h=el.get("{http://www.w3.org/1999/xlink}href")
+                      if h:hrefs.append(h)
+              meta(group+"/Article",{"title":title,"pmcid":pmcid,"doi":doi,"license":license,"supplementary_hrefs":sorted(set(hrefs))})
+              sources.append({"source":group,"title":title,"doi":doi,"license":license,"upstream":prefix,"identity_verified":True,"redistribution_allowed":permitted(license)})
+              download(group+"/Article",title,doi,license,pmcid+"-supplements.zip",prefix+"/supplementaryFiles",permitted(license))
+              # eLife source data may be attached to figures, not supplementary-material.
+              # Look only for explicit tabular/archive source-file references in the XML.
+              if group=="CDK_Combination":
+                  files=set()
+                  for el in x.iter():
+                      h=el.get("{http://www.w3.org/1999/xlink}href","")
+                      if re.search(r"\.(xlsx?|csv|tsv|zip|mat)$",h,re.I) and "104545" in h:files.add(h)
+                  already={Path(r["filename"]).name for r in rows if r["source"].startswith(group) and r["status"]=="saved"}
+                  for h in sorted(files)[:35]:
+                      n=Path(urllib.parse.urlsplit(h).path).name
+                      if n in already:continue
+                      link=h if h.startswith("https://cdn.elifesciences.org/") else "https://cdn.elifesciences.org/articles/104545/"+urllib.parse.quote(n)
+                      download(group+"/SourceData",title,doi,license,n,link,permitted(license))
+          def run(name,f):
+              try:
+                  f()
+              except Exception as e:
+                  record(name,"","","","", "",status="source_failed",note=type(e).__name__+": "+str(e)[:220])
+              print("SOURCE",name,"rows",sum(r["source"].startswith(name) for r in rows),flush=True)
+          run("He2020",he2020)
+          run("He2023",zenodo)
+          run("He2023",lambda:pmc("He2023","PMC10206440","modeling breast cancer proliferation","10.1016/j.isci.2023.106714"))
+          run("WEE1_CDK46",github)
+          run("CDK2_Inhibition",lambda:fig("CDK2_Inhibition",25770186,"discrete vulnerability"))
+          run("PF06873600",lambda:fig("PF06873600",14766327,"discovery of PF-06873600"))
+          run("CDK_Combination",lambda:pmc("CDK_Combination","PMC12747521","therapeutic benefits of maintaining","10.7554/eLife.104545"))
+          fields=["source","source_title","doi","license","filename","download_url","bytes","sha256","status","content_type","repository_path","observed_at_utc","note"]
+          with (ROOT/"manifest.csv").open("w",newline="",encoding="utf-8") as f:
+              writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
+          (ROOT/"sources.json").write_text(json.dumps(sources,indent=2,ensure_ascii=False)+"\n")
+          summary={}
+          for name in ("He2020","He2023","WEE1_CDK46","CDK2_Inhibition","PF06873600","CDK_Combination"):
+              rr=[r for r in rows if r["source"].startswith(name)]
+              summary[name]={"statuses":dict(Counter(r["status"] for r in rr)),"saved_bytes":sum(int(r["bytes"] or 0) for r in rr if r["status"]=="saved"),"candidate_numeric_files":[r["filename"] for r in rr if r["content_type"] in ("possible_numeric_table","structured_data_candidate")],"code_files":[r["filename"] for r in rr if r["content_type"]=="model_or_code"],"failures":[{"file":r["filename"],"reason":r["note"]} for r in rr if r["status"] in ("source_failed","download_failed","metadata_failed")]}
+          (ROOT/"audit_summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False)+"\n")
+          (ROOT/"README.md").write_text("# CDK systems biology secondary-data audit\n\nOriginal files are retained only where the upstream license clearly permits redistribution; unknown and noncommercial licenses are audited but not copied to this public repository. See sources.json and manifest.csv for provenance, credit, license, original SHA-256 and extracted member hashes. Numerical candidates are identified by file type and preliminary content, not yet validated experimental observations. No existing model or holdout was modified. No files were executed. Source-specific licensing and attribution remain in the metadata.\n")
+          print("AUDIT SUMMARY",json.dumps({k:{"statuses":v["statuses"],"saved_bytes":v["saved_bytes"],"numeric_candidates":len(v["candidate_numeric_files"]),"code_candidates":len(v["code_files"]),"failures":v["failures"]} for k,v in summary.items()}),flush=True)
+          PY
+      - name: Commit only dataset directory
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- SystemsBiology/datasets
+          git diff --cached --name-only | python -c "import sys; assert all(s.startswith('SystemsBiology/datasets/') for s in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Archive permitted CDK systems biology data and provenance'
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
