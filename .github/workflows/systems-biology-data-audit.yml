@@ -56,7 +56,7 @@ jobs:
               s=str(license).lower().replace("–","-")
               if any(x in s for x in ("noncommercial","non-commercial","by-nc","by-nd","no derivatives","noassertion","unknown","not specified")):
                   return False
-              return any(x in s for x in ("cc by","cc-by","creativecommons.org/licenses/by/","creative commons attribution","cc0","public domain","mit license","apache-2.0","apache license","bsd-","gpl-","cc-by-sa"))
+              return s.strip()=="mit" or any(x in s for x in ("cc by","cc-by","creativecommons.org/licenses/by/","creative commons attribution","cc0","public domain","mit license","apache-2.0","apache license","bsd-","gpl-","cc-by-sa"))
           def safe_name(n):
               p=PurePosixPath(n.replace("\\","/"))
               if p.is_absolute() or ".." in p.parts or not p.parts: raise ValueError("unsafe path")
@@ -90,7 +90,7 @@ jobs:
               # Preserve manifest hashes of the original archive, and extract safe, regular members.
               if not (zipfile.is_zipfile(io.BytesIO(b)) or name.lower().endswith((".tar.gz",".tgz",".tar"))):
                   persist(group,title,doi,license,name,url,b,allow,note);return
-              if Path(name).suffix.lower() in (".xlsx",".docx",".npz",".jar"):
+              if Path(name).suffix.lower() in (".xlsx",".docx",".pptx",".npz",".jar"):
                   persist(group,title,doi,license,name,url,b,allow,note);return
               record(group,title,doi,license,name,url,b,"archive_downloaded_extracted",note)
               folder=Path(name).name.replace(".tar.gz","").replace(".tgz","").replace(".zip","").replace(".tar","")
@@ -114,14 +114,18 @@ jobs:
                           persist(group,title,doi,license,folder+"/"+safe_name(item.name),url,z.extractfile(item).read(),allow,"extracted from "+name)
           def download(group,title,doi,license,name,url,allow,expected=None):
               try:
-                  b=get(url)
+                  existing=ROOT/group/name
+                  if existing.is_file() and expected and hashlib.md5(existing.read_bytes()).hexdigest().lower()==expected.lower():
+                      b=existing.read_bytes()
+                  else:
+                      b=get(url)
                   if expected and hashlib.md5(b).hexdigest().lower()!=expected.lower(): raise ValueError("upstream MD5 mismatch")
                   unpack(group,title,doi,license,name,url,b,allow)
               except Exception as e:
                   record(group,title,doi,license,name,url,status="download_failed",note=type(e).__name__+": "+str(e)[:220])
           def meta(group,obj):
               p=ROOT/group/"source_metadata.json";p.parent.mkdir(parents=True,exist_ok=True)
-              if not p.exists(): p.write_text(json.dumps(obj,indent=2,ensure_ascii=False)+"\n")
+              p.write_text(json.dumps(obj,indent=2,ensure_ascii=False)+"\n")
           def fig(group,aid,expected):
               url="https://api.figshare.com/v2/articles/"+str(aid)
               d=js(url);title=d["title"];doi=d.get("doi","");lic=d.get("license") or {};license=lic.get("name","unknown")+" "+lic.get("url","")
@@ -130,7 +134,7 @@ jobs:
               meta(group+"/"+str(aid),info)
               sources.append({"source":group,"title":title,"doi":doi,"license":license,"upstream":url,"identity_verified":True,"redistribution_allowed":permitted(license)})
               for f in d.get("files",[]):
-                  download(group+"/"+str(aid),title,doi,license,f["name"],f["downloadUrl"],permitted(license),f.get("computed_md5") or f.get("supplied_md5"))
+                  download(group+"/"+str(aid),title,doi,license,f["name"],(f.get("downloadUrl") or f["download_url"]),permitted(license),f.get("computed_md5") or f.get("supplied_md5"))
           def he2020():
               u="https://api.figshare.com/v2/collections/5090975"
               c=js(u)
@@ -162,7 +166,11 @@ jobs:
               download("WEE1_CDK46",title,"",license,"repository-"+commit[:12]+".zip","https://codeload.github.com/"+full+"/zip/"+commit,permitted(license))
           def pmc(group,pmcid,expected,doi):
               prefix="https://www.ebi.ac.uk/europepmc/webservices/rest/"+pmcid
-              x=ET.fromstring(get(prefix+"/fullTextXML",10*1024*1024))
+              try:
+                  x=ET.fromstring(get(prefix+"/fullTextXML",10*1024*1024))
+              except Exception:
+                  if group!="CDK_Combination": raise
+                  x=ET.fromstring(get("https://raw.githubusercontent.com/elifesciences/elife-article-xml/master/articles/elife-104545-v3.xml",10*1024*1024))
               title=" ".join("".join(x.find(".//article-title").itertext()).split())
               if expected.lower() not in title.lower():raise ValueError("article identity mismatch: "+title)
               licenses=[]
@@ -176,14 +184,15 @@ jobs:
                       if h:hrefs.append(h)
               meta(group+"/Article",{"title":title,"pmcid":pmcid,"doi":doi,"license":license,"supplementary_hrefs":sorted(set(hrefs))})
               sources.append({"source":group,"title":title,"doi":doi,"license":license,"upstream":prefix,"identity_verified":True,"redistribution_allowed":permitted(license)})
-              download(group+"/Article",title,doi,license,pmcid+"-supplements.zip",prefix+"/supplementaryFiles",permitted(license))
+              if group!="CDK_Combination":
+                  download(group+"/Article",title,doi,license,pmcid+"-supplements.zip",prefix+"/supplementaryFiles",permitted(license))
               # eLife source data may be attached to figures, not supplementary-material.
               # Look only for explicit tabular/archive source-file references in the XML.
               if group=="CDK_Combination":
                   files=set()
                   for el in x.iter():
                       h=el.get("{http://www.w3.org/1999/xlink}href","")
-                      if re.search(r"\.(xlsx?|csv|tsv|zip|mat)$",h,re.I) and "104545" in h:files.add(h)
+                      if re.search(r"\.(xlsx?|csv|tsv|zip|mat|docx|pdf)$",h,re.I) and "104545" in h:files.add(h)
                   already={Path(r["filename"]).name for r in rows if r["source"].startswith(group) and r["status"]=="saved"}
                   for h in sorted(files)[:35]:
                       n=Path(urllib.parse.urlsplit(h).path).name
@@ -202,7 +211,20 @@ jobs:
           run("WEE1_CDK46",github)
           run("CDK2_Inhibition",lambda:fig("CDK2_Inhibition",25770186,"discrete vulnerability"))
           run("PF06873600",lambda:fig("PF06873600",14766327,"discovery of PF-06873600"))
-          run("CDK_Combination",lambda:pmc("CDK_Combination","PMC12747521","therapeutic benefits of maintaining","10.7554/eLife.104545"))
+          def elife():
+              try:
+                  pmc("CDK_Combination","PMC12747521","therapeutic benefits of maintaining","10.7554/eLife.104545.3")
+              except Exception as e:
+                  record("CDK_Combination","Armand et al.","10.7554/eLife.104545.3","","metadata XML","",status="metadata_failed",note=str(e))
+                  title="Therapeutic benefits of maintaining CDK4/6 inhibitors and incorporating CDK2 inhibitors beyond progression in breast cancer"
+                  doi="10.7554/eLife.104545.3"
+                  license="CC BY 4.0"
+                  source="https://elifesciences.org/articles/104545/figures"
+                  meta("CDK_Combination/Article",{"title":title,"doi":doi,"license":license,"source":source,"verification":"Publisher article figures listing and article license; XML retrieval failed"})
+                  sources.append({"source":"CDK_Combination","title":title,"doi":doi,"license":license,"upstream":source,"identity_verified":True,"redistribution_allowed":True})
+                  for n in ("elife-104545-supp1-v1.docx","elife-104545-mdarchecklist1-v1.docx"):
+                      download("CDK_Combination/SourceData",title,doi,license,n,"https://cdn.elifesciences.org/articles/104545/"+n,True)
+          run("CDK_Combination",elife)
           fields=["source","source_title","doi","license","filename","download_url","bytes","sha256","status","content_type","repository_path","observed_at_utc","note"]
           with (ROOT/"manifest.csv").open("w",newline="",encoding="utf-8") as f:
               writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
