@@ -1,0 +1,13 @@
+{
+  "target": 400,
+  "accepted": 400,
+  "attempts": 921,
+  "complete_400": true,
+  "valid_ensemble_trajectories": 400,
+  "valid_holdout_scores": 400,
+  "calibration_min": 77.95989620029043,
+  "calibration_median": 120.74573972226176,
+  "calibration_max": 198.13695652842966,
+  "holdout_median": 287.79507483573349,
+  "acceptance_rule": "calibration cost <= published nominal calibration cost; independent bounded log-uniform proposals; holdout evaluated only after freeze"
+}
