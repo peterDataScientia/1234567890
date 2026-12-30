@@ -1,0 +1,256 @@
+{
+  "method": "one-at-a-time +/-10% multiplicative perturbations; log secant elasticity",
+  "endpoint": "normalized cell number at 168 h; ppRb absolute state as secondary output",
+  "parameters": 59,
+  "complete_parameters": 59,
+  "conditions": 6,
+  "successful_paired_condition_results": 354,
+  "baseline": {
+    "E2": {
+      "cell": 23.406110109426777,
+      "ppRb": 7.306315272600219,
+      "ppRb_fold": 0.9999999999999948
+    },
+    "E2dep": {
+      "cell": 9.004428091229238,
+      "ppRb": 4.515453266277508,
+      "ppRb_fold": 0.618020588737953
+    },
+    "E2ICI500nM": {
+      "cell": 4.1091918143903,
+      "ppRb": 4.2729207851843425,
+      "ppRb_fold": 0.5848256783016763
+    },
+    "E2depICI500nM": {
+      "cell": 1.690081579035878,
+      "ppRb": 2.0901923756684213,
+      "ppRb_fold": 0.2860802330152582
+    },
+    "E2palbo1uM": {
+      "cell": 3.626316448661077,
+      "ppRb": 3.0738939374302454,
+      "ppRb_fold": 0.42071739621718673
+    },
+    "E2deppalbo1uM": {
+      "cell": 2.069739148056855,
+      "ppRb": 2.4659026402053197,
+      "ppRb_fold": 0.3375029064859564
+    }
+  },
+  "baseline_max_absolute_difference_vs_reproduction": 7.838581804620048e-05,
+  "initial_noncell_rhs_max_abs_over_runs": 2.2048327882329133e-06,
+  "baseline_initial_noncell_rhs_max_abs": 1.4299672557172016e-13,
+  "failures": [],
+  "top_by_mean_absolute_elasticity": [
+    {
+      "parameter": "k_cyclinE",
+      "mean_abs_elasticity": 9.35165271353098,
+      "max_abs_elasticity": 13.327871331563106,
+      "control_elasticity": 7.0096321890223665,
+      "palbo_elasticity": 13.327871331563106,
+      "palbo_to_control_ratio_elasticity": 6.318239142540739
+    },
+    {
+      "parameter": "k_p21",
+      "mean_abs_elasticity": 7.207382184411631,
+      "max_abs_elasticity": 11.012026220318782,
+      "control_elasticity": -3.182256166547469,
+      "palbo_elasticity": -11.012026220318782,
+      "palbo_to_control_ratio_elasticity": -7.8297700537713135
+    },
+    {
+      "parameter": "k_RbcyclinE",
+      "mean_abs_elasticity": 6.4248746316936085,
+      "max_abs_elasticity": 10.731198080222462,
+      "control_elasticity": 3.475837663401382,
+      "palbo_elasticity": 10.731198080222462,
+      "palbo_to_control_ratio_elasticity": 7.25536041682108
+    },
+    {
+      "parameter": "p_ppRb_2",
+      "mean_abs_elasticity": 6.394956851803694,
+      "max_abs_elasticity": 10.410961096235633,
+      "control_elasticity": 3.842524795026913,
+      "palbo_elasticity": 10.410961096235633,
+      "palbo_to_control_ratio_elasticity": 6.56843630120872
+    },
+    {
+      "parameter": "kd_ppRb",
+      "mean_abs_elasticity": 5.741973501108507,
+      "max_abs_elasticity": 9.990656602151617,
+      "control_elasticity": -2.2827447964566874,
+      "palbo_elasticity": -9.990656602151617,
+      "palbo_to_control_ratio_elasticity": -7.70791180569493
+    },
+    {
+      "parameter": "kd_cyclinE",
+      "mean_abs_elasticity": 5.2303644513110354,
+      "max_abs_elasticity": 9.374135940360041,
+      "control_elasticity": -2.401455760063542,
+      "palbo_elasticity": -9.374135940360041,
+      "palbo_to_control_ratio_elasticity": -6.972680180296499
+    },
+    {
+      "parameter": "p_cyclinEpRb_2",
+      "mean_abs_elasticity": 4.673626991557621,
+      "max_abs_elasticity": 8.632517061104943,
+      "control_elasticity": -1.8493286271396376,
+      "palbo_elasticity": -8.632517061104943,
+      "palbo_to_control_ratio_elasticity": -6.7831884339653055
+    },
+    {
+      "parameter": "p_cMycppRb_1",
+      "mean_abs_elasticity": 3.554601968477451,
+      "max_abs_elasticity": 7.803933305534005,
+      "control_elasticity": -1.355245474371876,
+      "palbo_elasticity": -7.803933305534005,
+      "palbo_to_control_ratio_elasticity": -6.448687831162129
+    },
+    {
+      "parameter": "p_proppRb_1",
+      "mean_abs_elasticity": 3.354740589576959,
+      "max_abs_elasticity": 4.8778460819872285,
+      "control_elasticity": -2.215785213583259,
+      "palbo_elasticity": -4.12706084066235,
+      "palbo_to_control_ratio_elasticity": -1.9112756270790907
+    },
+    {
+      "parameter": "k_cyclinD1",
+      "mean_abs_elasticity": 3.3539711332349413,
+      "max_abs_elasticity": 5.658964308129403,
+      "control_elasticity": 1.1751527036379548,
+      "palbo_elasticity": 5.658964308129403,
+      "palbo_to_control_ratio_elasticity": 4.483811604491448
+    },
+    {
+      "parameter": "kd_cMyc",
+      "mean_abs_elasticity": 3.1319600701554244,
+      "max_abs_elasticity": 7.433219187262656,
+      "control_elasticity": -1.6590533549949016,
+      "palbo_elasticity": -7.433219187262656,
+      "palbo_to_control_ratio_elasticity": -5.774165832267755
+    },
+    {
+      "parameter": "p_p21cMyc_1",
+      "mean_abs_elasticity": 3.1238719175704426,
+      "max_abs_elasticity": 7.424546615316274,
+      "control_elasticity": -1.6590533549957411,
+      "palbo_elasticity": -7.424546615316274,
+      "palbo_to_control_ratio_elasticity": -5.765493260320532
+    },
+    {
+      "parameter": "k_cMyc",
+      "mean_abs_elasticity": 3.049128987555911,
+      "max_abs_elasticity": 7.094459866314648,
+      "control_elasticity": 1.7458337910734305,
+      "palbo_elasticity": 7.094459866314648,
+      "palbo_to_control_ratio_elasticity": 5.348626075241217
+    },
+    {
+      "parameter": "p_ppRb_1",
+      "mean_abs_elasticity": 2.994641366879202,
+      "max_abs_elasticity": 5.481628758893148,
+      "control_elasticity": 1.3562400394098333,
+      "palbo_elasticity": 5.481628758893148,
+      "palbo_to_control_ratio_elasticity": 4.125388719483315
+    },
+    {
+      "parameter": "k_cyclinD1E2ER",
+      "mean_abs_elasticity": 2.6796492623802166,
+      "max_abs_elasticity": 4.654110325908664,
+      "control_elasticity": 0.9139532743733767,
+      "palbo_elasticity": 4.654110325908664,
+      "palbo_to_control_ratio_elasticity": 3.740157051535287
+    }
+  ],
+  "top_by_palbo_to_control_ratio": [
+    {
+      "parameter": "k_p21",
+      "mean_abs_elasticity": 7.207382184411631,
+      "max_abs_elasticity": 11.012026220318782,
+      "control_elasticity": -3.182256166547469,
+      "palbo_elasticity": -11.012026220318782,
+      "palbo_to_control_ratio_elasticity": -7.8297700537713135
+    },
+    {
+      "parameter": "kd_ppRb",
+      "mean_abs_elasticity": 5.741973501108507,
+      "max_abs_elasticity": 9.990656602151617,
+      "control_elasticity": -2.2827447964566874,
+      "palbo_elasticity": -9.990656602151617,
+      "palbo_to_control_ratio_elasticity": -7.70791180569493
+    },
+    {
+      "parameter": "k_RbcyclinE",
+      "mean_abs_elasticity": 6.4248746316936085,
+      "max_abs_elasticity": 10.731198080222462,
+      "control_elasticity": 3.475837663401382,
+      "palbo_elasticity": 10.731198080222462,
+      "palbo_to_control_ratio_elasticity": 7.25536041682108
+    },
+    {
+      "parameter": "kd_cyclinE",
+      "mean_abs_elasticity": 5.2303644513110354,
+      "max_abs_elasticity": 9.374135940360041,
+      "control_elasticity": -2.401455760063542,
+      "palbo_elasticity": -9.374135940360041,
+      "palbo_to_control_ratio_elasticity": -6.972680180296499
+    },
+    {
+      "parameter": "p_cyclinEpRb_2",
+      "mean_abs_elasticity": 4.673626991557621,
+      "max_abs_elasticity": 8.632517061104943,
+      "control_elasticity": -1.8493286271396376,
+      "palbo_elasticity": -8.632517061104943,
+      "palbo_to_control_ratio_elasticity": -6.7831884339653055
+    },
+    {
+      "parameter": "p_ppRb_2",
+      "mean_abs_elasticity": 6.394956851803694,
+      "max_abs_elasticity": 10.410961096235633,
+      "control_elasticity": 3.842524795026913,
+      "palbo_elasticity": 10.410961096235633,
+      "palbo_to_control_ratio_elasticity": 6.56843630120872
+    },
+    {
+      "parameter": "p_cMycppRb_1",
+      "mean_abs_elasticity": 3.554601968477451,
+      "max_abs_elasticity": 7.803933305534005,
+      "control_elasticity": -1.355245474371876,
+      "palbo_elasticity": -7.803933305534005,
+      "palbo_to_control_ratio_elasticity": -6.448687831162129
+    },
+    {
+      "parameter": "k_cyclinE",
+      "mean_abs_elasticity": 9.35165271353098,
+      "max_abs_elasticity": 13.327871331563106,
+      "control_elasticity": 7.0096321890223665,
+      "palbo_elasticity": 13.327871331563106,
+      "palbo_to_control_ratio_elasticity": 6.318239142540739
+    },
+    {
+      "parameter": "kd_cMyc",
+      "mean_abs_elasticity": 3.1319600701554244,
+      "max_abs_elasticity": 7.433219187262656,
+      "control_elasticity": -1.6590533549949016,
+      "palbo_elasticity": -7.433219187262656,
+      "palbo_to_control_ratio_elasticity": -5.774165832267755
+    },
+    {
+      "parameter": "p_p21cMyc_1",
+      "mean_abs_elasticity": 3.1238719175704426,
+      "max_abs_elasticity": 7.424546615316274,
+      "control_elasticity": -1.6590533549957411,
+      "palbo_elasticity": -7.424546615316274,
+      "palbo_to_control_ratio_elasticity": -5.765493260320532
+    }
+  ],
+  "elapsed_seconds": 32.824367715,
+  "limitations": [
+    "Single nominal parameter set; not global sensitivity or parameter identifiability",
+    "Re-equilibrates the published 1000 h pretreatment after each perturbation; includes effects on initial state",
+    "Local model sensitivity does not establish experimental kinase selectivity, CDK6 sparing or clinical effects",
+    "No refit; no independent validation; mean absolute score equally weights six conditions",
+    "Finite perturbation elasticity approximates local sensitivity; large responses may reflect nonlinearities or branch changes"
+  ]
+}
