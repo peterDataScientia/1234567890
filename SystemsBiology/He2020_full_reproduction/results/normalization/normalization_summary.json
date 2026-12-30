@@ -1,0 +1,40 @@
+{
+  "raw_workbook_sha256": "2d19e08d503a70f60ea8639a3ba85d05055482ce652f2b66ad13567cfb8524a2",
+  "sheets": [
+    "Westernblot Rep1",
+    "Westernblot Rep2",
+    "Westernblot Rep3",
+    "Cell number Rep1",
+    "Cell number Rep2",
+    "Cell number Rep3"
+  ],
+  "protein_candidates": {
+    "actin": {
+      "n": 106,
+      "rmse_vs_author_script_mean": 0.1548070456563414
+    },
+    "mean_actin_tubulin": {
+      "n": 90,
+      "rmse_vs_author_script_mean": 0.13239563973604465
+    },
+    "none": {
+      "n": 106,
+      "rmse_vs_author_script_mean": 0.11773869136802448
+    },
+    "tubulin": {
+      "n": 90,
+      "rmse_vs_author_script_mean": 0.11242618572256682
+    }
+  },
+  "cell_points": 30,
+  "cell_nonbaseline_rmse_vs_author_means": 0.23010108762482498,
+  "cell_within_sheet_max_difference_vs_cached_values": 0.0,
+  "time_label_discrepancies": 18,
+  "cell_points_matching_author_within_0.001": 25,
+  "notes": [
+    "Raw workbook cell count normalization uses paired within-replicate counts and averages three biological replicates; script means do not necessarily match",
+    "Protein candidates test own baseline then control normalization with alternative loading controls; none is asserted to be exact",
+    "Workbook day 6 vs script day 5 for 18 protein series",
+    "Subsequent attempted refit uses published script means and SD=SEM*sqrt(3), not the unreconciled raw data"
+  ]
+}
