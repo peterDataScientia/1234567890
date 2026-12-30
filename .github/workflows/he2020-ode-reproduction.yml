@@ -1,0 +1,40 @@
+name: He2020 bounded ODE reproduction
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-ode-reproduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-ode-reproduction
+  cancel-in-progress: false
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/He2020_reproduction
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install numerical dependencies
+        run: python -m pip install numpy==1.26.4 scipy==1.14.1
+      - name: Audit and solve original equations (no fitting)
+        run: python SystemsBiology/He2020_reproduction/reproduce.py
+      - name: Save only reproduction results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- SystemsBiology/He2020_reproduction/results
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_reproduction/results/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Save He 2020 ODE reproduction audit and trajectories'
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
