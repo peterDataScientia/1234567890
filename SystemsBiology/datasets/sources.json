@@ -79,7 +79,7 @@
     "upstream": "https://github.com/weihevt/npjsystbiolappl2025_E2ICIpalboAZD",
     "commit": "61945e2235a3fc5628c2a028d1f94e76e75c2cb8",
     "identity_verified": true,
-    "redistribution_allowed": false
+    "redistribution_allowed": true
   },
   {
     "source": "CDK2_Inhibition",
@@ -98,5 +98,14 @@
     "upstream": "https://api.figshare.com/v2/articles/14766327",
     "identity_verified": true,
     "redistribution_allowed": false
+  },
+  {
+    "source": "CDK_Combination",
+    "title": "Therapeutic benefits of maintaining CDK4/6 inhibitors and incorporating CDK2 inhibitors beyond progression in breast cancer",
+    "doi": "10.7554/eLife.104545.3",
+    "license": "CC BY 4.0",
+    "upstream": "https://elifesciences.org/articles/104545/figures",
+    "identity_verified": true,
+    "redistribution_allowed": true
   }
 ]

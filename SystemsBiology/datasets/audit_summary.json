@@ -1,41 +1,20 @@
 {
   "He2020": {
     "statuses": {
-      "metadata_failed": 7
+      "saved": 7
     },
-    "saved_bytes": 0,
-    "candidate_numeric_files": [],
-    "code_files": [],
-    "failures": [
-      {
-        "file": "12800873",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800870",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800867",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800864",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800861",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800858",
-        "reason": "'downloadUrl'"
-      },
-      {
-        "file": "12800855",
-        "reason": "'downloadUrl'"
-      }
-    ]
+    "saved_bytes": 5464166,
+    "candidate_numeric_files": [
+      "rsif20200339_si_007.xlsx",
+      "rsif20200339_si_006.xlsx"
+    ],
+    "code_files": [
+      "rsif20200339_si_003.m",
+      "rsif20200339_si_005.xml",
+      "rsif20200339_si_002.m",
+      "rsif20200339_si_004.m"
+    ],
+    "failures": []
   },
   "He2023": {
     "statuses": {
@@ -65,9 +44,9 @@
   "WEE1_CDK46": {
     "statuses": {
       "archive_downloaded_extracted": 1,
-      "downloaded_not_redistributed_license_review": 149
+      "saved": 149
     },
-    "saved_bytes": 0,
+    "saved_bytes": 30468217,
     "candidate_numeric_files": [
       "repository-61945e2235a3/npjsystbiolappl2025_E2ICIpalboAZD-61945e2235a3fc5628c2a028d1f94e76e75c2cb8/code/mat/20220623 Bill Longterm cells_Palbo sensitivity check coulter counter 6days_12 month cells on palbo.xlsx",
       "repository-61945e2235a3/npjsystbiolappl2025_E2ICIpalboAZD-61945e2235a3fc5628c2a028d1f94e76e75c2cb8/code/mat/20220728 Bill Palbo Mono vs MCF7p_AZD1775 6day coulter counter dose response.xlsx",
@@ -179,43 +158,47 @@
   },
   "CDK2_Inhibition": {
     "statuses": {
-      "source_failed": 1
+      "download_failed": 2,
+      "saved": 3,
+      "downloaded_not_redistributed_size_budget": 2
     },
-    "saved_bytes": 0,
+    "saved_bytes": 47689965,
     "candidate_numeric_files": [],
     "code_files": [],
     "failures": [
       {
-        "file": "",
-        "reason": "KeyError: 'downloadUrl'"
+        "file": "Fig 1.pptx",
+        "reason": "ValueError: size cap exceeded"
+      },
+      {
+        "file": "Fig 5.pptx",
+        "reason": "ValueError: size cap exceeded"
       }
     ]
   },
   "PF06873600": {
     "statuses": {
-      "source_failed": 1
+      "downloaded_not_redistributed_license_review": 1
     },
     "saved_bytes": 0,
-    "candidate_numeric_files": [],
+    "candidate_numeric_files": [
+      "jm1c00159_si_001.csv"
+    ],
     "code_files": [],
-    "failures": [
-      {
-        "file": "",
-        "reason": "KeyError: 'downloadUrl'"
-      }
-    ]
+    "failures": []
   },
   "CDK_Combination": {
     "statuses": {
-      "source_failed": 1
+      "metadata_failed": 1,
+      "saved": 2
     },
-    "saved_bytes": 0,
+    "saved_bytes": 108555,
     "candidate_numeric_files": [],
     "code_files": [],
     "failures": [
       {
-        "file": "",
-        "reason": "HTTPError: HTTP Error 500: Internal Server Error"
+        "file": "metadata XML",
+        "reason": "HTTP Error 404: Not Found"
       }
     ]
   }
