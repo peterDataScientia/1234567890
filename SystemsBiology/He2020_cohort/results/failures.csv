@@ -1,0 +1,4 @@
+set,parameter,factor,reason
+2,k_cyclinE,1.1,array must not contain infs or NaNs
+2,k_p21,1.1,array must not contain infs or NaNs
+10,baseline,1,array must not contain infs or NaNs

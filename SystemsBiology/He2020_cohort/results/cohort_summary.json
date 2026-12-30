@@ -1,0 +1,279 @@
+{
+  "workbook_sha256": "66f6059b8117bfe0a1392264eb621bec95144cf69f9dac4c854144c22d252a45",
+  "workbook_sets": 400,
+  "parameters": 59,
+  "exact_unique_sets": 316,
+  "baseline_completed": 399,
+  "paired_perturbations_completed": 1195,
+  "failure_count": 3,
+  "elapsed_seconds": 183.928423699,
+  "max_initial_noncell_rhs_residual": 1.5571878009268403e-08,
+  "baseline_distribution": {
+    "control": {
+      "n": 399,
+      "median": 21.71127657081695,
+      "q05": 19.21359069947207,
+      "q25": 21.303250557062555,
+      "q75": 23.237588055173212,
+      "q95": 26.503368994266214,
+      "positive_pct": 100.0,
+      "negative_pct": 0.0
+    },
+    "palbo": {
+      "n": 399,
+      "median": 3.947421282100034,
+      "q05": 2.945259153315286,
+      "q25": 3.5834093100548166,
+      "q75": 4.2246440871581274,
+      "q95": 4.895932869563568,
+      "positive_pct": 100.0,
+      "negative_pct": 0.0
+    },
+    "ratio": {
+      "n": 399,
+      "median": 0.1811638136982444,
+      "q05": 0.1210826733105823,
+      "q25": 0.1652490877757899,
+      "q75": 0.1904084377459951,
+      "q95": 0.21573233577634346,
+      "positive_pct": 100.0,
+      "negative_pct": 0.0
+    }
+  },
+  "focused": {
+    "k_cyclinE": {
+      "control_elasticity": {
+        "n": 398,
+        "median": 12.878627093918158,
+        "q05": 6.4883894443805925,
+        "q25": 9.842281958181225,
+        "q75": 13.424004935915777,
+        "q95": 14.294247721502325,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      },
+      "palbo_elasticity": {
+        "n": 398,
+        "median": 13.192649574648534,
+        "q05": 12.306098812334376,
+        "q25": 12.973123142548422,
+        "q75": 13.398438058672797,
+        "q95": 14.347049077911441,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      },
+      "ratio_elasticity": {
+        "n": 398,
+        "median": 0.353359437858047,
+        "q05": -0.7920067693585573,
+        "q25": -0.20365059388707726,
+        "q75": 3.168034020847888,
+        "q95": 6.582891684434725,
+        "positive_pct": 67.33668341708542,
+        "negative_pct": 32.663316582914575
+      },
+      "minus10_palbo_pct": {
+        "n": 398,
+        "median": -69.43735487353374,
+        "q05": -73.67228727812986,
+        "q25": -71.56982063843932,
+        "q75": -65.86673071033641,
+        "q95": -58.53915806044232,
+        "positive_pct": 0.0,
+        "negative_pct": 100.0
+      },
+      "plus10_palbo_pct": {
+        "n": 398,
+        "median": 320.71216141782656,
+        "q05": 275.8931886607037,
+        "q25": 305.94740901038915,
+        "q75": 381.15611695758145,
+        "q95": 509.1200510542946,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      }
+    },
+    "k_p21": {
+      "control_elasticity": {
+        "n": 398,
+        "median": -1.5197663427489796,
+        "q05": -12.597914196956934,
+        "q25": -3.838212620617075,
+        "q75": -1.2025122880566956,
+        "q95": -1.0607243563488704,
+        "positive_pct": 0.0,
+        "negative_pct": 100.0
+      },
+      "palbo_elasticity": {
+        "n": 398,
+        "median": -8.013525044808585,
+        "q05": -11.937858244247867,
+        "q25": -10.527406707054977,
+        "q75": -7.7566879101131745,
+        "q95": -7.417336998838184,
+        "positive_pct": 0.0,
+        "negative_pct": 100.0
+      },
+      "ratio_elasticity": {
+        "n": 398,
+        "median": -6.504546646514376,
+        "q05": -8.183627995501126,
+        "q25": -6.855735459090693,
+        "q75": -5.934212366809776,
+        "q95": 0.7683006947010989,
+        "positive_pct": 6.532663316582915,
+        "negative_pct": 93.46733668341709
+      },
+      "minus10_palbo_pct": {
+        "n": 398,
+        "median": 177.77121445158787,
+        "q05": 158.25984041126233,
+        "q25": 168.58762220127988,
+        "q75": 246.65567288494512,
+        "q95": 355.79081352361277,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      },
+      "plus10_palbo_pct": {
+        "n": 398,
+        "median": -45.531777416978485,
+        "q05": -65.06146785432041,
+        "q25": -57.2083349958849,
+        "q75": -43.12754512124142,
+        "q95": -40.62637889735286,
+        "positive_pct": 0.0,
+        "negative_pct": 100.0
+      }
+    },
+    "k_RbcyclinE": {
+      "control_elasticity": {
+        "n": 399,
+        "median": 7.934482452249586,
+        "q05": 2.765824032427976,
+        "q25": 4.029181123792968,
+        "q75": 11.937849709313834,
+        "q95": 13.051311520676814,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      },
+      "palbo_elasticity": {
+        "n": 399,
+        "median": 11.512208406287858,
+        "q05": 9.243040913277143,
+        "q25": 10.305410053166057,
+        "q75": 12.257252313345429,
+        "q95": 12.598554921282805,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      },
+      "ratio_elasticity": {
+        "n": 399,
+        "median": 2.487727545929068,
+        "q05": -0.6223892318613674,
+        "q25": 0.2881080100738741,
+        "q75": 6.432242762437745,
+        "q95": 7.894867072715942,
+        "positive_pct": 80.45112781954887,
+        "negative_pct": 19.548872180451127
+      },
+      "minus10_palbo_pct": {
+        "n": 399,
+        "median": -64.99417934792142,
+        "q05": -71.31510895639201,
+        "q25": -68.99018061311051,
+        "q75": -56.286300940600974,
+        "q95": -48.199570957421436,
+        "positive_pct": 0.0,
+        "negative_pct": 100.0
+      },
+      "plus10_palbo_pct": {
+        "n": 399,
+        "median": 259.6831121161925,
+        "q05": 186.97811349264137,
+        "q25": 237.46920836703183,
+        "q75": 270.0185458286038,
+        "q95": 326.96771888809434,
+        "positive_pct": 100.0,
+        "negative_pct": 0.0
+      }
+    }
+  },
+  "top_associations_by_palbo_ratio": [
+    {
+      "parameter": "kb_cyclinEp21",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": 0.26825887503132345,
+      "palbo_spearman_rho": -0.24025253280430875,
+      "ratio_spearman_rho": -0.3196313703938462
+    },
+    {
+      "parameter": "k_ER",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.21125701720960532,
+      "palbo_spearman_rho": 0.25619899081815667,
+      "ratio_spearman_rho": 0.31743885593677285
+    },
+    {
+      "parameter": "k_RbcyclinD1",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.24759524856530835,
+      "palbo_spearman_rho": 0.2589670984289627,
+      "ratio_spearman_rho": 0.30800682970139387
+    },
+    {
+      "parameter": "k_pro",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": 0.39276956421448544,
+      "palbo_spearman_rho": -0.1585321255775356,
+      "ratio_spearman_rho": -0.30019416670782284
+    },
+    {
+      "parameter": "p_cyclinD1Rb_2",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.1735192228629672,
+      "palbo_spearman_rho": 0.24728832473969017,
+      "ratio_spearman_rho": 0.2775090256704337
+    },
+    {
+      "parameter": "kb_cyclinD1palbo",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": 0.31038883680447615,
+      "palbo_spearman_rho": -0.17199954503487203,
+      "ratio_spearman_rho": -0.26891096371129847
+    },
+    {
+      "parameter": "p_cMycE2ER_1",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.20121960629516758,
+      "palbo_spearman_rho": 0.22882939942945854,
+      "ratio_spearman_rho": 0.2672664641138047
+    },
+    {
+      "parameter": "p_pRb_1",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.27910648401946775,
+      "palbo_spearman_rho": 0.1968950708821728,
+      "ratio_spearman_rho": 0.26457225714871535
+    },
+    {
+      "parameter": "p_p21cMyc_1",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": 0.3295449332104001,
+      "palbo_spearman_rho": -0.15658446917424892,
+      "ratio_spearman_rho": -0.2602556264526626
+    },
+    {
+      "parameter": "p_cyclinD1E2ER_1",
+      "constant_in_valid_cohort": false,
+      "control_spearman_rho": -0.27196075313111223,
+      "palbo_spearman_rho": 0.19354581314560224,
+      "ratio_spearman_rho": 0.26020570742518084
+    }
+  ],
+  "limitations": [
+    "Cohort associations use potentially correlated/non-independent author parameter fits; constant rows excluded",
+    "Not variance-based global sensitivity; two-condition focused robustness audit only",
+    "Perturbations re-equilibrate the initial state, not direct inhibitor perturbations",
+    "No fit, independent validation, or CDK2/4/6 separation"
+  ]
+}
