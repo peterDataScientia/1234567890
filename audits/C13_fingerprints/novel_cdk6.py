@@ -29,15 +29,35 @@ for name in ['MAP4','ErG','CATS2D','ChemBERTa']:
  try:
   if name=='ErG':
    a=np.stack([rdReducedGraphs.GetErGFingerprint(Chem.MolFromSmiles(v)) for v in s])
-  elif name in ['MAP4','CATS2D']:
+  elif name=='CATS2D':
+   from rdkit.Chem import ChemicalFeatures
+   from rdkit import RDConfig
+   from itertools import combinations_with_replacement
+   factory=ChemicalFeatures.BuildFeatureFactory(str(pathlib.Path(RDConfig.RDDataDir)/'BaseFeatures.fdef'))
+   families=['Donor','Acceptor','PosIonizable','NegIonizable','Hydrophobe']
+   pairs=list(combinations_with_replacement(range(5),2));vectors=[]
+   for v in s:
+    mol=Chem.MolFromSmiles(v);dm=Chem.GetDistanceMatrix(mol);labels=[set() for _ in families]
+    for feat in factory.GetFeaturesForMol(mol):
+     if feat.GetFamily() in families:labels[families.index(feat.GetFamily())].update(feat.GetAtomIds())
+    vec=np.zeros((15,10))
+    for k,(u,w) in enumerate(pairs):
+     for i in labels[u]:
+      for j in labels[w]:
+       if u==w and j<i:continue
+       d=int(dm[i,j])
+       if d<10:vec[k,d]+=1
+    vectors.append(vec.ravel())
+   a=np.stack(vectors)
+  elif name=='MAP4':
    from skfp import fingerprints
-   cls=getattr(fingerprints,{'MAP4':'MAP4Fingerprint','CATS2D':'CATSFingerprint'}[name])
+   cls=getattr(fingerprints,{'MAP4':'MAPFingerprint','CATS2D':'CATSFingerprint'}[name])
    a=np.asarray(cls().transform(s))
   else:
    import torch
    from transformers import AutoTokenizer,AutoModel
-   model_id='seyonec/ChemBERTa-zinc-base-v1'
-   tok=AutoTokenizer.from_pretrained(model_id);net=AutoModel.from_pretrained(model_id).eval()
+   model_id='DeepChem/ChemBERTa-77M-MLM'
+   tok=AutoTokenizer.from_pretrained(model_id);net=AutoModel.from_pretrained(model_id,use_safetensors=True).eval()
    torch.set_num_threads(2);parts=[]
    with torch.no_grad():
     for start in range(0,len(s),16):
@@ -46,7 +66,7 @@ for name in ['MAP4','ErG','CATS2D','ChemBERTa']:
      parts.append(((z*m).sum(1)/m.sum(1)).numpy())
    a=np.concatenate(parts)
   assert a.ndim==2 and a.shape[0]==len(s)
-  reps[name]=a.astype(float);print(name,a.shape,flush=True)
+  reps['CATS_like_RDKit' if name=='CATS2D' else name]=a.astype(float);print(name,a.shape,flush=True)
  except Exception:
   errors[name]=traceback.format_exc();print(errors[name],flush=True)
 (out/'representation_status.json').write_text(json.dumps({'shapes':{k:list(v.shape) for k,v in reps.items()},'errors':errors},indent=2))
@@ -70,3 +90,4 @@ for protocol,partitions in [('four_fold',list(GroupKFold(4).split(s,y,g))),('rep
   pd.DataFrame(rows).to_csv(out/'fold_metrics.csv',index=False)
   print(protocol,k+1,flush=True)
 df=pd.DataFrame(rows);summary=df.groupby(['protocol','representation','algorithm'])[['R2','RMSE','MAE']].agg(['mean','std']);summary.columns=['_'.join(c) for c in summary.columns];summary.to_csv(out/'summary.csv');print(summary.to_string())
+if errors: sys.exit(2)
