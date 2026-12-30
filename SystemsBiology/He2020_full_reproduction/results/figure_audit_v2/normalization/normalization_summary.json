@@ -1,0 +1,44 @@
+{
+  "raw_workbook_sha256": "2d19e08d503a70f60ea8639a3ba85d05055482ce652f2b66ad13567cfb8524a2",
+  "sheets": [
+    "Westernblot Rep1",
+    "Westernblot Rep2",
+    "Westernblot Rep3",
+    "Cell number Rep1",
+    "Cell number Rep2",
+    "Cell number Rep3"
+  ],
+  "protein_candidates": {
+    "actin": {
+      "n": 106,
+      "rmse_vs_author_script_mean": 0.08145024357752863
+    },
+    "geometric_loading": {
+      "n": 90,
+      "rmse_vs_author_script_mean": 0.003223063490629561
+    },
+    "mean_actin_tubulin": {
+      "n": 90,
+      "rmse_vs_author_script_mean": 0.00026760051833514564
+    },
+    "none": {
+      "n": 106,
+      "rmse_vs_author_script_mean": 0.09041882738830836
+    },
+    "tubulin": {
+      "n": 90,
+      "rmse_vs_author_script_mean": 0.11290151649126279
+    }
+  },
+  "cell_points": 30,
+  "cell_nonbaseline_rmse_vs_author_means": 0.23010108762482498,
+  "cell_within_sheet_max_difference_vs_cached_values": 0.0,
+  "time_label_discrepancies": 18,
+  "cell_points_matching_author_within_0.001": 25,
+  "notes": [
+    "Raw workbook cell count normalization uses paired within-replicate counts and averages three biological replicates; script means do not necessarily match",
+    "Protein candidates test own baseline then control normalization with day-3 cap (supplement lines 192-208); loading-control alternatives are not asserted to be exact",
+    "Workbook day 6 vs script day 5 for 18 protein series",
+    "Subsequent attempted refit uses published script means and SD=SEM*sqrt(3), not the unreconciled raw data"
+  ]
+}
