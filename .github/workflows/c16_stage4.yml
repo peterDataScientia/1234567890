@@ -1,0 +1,66 @@
+name: C16 stage 4
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c16_stage4.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas numpy scipy
+      - run: |
+          python - <<'PY'
+          import pandas as pd,numpy as np,itertools
+          from scipy.stats import beta
+          from pathlib import Path
+          src=Path('audits/C16/stage3')
+          out=Path('audits/C16/stage4');out.mkdir(parents=True,exist_ok=True)
+          d=pd.read_csv(src/'buffer_ad_grid.csv')
+          def ci(k,n):
+              if not n:return (np.nan,np.nan)
+              return (beta.ppf(.025,k,n-k+1) if k else 0,beta.ppf(.975,k+1,n-k) if k<n else 1)
+          for side in ['above','below']:
+              d[[side+'_lower95',side+'_upper95']]=pd.DataFrame([ci(k,n) for k,n in zip(d['false_'+side],d[side])],index=d.index)
+              d[side+'_fraction']=d[side]/d.n
+              d[side+'_n_ge_30']=d[side]>=30
+          d['decisive_coverage']=(d.above+d.below)/d.groupby('target').n.transform('max')
+          d['above_total_coverage']=d.above/d.groupby('target').n.transform('max')
+          d['pareto_above']=False
+          for t,a in d.groupby('target'):
+              for i,r in a.iterrows():
+                  if r.above<30:continue
+                  b=a[a.above>=30]
+                  dominated=((b.above_total_coverage>=r.above_total_coverage)&(b.above_upper95<=r.above_upper95)&((b.above_total_coverage>r.above_total_coverage)|(b.above_upper95<r.above_upper95))).any()
+                  d.loc[i,'pareto_above']=not dominated
+          d.to_csv(out/'statistical_grid.csv',index=False)
+          d[d.pareto_above].to_csv(out/'pareto_above.csv',index=False)
+          j=pd.read_csv(src/'joint.csv')
+          obs=(j.pIC50_CDK2>=6)&(j.pIC50_CDK4>=6)&(j.observed_logJSF>=1)
+          rows=[]
+          for ad2,ad4,ad6,w2,w4,wj in itertools.product([0,.3,.4,.5,.6],[0,.3,.4,.5,.6],[0,.3,.4,.5,.6],[0,.25,.5,.75,1],[0,.25,.5,.75,1],[0,.25,.5,.75,1]):
+              inside=(j.similarity_CDK2>=ad2)&(j.similarity_CDK4>=ad4)&(j.similarity_CDK6>=ad6)
+              pos=inside&(j.predicted_CDK2>=6+w2)&(j.predicted_CDK4>=6+w4)&(j.predicted_logJSF>=1+wj)
+              neg=inside&((j.predicted_CDK2<6-w2)|(j.predicted_CDK4<6-w4)|(j.predicted_logJSF<1-wj))
+              border=inside&~(pos|neg)
+              fp=int((pos&~obs).sum());fn=int((neg&obs).sum())
+              rows.append(dict(ad2=ad2,ad4=ad4,ad6=ad6,w2=w2,w4=w4,wjsf=wj,n=len(j),observed_positive=int(obs.sum()),inside=int(inside.sum()),outside=int((~inside).sum()),positive=int(pos.sum()),negative=int(neg.sum()),borderline=int(border.sum()),false_positive=fp,false_negative=fn,positive_error_upper95=ci(fp,int(pos.sum()))[1],negative_error_upper95=ci(fn,int(neg.sum()))[1],sensitivity=float((pos&obs).sum()/obs.sum()) if obs.sum() else np.nan))
+          q=pd.DataFrame(rows);q.to_csv(out/'joint_grid.csv',index=False)
+          print('Joint observed positives:',obs.sum(),'configurations:',len(q),'maximum predicted positives:',q.positive.max())
+          print(d[d.pareto_above].to_string(index=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C16-stage4
+          path: audits/C16/stage4/
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add audits/C16/stage4
+          git commit -m "Save C16 stage4 results"
+          git push origin HEAD:main
