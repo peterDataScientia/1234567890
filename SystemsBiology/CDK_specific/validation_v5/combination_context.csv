@@ -1,0 +1,8 @@
+cell_line,dinaciclib_nM,palbociclib_nM,endocrine_drug_nM,endocrine_drug,CI,author_interaction,source,role
+MCF7/S0.5,4.30777,64.6166,,letrozole,1.26691,Additive,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+LetR1,1.24954,18.743,,letrozole,0.13914,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+LetR3,3.15062,47.2593,,letrozole,0.32471,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+MS,8.783,131.7,,fulvestrant,0.0616,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+MPF-R,8.325,124.88,,fulvestrant,0.0354,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+T47D-S,8.65,129.8,,fulvestrant,0.541,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported
+TPF-R,9.9,148.56,,fulvestrant,1.18,Synergistic,Al-Qasem2022 Table S4,reported CI; not Bliss/HSA; blank indicates absent drug as reported

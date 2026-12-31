@@ -1,0 +1,12 @@
+{
+  "external_contrasts": 8,
+  "combination_pairs": 7,
+  "model_contrasts": 5,
+  "fitted": false,
+  "quantitative_validation": false,
+  "reason": "No matched selective CDK2 vs CDK2/4 response curves or intracellular target engagement. Resistant contexts absent from ODE. CI for nonselective dinaciclib plus palbociclib cannot validate CDK6-sparing synergy.",
+  "source_doi": [
+    "10.1158/2159-8290.CD-23-0954",
+    "10.1038/s41698-022-00311-6"
+  ]
+}

@@ -1,0 +1,9 @@
+cell_line,condition,parent_IC50_nM,condition_IC50_nM,parent_over_condition,source
+MCF7,abemaciclib_resistant_on_500nM_abemaciclib,266.6,45.0,5.924444444444445,Dietrich2024 Fig 4A
+MCF7,abemaciclib_fulvestrant_resistant_on_500nM_abemaciclib_100nM_fulvestrant,266.6,23.4,11.393162393162395,Dietrich2024 Fig 4A
+MCF7,fulvestrant_resistant_on_100nM_fulvestrant,266.6,3466.0,0.07691863819965379,Dietrich2024 Fig 4A
+MCF7,parent_concurrent_500nM_abemaciclib,266.6,515.3,0.5173685231903746,Dietrich2024 Fig 4A
+T47D,abemaciclib_resistant_on_500nM_abemaciclib,360.5,7.4,48.71621621621621,Dietrich2024 Fig 4A
+T47D,abemaciclib_fulvestrant_resistant_on_500nM_abemaciclib_100nM_fulvestrant,360.5,7.6,47.434210526315795,Dietrich2024 Fig 4A
+T47D,fulvestrant_resistant_on_100nM_fulvestrant,360.5,106.2,3.394538606403013,Dietrich2024 Fig 4A
+T47D,parent_concurrent_500nM_abemaciclib,360.5,332.2,1.0851896447922937,Dietrich2024 Fig 4A
