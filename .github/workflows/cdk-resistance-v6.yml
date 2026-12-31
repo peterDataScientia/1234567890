@@ -1,0 +1,31 @@
+name: CDK resistance scenarios v6
+on:
+  push:
+    paths: ['.github/workflows/cdk-resistance-v6.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  simulate:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
+          pip install "$(dirname "$(find /tmp/he2020 -name pyproject.toml -print -quit)")"
+      - run: python SystemsBiology/CDK_specific/resistance_v6.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resistance-v6
+          path: SystemsBiology/CDK_specific/resistance_v6/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f SystemsBiology/CDK_specific/resistance_v6/
+          git diff --cached --quiet || git commit -m 'Save resistance scenario results v6'
+          git push origin HEAD:main
