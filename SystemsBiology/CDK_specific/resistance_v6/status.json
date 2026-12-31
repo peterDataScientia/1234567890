@@ -1,0 +1,8 @@
+{
+  "rows": 1080,
+  "contrasts": 180,
+  "max_solver_error": 1.3419354502275382e-05,
+  "calibrated": false,
+  "validated": false,
+  "interpretation": "Hypothetical fixed phenotypes, not measured resistant cell lines. Multipliers are scenario assumptions, not conversion of RNA fold change to catalytic activity. No adaptive resistance dynamics, PK or toxicity."
+}
