@@ -1,0 +1,28 @@
+variable,shape,status
+Cellnum_E210nM,"(3, 8)",normalized replicates; audited
+Cellnum_E2dep,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_ICI100nM,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_ICI500nM,"(4, 8)",normalized replicates; audited
+Cellnum_E210nM_palbo250nM,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_palbo500nM,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_palbo1uM,"(3, 8)",normalized replicates; audited
+Cellnum_E2dep_ICI100nM,"(3, 8)",normalized replicates; audited
+Cellnum_E2dep_palbo100nM,"(3, 8)",normalized replicates; audited
+Cellnum_Alter_E210nM_palbo250nM_E2dep,"(3, 8)",normalized replicates; audited
+Cellnum_Alter_E210nM_palbo500nM_E210nM_ICI500nM,"(3, 8)",normalized replicates; audited
+Cellnum_Alter_E210nM_palbo750nM_E210nM_ICI500nM,"(3, 8)",normalized replicates; audited
+Cellnum_Alter_E210nM_palbo750nM_overlap_E210nM_ICI500nM,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_Abema500nM,"(3, 8)",normalized replicates; audited
+Cellnum_E210nM_Abema300nM,"(3, 8)",normalized replicates; audited
+Cellnum_Long10week,nested,excluded: separate protocol or endpoint
+Cellnum_E210nM_day11,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIpalbo_ICI200nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIpalbo_palbo50nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIpalbo_palbo100nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIpalbo_palbo300nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIabema_ICI200nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIabema_abema50nM,"(3,)",excluded: separate protocol or endpoint
+Cellnum_synergy_ICIabema_abema100nM,"(3,)",excluded: separate protocol or endpoint
+protein.mat:MonoAlter,nested,mean/SEM summaries; excluded from cell transfer
+protein.mat:meanval,nested,mean/SEM summaries; excluded from cell transfer
+protein.mat:semval,nested,mean/SEM summaries; excluded from cell transfer
