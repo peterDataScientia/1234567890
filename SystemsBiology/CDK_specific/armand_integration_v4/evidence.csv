@@ -1,0 +1,21 @@
+source,cell_line,condition,observable,value,unit,cohort,role
+Fig1F,MCF7,resistant withdrawal,reporter-defined proliferating,96,percent,unaligned,calibration_candidate
+Fig1G,MCF7,resistant palbociclib 1uM,reporter-defined proliferating,91,percent,unaligned,calibration_candidate
+Fig1H,MCF7,resistant withdrawal,reporter-defined proliferating,98,percent,mitosis_aligned,descriptive_overlapping_subset
+Fig1I,MCF7,resistant palbociclib 1uM,reporter-defined proliferating,88,percent,mitosis_aligned,descriptive_overlapping_subset
+Fig1S1A,MCF7,parental,S-phase IC50,0.5,uM,dose_response,calibration_candidate
+Fig1S1A,MCF7,resistant,S-phase IC50,6.5,uM,dose_response,calibration_candidate
+Fig1S1A,T47D,parental,S-phase IC50,0.1,uM,dose_response,external_candidate
+Fig1S1A,T47D,resistant,S-phase IC50,2.9,uM,dose_response,external_candidate
+Fig1S1A,CAMA1,parental,S-phase IC50,0.07,uM,dose_response,external_candidate
+Fig1S1A,CAMA1,resistant,S-phase IC50,6.2,uM,dose_response,external_candidate
+Fig1S3A,MCF7,parental,normalized CDK6 protein,1,relative,immunoblot,descriptive
+Fig1S3A,MCF7,resistant,normalized CDK6 protein,4.6,relative,immunoblot,descriptive
+Fig1S3C,MCF7,parental,reporter-defined proliferating,98,percent,KO_experiment,descriptive
+Fig1S3D,MCF7,resistant WT palbociclib 1uM,reporter-defined proliferating,68,percent,KO_experiment,descriptive
+Fig1S3E,MCF7,resistant CDK6 KO palbociclib 1uM,reporter-defined proliferating,70,percent,KO_experiment,descriptive
+GSE279160,MCF7,combined vs palbo fulv,CDK2 log2FC,0.41331021,log2FC,RNAseq,descriptive
+GSE279160,MCF7,combined vs palbo fulv,CCNE1 log2FC,0.66340082,log2FC,RNAseq,descriptive
+GSE279160,MCF7,combined vs palbo fulv,CCNE2 log2FC,0.71411912,log2FC,RNAseq,descriptive
+GSE279160,MCF7,combined vs palbo fulv,E2F targets NES,-2.063494,NES,RNAseq,descriptive
+GSE279160,MCF7,combined vs palbo fulv,G2M checkpoint NES,-2.204869,NES,RNAseq,descriptive
