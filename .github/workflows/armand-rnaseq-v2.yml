@@ -1,0 +1,73 @@
+name: Armand RNA-seq v2
+on:
+  push:
+    paths: ['.github/workflows/armand-rnaseq-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analyze:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: armand-resources-v1
+          run-id: 52995991524
+          github-token: ${{ github.token }}
+          path: acquisition
+      - run: |
+          cd acquisition
+          sha256sum -c SHA256SUMS > /tmp/checksums.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-bioc-deseq2
+      - run: |
+          mkdir -p report
+          cp /tmp/checksums.txt report/
+          cat > /tmp/analyze.R <<'RS'
+          library(DESeq2)
+          x <- read.delim(gzfile("acquisition/GSE279160/GSE279160_countmatrix.txt.gz"),check.names=FALSE)
+          expected <- c("Discontinue.1","Discontinue.2","INX.Fulv.1","INX.Fulv.2","Palbo.Fulv.1","Palbo.Fulv.2","Palbo.INX.Fulv.1","Palbo.INX.Fulv.2")
+          stopifnot(identical(names(x)[-1],expected))
+          m <- as.matrix(x[,-1]); stopifnot(all(is.finite(m)),all(m>=0),all(m==round(m)))
+          genes <- as.character(x[[1]])
+          rownames(m) <- make.unique(genes)
+          meta <- data.frame(group=factor(rep(c("Discontinued","INX_Fulv","Palbo_Fulv","Combined"),each=2)),row.names=expected)
+          write.csv(cbind(meta,library_size=colSums(m)), "report/samples.csv")
+          keep <- rowSums(m>=10)>=2
+          d <- DESeqDataSetFromMatrix(m[keep,],meta,~group)
+          d <- DESeq(d,quiet=TRUE)
+          write.csv(data.frame(sample=colnames(d),size_factor=sizeFactors(d)),"report/size_factors.csv",row.names=FALSE)
+          v <- varianceStabilizingTransformation(d,blind=TRUE)
+          write.csv(cor(assay(v)),"report/sample_correlation.csv")
+          pc <- prcomp(t(assay(v)))
+          write.csv(cbind(meta,pc$x),"report/pca.csv")
+          write.csv(summary(pc)$importance,"report/pca_variance.csv")
+          targets <- c("CDK2","CDK4","CDK6","CCNE1","CCNE2","RB1","E2F1")
+          idx <- which(genes[keep] %in% targets)
+          write.csv(data.frame(gene=genes[keep][idx],counts(d,normalized=TRUE)[idx,,drop=FALSE]),"report/target_normalized.csv")
+          pairs <- list(c("INX_Fulv","Discontinued"),c("Palbo_Fulv","Discontinued"),c("Combined","Discontinued"),c("Combined","Palbo_Fulv"),c("Combined","INX_Fulv"))
+          selected <- list()
+          for(p in pairs){
+            z <- as.data.frame(results(d,contrast=c("group",p),alpha=.05))
+            z$gene <- genes[keep]
+            nm <- paste(p,collapse="_vs_")
+            write.csv(z,paste0("report/",nm,".csv"))
+            selected[[nm]] <- cbind(contrast=nm,z[idx,])
+            cat(nm," FDR<0.05:",sum(z$padj<.05,na.rm=TRUE),"\n")
+          }
+          write.csv(do.call(rbind,selected),"report/target_DE.csv",row.names=FALSE)
+          print(do.call(rbind,selected))
+          cat("Input rows:",nrow(m)," Retained:",sum(keep)," Duplicate gene labels:",sum(duplicated(genes)),"\n")
+          capture.output(sessionInfo(),file="report/sessionInfo.txt")
+          writeLines(c("Two biological replicates per group; exploratory inference.","Duplicate gene labels retained with unique row IDs; not aggregated.","Discontinued is not naive parental control.","No kinase activity inference or ODE fitting.","Pathway enrichment deferred until gene-set provenance is verified."),"report/limitations.txt")
+          RS
+          cp /tmp/analyze.R report/
+          Rscript /tmp/analyze.R
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: armand-rnaseq-v2
+          path: report/
