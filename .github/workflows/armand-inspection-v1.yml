@@ -1,0 +1,48 @@
+name: Armand data inspection v1
+on:
+  push:
+    paths: ['.github/workflows/armand-inspection-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: armand-resources-v1
+          run-id: 52995991524
+          github-token: ${{ github.token }}
+          path: acquisition
+      - run: |
+          cd acquisition
+          sha256sum -c SHA256SUMS
+          mkdir -p ../report
+          python3 - <<'PY'
+          import gzip,pathlib,json,csv,re
+          p=pathlib.Path('GSE279160')
+          out=pathlib.Path('../report')
+          meta=gzip.open(p/'GSE279160_series_matrix.txt.gz','rt').read()
+          lines=[l for l in meta.splitlines() if l.startswith('!Sample_') or l.startswith('!Series_title')]
+          (out/'metadata.txt').write_text('\n'.join(lines))
+          soft=gzip.open(p/'GSE279160_family.soft.gz','rt').read()
+          (out/'sample_soft.txt').write_text('\n'.join(l for l in soft.splitlines() if l.startswith(('^SAMPLE','!Sample_title','!Sample_characteristics_ch1','!Sample_source_name_ch1'))))
+          with gzip.open(p/'GSE279160_countmatrix.txt.gz','rt') as f:
+              header=f.readline().rstrip('\n')
+              rows=[l.rstrip('\n') for l in f if l.strip()]
+          genes=['CDK2','CDK4','CDK6','CCNE1','CCNE2','RB1','E2F1']
+          hits=[l for l in rows if any(re.search(r'(?<![A-Za-z0-9_])'+g+r'(?![A-Za-z0-9_])',l) for g in genes)]
+          (out/'selected_gene_rows.tsv').write_text(header+'\n'+'\n'.join(hits)+'\n')
+          summary=dict(header=header,n_data_rows=len(rows),first_rows=rows[:3],matched_gene_rows=len(hits),gene_symbols=genes,model_fit=False,raw_counts_not_kinase_activity=True)
+          (out/'summary.json').write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          print((out/'sample_soft.txt').read_text())
+          print('Selected gene rows:',*hits,sep='\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armand-inspection-v1
+          path: report/
