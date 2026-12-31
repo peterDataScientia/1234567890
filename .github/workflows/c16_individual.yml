@@ -1,0 +1,77 @@
+name: C16 individual candidate audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c16_individual.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p archive audits/C16/individual
+          gh release download chembl37-msc-svr-52309916336 -p '*.tar' -p SHA256SUMS.txt -p summary.csv -D archive
+          (cd archive && sha256sum -c SHA256SUMS.txt)
+      - run: |
+          python - <<'PY'
+          import csv,gzip,tarfile,glob,math,json
+          from pathlib import Path
+          policies={'P00':(0,0,0),'P50':(.5234127684582095,.37673551127815497,.3375635134003572),'P80':(1.023023827349978,.7698961934031754,.7201813314254158),'P90':(1.4112580972720936,1.0267060746826568,.8819954439786326),'P95':(1.7887680561565664,1.3097570352937145,1.015955128481774)}
+          ads=[0,.3,.4,.5,.6]
+          stats={(p,a):[0,0,0,0] for p in policies for a in ads}
+          total=unseen=0; shards=set(); provenance=[]; candidates=[]
+          for f in sorted(glob.glob('archive/*.tar')):
+              with tarfile.open(f) as t:
+                  for m in t.getmembers():
+                      if m.name.endswith('_summary.json'):
+                          provenance.append(json.load(t.extractfile(m)))
+                      if not m.name.endswith('.csv.gz'):continue
+                      assert m.name not in shards
+                      shards.add(m.name)
+                      with gzip.open(t.extractfile(m),'rt') as h:
+                          for r in csv.DictReader(h):
+                              total+=1
+                              if r['unseen']!='True':continue
+                              unseen+=1
+                              x,y,z=(float(r[g+'_SVR']) for g in ['CDK2','CDK4','CDK6'])
+                              ad=float(r['AD_min'])
+                              d=(x-6,y-6,min(x,y)-z-1)
+                              assert all(math.isfinite(v) for v in (*d,ad))
+                              if ad>=.3 and min(d)>=0:
+                                  candidates.append(dict(r,**{p:all(v>=w for v,w in zip(d,b)) for p,b in policies.items()}))
+                              for p,b in policies.items():
+                                  k=1 if all(v>=w for v,w in zip(d,b)) else 2 if any(v< -w for v,w in zip(d,b)) else 3
+                                  for a in ads:
+                                      if ad>=a:stats[p,a][0]+=1;stats[p,a][k]+=1
+          assert len(shards)==56 and total==2778087 and unseen==2774921,(len(shards),total,unseen)
+          assert [stats['P00',a][1] for a in ads]==[113,26,0,0,0]
+          out=Path('audits/C16/individual')
+          with (out/'policy_counts.csv').open('w') as h:
+              w=csv.writer(h);w.writerow(['policy','AD','within_AD','qualified','below','borderline','outside_AD','retention_vs_P00'])
+              for (p,a),(n,q,b,c) in stats.items():
+                  assert n==q+b+c
+                  ref=stats['P00',a][1]
+                  w.writerow([p,a,n,q,b,c,unseen-n,q/ref if ref else ''])
+          (out/'provenance.json').write_text(json.dumps({'release':'chembl37-msc-svr-52309916336','total':total,'unseen':unseen,'policies':policies,'source_manifests':provenance,'warning':'Exploratory error buffers; calibration and baseline provenance not established.'},indent=2))
+          assert len(candidates)==26
+          candidates.sort(key=lambda r:float(r['SVR_fold']),reverse=True)
+          with (out/'individual_candidates.csv').open('w') as h:
+              w=csv.DictWriter(h,fieldnames=list(candidates[0]));w.writeheader();w.writerows(candidates)
+          print((out/'individual_candidates.csv').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c16-individual
+          path: audits/C16/individual/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f audits/C16/individual
+          git commit -m "Archive C16 individual candidate policies"
+          git pull --rebase
+          git push
