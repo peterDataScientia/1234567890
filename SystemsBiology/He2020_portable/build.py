@@ -24,7 +24,7 @@ np.savetxt(out/'parameters.csv',np.column_stack([names,p]),fmt='%s',delimiter=',
 for a,b in [('12800870/rsif20200339_si_003.m','E2ICIpalbo_model.m'),('12800855/rsif20200339_si_004.m','E2ICIpalbo_assignval.m'),('12800867/rsif20200339_si_005.xml','original.sbml.xml'),('12800873/rsif20200339_si_007.xlsx','original_ensemble.xlsx')]:shutil.copyfile(src/a,out/b)
 shutil.copyfile(Path(__file__).with_name('model.py'),pkg/'__init__.py')
 shutil.copyfile(Path(__file__).with_name('README.md'),out/'README.md')
-(out/'pyproject.toml').write_text('[build-system]\nrequires=["setuptools>=68"]\nbuild-backend="setuptools.build_meta"\n[project]\nname="he2020-portable"\nversion="0.1.0"\ndependencies=["numpy","scipy"]\n[tool.setuptools.package-data]\nhe2020=["model.json"]\n')
+(out/'pyproject.toml').write_text('[build-system]\nrequires=["setuptools>=68"]\nbuild-backend="setuptools.build_meta"\n[project]\nname="he2020-portable"\nversion="0.1.1"\ndescription="Portable mechanistic systems biology model adapted from He et al. (2020)"\nauthors=[{name="Anthony Peter", email="anthony.pete@udsm.ac.tz"}]\ndependencies=["numpy","scipy"]\n[tool.setuptools.package-data]\nhe2020=["model.json"]\n')
 import sys
 sys.path.insert(0,str(out))
 from he2020 import load_model
@@ -36,7 +36,7 @@ for v in variants:
  r=load_model(v).simulate(days=7,palbociclib=1)
  assert np.isfinite(r['cell']).all()
 (out/'sha256.json').write_text(json.dumps({str(f.relative_to(out)):hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob('*') if f.is_file() and '__pycache__' not in str(f)},indent=2))
-with zipfile.ZipFile(out.parent/'he2020-portable-v0.1.0.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(out.parent/'he2020-portable-v0.1.1.zip','w',zipfile.ZIP_DEFLATED) as z:
  for f in out.rglob('*'):
   if f.is_file() and '__pycache__' not in str(f):z.write(f,f.relative_to(out))
 print('Python smoke tests PASS')
