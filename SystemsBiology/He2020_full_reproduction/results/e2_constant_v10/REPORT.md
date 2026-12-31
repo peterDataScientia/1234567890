@@ -1,0 +1,4 @@
+# Figure 8b constant estrogen diagnostic v10
+Two predeclared hypotheses use the unchanged deposited E2dep1 (pre-exchange) or E2dep2 (post-exchange) concentration throughout each estrogen-deprivation phase. The medium-change switch is disabled only for these diagnostic phases. E2 repletion, palbociclib dose, 7-day alternating schedule, resistance equations, initial state, and all parameter values are frozen. Both use the v9 uncapped long-term hypothesis. The original phase and global clock exponential results are included as comparators.
+
+The 177 independently extracted plotted points are descriptive reconstruction references, not independent experimental validation. No concentration is optimized to those points. If a hypothesis agrees, it is a plausible numerical reconstruction rather than proof of undocumented author code. Original model, data, prior outputs, and locked holdouts are unchanged. Graphical stroke resolution is not biological uncertainty.
