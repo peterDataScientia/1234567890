@@ -1,0 +1,22 @@
+scope,omitted_replicate,aggregation,scale,model,n_means,n_replicate_rows,rmse,mae,bias
+original_primary_all,none,mean,Time-dependent GR value,gompertz_frozen,64,139,2.4696647887690193,0.5689330685933578,-0.43765253005770827
+original_primary_all,none,mean,Time-dependent GR value,original_logistic,64,139,2.4638827683871884,0.5641052512414435,-0.43458989537442244
+original_primary_all,none,mean,Time-dependent GR value,recalibrated_logistic,64,139,2.466668795747145,0.5657846780883582,-0.4373155356178957
+posthoc_robust_all,none,median,Time-dependent GR value,gompertz_frozen,64,139,0.39018669981349036,0.21321008560600374,-0.08382124880770825
+posthoc_robust_all,none,median,Time-dependent GR value,original_logistic,64,139,0.37965895591295235,0.2085815302288973,-0.0807586141244224
+posthoc_robust_all,none,median,Time-dependent GR value,recalibrated_logistic,64,139,0.38353574680673486,0.2100895292591448,-0.08348425436789571
+posthoc_growth_rate_ratio_all,none,mean,ratio,gompertz_frozen,64,139,0.400133223739255,0.2168623880653029,-0.08838041906853086
+posthoc_growth_rate_ratio_all,none,mean,ratio,original_logistic,64,139,0.39252226654900535,0.21293840505393985,-0.08611430476449108
+posthoc_growth_rate_ratio_all,none,mean,ratio,recalibrated_logistic,64,139,0.3957131997213659,0.2143357823416952,-0.08851086434514403
+posthoc_common_grid_leave_one_out,none,mean,Time-dependent GR value,gompertz_frozen,35,105,3.3341398478872364,0.9122873507687057,-0.7995048478019847
+posthoc_common_grid_leave_one_out,none,mean,Time-dependent GR value,original_logistic,35,105,3.326468161500293,0.9046223841213116,-0.7936965923144472
+posthoc_common_grid_leave_one_out,none,mean,Time-dependent GR value,recalibrated_logistic,35,105,3.3301814727013106,0.9072556333978936,-0.7973490464865216
+posthoc_common_grid_leave_one_out,2,mean,Time-dependent GR value,gompertz_frozen,35,70,4.911778154469208,1.2110897599284163,-1.0920855906591276
+posthoc_common_grid_leave_one_out,2,mean,Time-dependent GR value,original_logistic,35,70,4.904862504456037,1.203593023273735,-1.08627733517159
+posthoc_common_grid_leave_one_out,2,mean,Time-dependent GR value,recalibrated_logistic,35,70,4.908308859431815,1.2061335551601182,-1.0899297893436646
+posthoc_common_grid_leave_one_out,3,mean,Time-dependent GR value,gompertz_frozen,35,70,0.5326129704435547,0.27024060200529715,-0.13372791923055616
+posthoc_common_grid_leave_one_out,3,mean,Time-dependent GR value,original_logistic,35,70,0.5186947292272989,0.26330171259801133,-0.1279196637430185
+posthoc_common_grid_leave_one_out,3,mean,Time-dependent GR value,recalibrated_logistic,35,70,0.5235099660615256,0.26534464164581134,-0.13157211791509293
+posthoc_common_grid_leave_one_out,4,mean,Time-dependent GR value,gompertz_frozen,35,70,4.999299119824549,1.2820037015466281,-1.1727010335162704
+posthoc_common_grid_leave_one_out,4,mean,Time-dependent GR value,original_logistic,35,70,4.992215761298189,1.2746169624565211,-1.166892778028733
+posthoc_common_grid_leave_one_out,4,mean,Time-dependent GR value,recalibrated_logistic,35,70,4.995751665956006,1.277164092231119,-1.1705452322008074
