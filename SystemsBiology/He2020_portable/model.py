@@ -41,3 +41,60 @@ class Model:
         result=dict(zip(['cMyc','cyclinD1_total','ER_total','p21_total','ppRb','Rb_total','cell'],obs/obs[:,0,None]))
         return dict(time_h=np.concatenate(ts),states=x,**result)
 def load_model(variant='original_logistic'):return Model(variant)
+
+def banner(color=True):
+    """Display package identity, affiliation and scientific attribution."""
+    import textwrap
+    from importlib.metadata import version, PackageNotFoundError
+    try:
+        v = version("he2020-portable")
+    except PackageNotFoundError:
+        v = "0.1.1"
+    width = 78
+    def line(s="", tone="", center=False):
+        s = s.center(width) if center else "  " + s.ljust(width-2)
+        print("║" + (tone + s + "\033[0m" if color and tone else s) + "║")
+    def rule(left="╠", right="╣"):
+        print(left + "═"*width + right)
+    def section(s):
+        rule()
+        line(s, "\033[1;34m", True)
+        rule()
+    def paragraph(s):
+        for part in textwrap.wrap(s, width-4):
+            line(part)
+        line()
+    rule("╔","╗")
+    line("He2020 PORTABLE", "\033[1;34m", True)
+    line("Version " + v, "", True)
+    line("COMPUTATIONAL SYSTEMS BIOLOGY FRAMEWORK", "\033[1;34m", True)
+    section("DEVELOPER INFORMATION")
+    for s in [
+        "Developer   : Anthony Peter",
+        "Maintainer  : Anthony Peter",
+        "Department  : Department of Chemistry",
+        "College     : Mkwawa University College of Education (MUCE)",
+        "University  : University of Dar es Salaam (UDSM)",
+        "Location    : Iringa, Tanzania",
+        "Email       : anthony.pete@udsm.ac.tz",
+    ]:
+        line(s, "\033[36m")
+    section("PACKAGE SUMMARY")
+    paragraph("He2020 Portable is a computational systems biology framework designed for mechanistic modeling and simulation of breast cancer cell proliferation, estrogen receptor signaling, cell cycle regulation, and pharmacological responses to endocrine therapy and CDK4/6 inhibition.")
+    paragraph("The framework integrates ordinary differential equation (ODE) modeling, numerical simulation, alternative cell growth formulations, and exploratory drug resistance modeling.")
+    paragraph("It provides a portable and reproducible computational environment for investigating treatment response, dose-dependent effects, and cellular signaling dynamics, supporting research in systems pharmacology, computational oncology, and mathematical biology.")
+    section("RESEARCH APPLICATIONS")
+    for s in ["Computational Systems Biology","Systems Pharmacology","Computational Oncology","Mathematical Biology","Pharmacodynamic Modeling","Drug Resistance Modeling"]:
+        line("• " + s)
+    section("TECHNICAL INFORMATION")
+    for s in ["Programming Language : Python","Dependencies         : NumPy, SciPy","Numerical Solver     : Backward Differentiation Formula (BDF)","Original Parameters  : 59","Original ODE States  : 14","Model Variants       : 4","Supported Formats    : Python, JSON, MATLAB, SBML"]:
+        line(s)
+    section("ACKNOWLEDGEMENTS AND SCIENTIFIC ATTRIBUTION")
+    paragraph("The developer gratefully acknowledges He et al. (2020) for their foundational mathematical model and publicly available research materials, which provided the scientific basis for the development of He2020 Portable.")
+    paragraph("This package adapts and extends the original framework through portable Python implementation, numerical simulation, alternative growth formulations, and exploratory drug resistance modeling.")
+    line("Publication DOI            : 10.1098/rsif.2020.0339")
+    line("Original Materials License : CC BY 4.0")
+    section("RESEARCH DISCLAIMER")
+    paragraph("This software is intended for scientific research and educational purposes. Computational predictions do not constitute clinical evidence or recommendations for patient treatment.")
+    line("NOT CLINICALLY VALIDATED", "\033[1;33m", True)
+    rule("╚","╝")
