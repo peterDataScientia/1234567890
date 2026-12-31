@@ -1,0 +1,45 @@
+name: Hafner2019 public data audit v14
+on:
+  push:
+    paths:
+      - '.github/workflows/hafner2019-audit-v14.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hafner2019-audit-v14
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/He2020_full_reproduction
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests openpyxl
+      - name: Acquire and inspect public data only
+        run: python SystemsBiology/He2020_full_reproduction/audit_hafner2019_v14.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hafner-data-audit-v14
+          path: SystemsBiology/He2020_full_reproduction/results/hafner_data_audit_v14
+          retention-days: 7
+      - name: Archive provenance and availability only
+        if: success()
+        run: |
+          path=SystemsBiology/He2020_full_reproduction/results/hafner_data_audit_v14
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- "$path"
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_full_reproduction/results/hafner_data_audit_v14/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Archive Hafner2019 access audit v14'
+          git push origin HEAD:main
