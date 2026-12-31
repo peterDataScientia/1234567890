@@ -1,0 +1,2 @@
+lower_uM,upper_uM,effective_E2_uM,molecular_mse,lower_mse,upper_mse,fit_points,objective_evaluations,exitflag,iterations,res_analytic_max_abs_error
+2.3e-05,9.6676e-05,3.10155317997562e-05,0.000527766079469747,0.000864815650156516,0.0289148390624964,118,12,1,9,5.04692862154932e-09
