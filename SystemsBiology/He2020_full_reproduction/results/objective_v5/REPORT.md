@@ -1,0 +1,1 @@
+Four predeclared training-only diagnostics: deposited versus raw replicate mean/SD and script day5 versus workbook day6. No refitting or holdout selection. Published Eq 2.7 uses SD of three replicates. Figure S3 approximate support is not an optimization target. Saved ensemble grid used; baseline discrepancy from direct integration is reported.
