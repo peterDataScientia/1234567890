@@ -1,4 +1,5 @@
-# He2020 portable v0.1.0
+# He2020 portable v0.1.1
+Portable Package Developer and Maintainer: Anthony Peter (anthony.pete@udsm.ac.tz).
 Source: He et al. (2020), DOI 10.1098/rsif.2020.0339. Original deposited materials CC BY 4.0; retain attribution. Adapted Python implementation and growth variants are research reconstructions, not clinically validated.
 Install from extracted archive: python -m pip install .
 Python: from he2020 import load_model; r=load_model().simulate(days=7,palbociclib=1)
