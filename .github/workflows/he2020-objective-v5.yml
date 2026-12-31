@@ -1,0 +1,30 @@
+name: He2020 raw objective audit v5
+on:
+  push:
+    paths: ['.github/workflows/he2020-objective-v5.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/He2020_full_reproduction
+            SystemsBiology/He2020_matlab/results
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pandas scipy matplotlib
+      - run: python SystemsBiology/He2020_full_reproduction/objective_v5.py
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -f SystemsBiology/He2020_full_reproduction/results/objective_v5
+          git commit -m "Save raw objective audit v5"
+          git pull --rebase origin main
+          git push origin HEAD:main
