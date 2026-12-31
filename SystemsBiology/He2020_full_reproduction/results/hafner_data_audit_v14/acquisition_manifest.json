@@ -1,0 +1,90 @@
+{
+  "article_doi": "10.1016/j.chembiol.2019.05.005",
+  "pmcid": "PMC6936329",
+  "catalogue": "https://lincs.hms.harvard.edu/hafner-mills-etal-2019/index.html",
+  "terms": "https://lincs.hms.harvard.edu/terms/index.html",
+  "attribution": "Hafner et al. 2019; HMS LINCS; NIH P50-GM107618, U54 CA225088, U54 HL127365",
+  "utc": "2026-12-31T12:43:17.515587+00:00",
+  "metadata": {
+    "syn18488097": {
+      "id": "syn18488097",
+      "name": "TableS6_TimeDepGRvalues.tsv",
+      "versionNumber": 2,
+      "concreteType": "org.sagebionetworks.repo.model.FileEntity",
+      "parentId": "syn18488085"
+    },
+    "syn18488094": {
+      "id": "syn18488094",
+      "name": "TableS6_GRvalues_panel.tsv",
+      "versionNumber": 2,
+      "concreteType": "org.sagebionetworks.repo.model.FileEntity",
+      "parentId": "syn18488085"
+    }
+  },
+  "downloads": [
+    {
+      "label": "syn18488097_metadata",
+      "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn18488097",
+      "status": "downloaded",
+      "bytes": 401,
+      "sha256": "5082b4b7f9ae995f52c4952a95b4a155df2af8d87492ce4c4e0f69e009b3c55c",
+      "http_status": 200,
+      "content_type": "application/json;charset=UTF-8"
+    },
+    {
+      "label": "syn18488097_file",
+      "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn18488097/file?redirect=true",
+      "status": "http_error",
+      "bytes": 0,
+      "sha256": null,
+      "http_status": 403,
+      "content_type": "application/json;charset=UTF-8"
+    },
+    {
+      "label": "syn18488094_metadata",
+      "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn18488094",
+      "status": "downloaded",
+      "bytes": 400,
+      "sha256": "c3b8805f620b5cccc7f1d46bc90737171e4a86636ec71c027fa711bef6ab56f7",
+      "http_status": 200,
+      "content_type": "application/json;charset=UTF-8"
+    },
+    {
+      "label": "syn18488094_file",
+      "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn18488094/file?redirect=true",
+      "status": "http_error",
+      "bytes": 0,
+      "sha256": null,
+      "http_status": 403,
+      "content_type": "application/json;charset=UTF-8"
+    },
+    {
+      "label": "europepmc_med_xml",
+      "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/MED/31178407/fullTextXML",
+      "status": "http_error",
+      "bytes": 0,
+      "sha256": null,
+      "http_status": 404,
+      "content_type": "application/json"
+    },
+    {
+      "label": "europepmc_pmc_xml",
+      "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6936329/fullTextXML",
+      "status": "failed",
+      "bytes": 0,
+      "sha256": null,
+      "error_type": "ReadTimeout"
+    },
+    {
+      "label": "europepmc_supplementary",
+      "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6936329/supplementaryFiles",
+      "status": "failed",
+      "bytes": 0,
+      "sha256": null,
+      "error_type": "ReadTimeout"
+    }
+  ],
+  "schemas": [],
+  "raw_archived": false,
+  "reason": "Unrestricted redistribution not confirmed; metadata and hashes only. No outcomes used in model fitting."
+}
