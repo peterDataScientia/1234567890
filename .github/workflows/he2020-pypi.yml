@@ -37,7 +37,7 @@ jobs:
           assert m["Name"] == "he2020-portable" and m["Version"] == "0.1.2"
           assert m["Author"] == "Anthony Peter"
           assert m["Author-email"] == "anthony.pete@udsm.ac.tz"
-          assert m["Summary"] and m["License"] and m["Project-URL"]
+          assert 0 < len(m["Summary"]) <= 512 and m["License"] and m["Project-URL"]
           model = he2020.load_model()
           control = model.simulate(days=7)["cell"][-1]
           treated = model.simulate(days=7, palbociclib=1)["cell"][-1]
