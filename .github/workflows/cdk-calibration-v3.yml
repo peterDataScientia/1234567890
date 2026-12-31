@@ -1,0 +1,29 @@
+name: CDK BrdU calibration v3
+on:
+  push:
+    paths: ['.github/workflows/cdk-calibration-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  profile:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy
+      - run: python SystemsBiology/CDK_specific/calibrate_v3.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-calibration-v3
+          path: SystemsBiology/CDK_specific/calibration_v3/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f SystemsBiology/CDK_specific/calibration_v3/
+          git diff --cached --quiet || git commit -m 'Save exploratory BrdU calibration profile'
+          git push origin HEAD:main
