@@ -1,0 +1,9 @@
+gene,resistant,parent,fold_change,p_value_as_reported,source
+CDK2,LetR1,MCF7/S0.5,2.68,3.2x10-7,Al-Qasem2022 Table S3
+CDK2,LetR3,MCF7/S0.5,3.22,1.3x10-7,Al-Qasem2022 Table S3
+CDK6,LetR1,MCF7/S0.5,2.02,0.0109,Al-Qasem2022 Table S3
+CDK6,LetR3,MCF7/S0.5,2.09,0.0011,Al-Qasem2022 Table S3
+CDK4,LetR1,MCF7/S0.5,1.2,0.0348,Al-Qasem2022 Table S3
+CDK4,LetR3,MCF7/S0.5,1.33,0.0284,Al-Qasem2022 Table S3
+CCNE1 (Cyclin E1),LetR1,MCF7/S0.5,4.71,1.5x10-10,Al-Qasem2022 Table S3
+CCNE1 (Cyclin E1),LetR3,MCF7/S0.5,5.07,1.2x10-10,Al-Qasem2022 Table S3

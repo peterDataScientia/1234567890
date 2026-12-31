@@ -1,0 +1,13 @@
+cell_line,knockdown,palbociclib_nM,mean,endpoint,precision,source,role
+MCF7-WT,siNT,0,1.0,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siNT,100,0.28,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siNT,250,0.14,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4,0,0.21,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4,100,0.04,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4,250,0.03,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK6,0,0.6,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK6,100,0.12,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK6,250,0.06,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4+siCDK6,0,0.03,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4+siCDK6,100,0.01,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately
+MCF7-WT,siCDK4+siCDK6,250,0.03,relative BrdU incorporation,approximate digitization,Kumarasamy2021 Fig 2A PDF p20,candidate calibration; map proliferation and RNAi efficiency separately

@@ -1,0 +1,15 @@
+{
+  "archive_sha256": "2be3e539fb1bc14c45cb1cdf2263326ed17af7241265fb321b34620df011c0ec",
+  "archive_files": 25,
+  "unique_files": 24,
+  "workbooks": 7,
+  "crc_pass": true,
+  "model_fit": false,
+  "raw_data_redistributed": false,
+  "knockdown_points_approximate": 12,
+  "cellular_ic50_points": 10,
+  "biochemical_potency_points": 8,
+  "kinome_selected_points": 7,
+  "combination_index_points": 28,
+  "resistance_expression_points": 8
+}

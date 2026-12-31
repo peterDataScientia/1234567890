@@ -1,0 +1,8 @@
+drug,target_complex,concentration_nM,mean_percent_inhibition,technology,source,role
+INX-315,CDK2/cyclin A,100,100,ZLYTE,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK2/cyclin A1,100,94,LanthaScreen Binding,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK2/cyclin E1,100,98,LanthaScreen Binding,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK2/cyclin O,100,98,LanthaScreen Binding,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK4/cyclin D1,100,24,Adapta,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK4/cyclin D3,100,22,Adapta,Dietrich2024 Table S2,single concentration; different assay technologies
+INX-315,CDK6/cyclin D1,100,15,Adapta,Dietrich2024 Table S2,single concentration; different assay technologies

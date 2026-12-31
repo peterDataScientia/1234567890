@@ -1,0 +1,11 @@
+cell_line,condition,drug,days,IC50,unit,biological_replicates,technical_replicates_per_biological,source,role
+MCF7,parent_DMSO,INX-315,7,266.6,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+T47D,parent_DMSO,INX-315,7,360.5,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+MCF7,abemaciclib_resistant_on_500nM_abemaciclib,INX-315,7,45.0,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+T47D,abemaciclib_resistant_on_500nM_abemaciclib,INX-315,7,7.4,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+MCF7,abemaciclib_fulvestrant_resistant_on_500nM_abemaciclib_100nM_fulvestrant,INX-315,7,23.4,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+T47D,abemaciclib_fulvestrant_resistant_on_500nM_abemaciclib_100nM_fulvestrant,INX-315,7,7.6,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+MCF7,fulvestrant_resistant_on_100nM_fulvestrant,INX-315,7,3466.0,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+T47D,fulvestrant_resistant_on_100nM_fulvestrant,INX-315,7,106.2,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+MCF7,parent_concurrent_500nM_abemaciclib,INX-315,7,515.3,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background
+T47D,parent_concurrent_500nM_abemaciclib,INX-315,7,332.2,nM,2,6,Dietrich2024 Fig 4A,candidate validation; distinct treatment background

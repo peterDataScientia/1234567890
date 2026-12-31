@@ -1,0 +1,9 @@
+drug,target_complex,IC50,qualifier,unit,source,role
+INX-315,CDK2/cyclin E1,0.6,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+INX-315,CDK2/cyclin A2,2.5,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+INX-315,CDK4/cyclin D1,126,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+INX-315,CDK6/cyclin D3,349,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+PF-07104091,CDK2/cyclin E1,2.4,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+PF-07104091,CDK2/cyclin A2,7.4,=,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+PF-07104091,CDK4/cyclin D1,1000,>,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
+PF-07104091,CDK6/cyclin D3,1000,>,nM,Dietrich2024 Fig S1C,biochemical potency prior; not intracellular occupancy
