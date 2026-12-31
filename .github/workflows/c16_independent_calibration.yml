@@ -1,0 +1,123 @@
+name: C16 independent scaffold calibration audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c16_independent_calibration.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install scikit-learn==1.8.0 numpy==2.3.5 pandas==2.2.3 rdkit==2025.09.4
+      - run: |
+          python -u - <<'PY'
+          import hashlib,json,math,os
+          from pathlib import Path
+          import numpy as np,pandas as pd
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.svm import SVR
+          out=Path('audits/C16/independent_calibration');out.mkdir(parents=True,exist_ok=True)
+          targets=['CDK2','CDK4','CDK6']
+          levels=[0.80,0.90,0.95]
+          params=json.loads(Path('audits/C16/baseline_buffer/provenance.json').read_text())['params']
+          def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          files={};data={};features={}
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=False)
+          for t in targets:
+              ds=f'files/{t}_provisional_model_ready.csv';hs=f'CDK_pilot_results/{t}_test_predictions.csv';fs=f'audits/C13_fingerprints/locked_folds/{t}.csv';ms=f'CDK_pilot_results/{t}_SVR.joblib'
+              for f in [ds,hs,fs,ms]:files[f]=sha(f)
+              d=pd.read_csv(ds);h=pd.read_csv(hs,usecols=['SMILES']);d=d[~d.SMILES.isin(h.SMILES)].copy()
+              f=pd.read_csv(fs);f=f[f.k==4]
+              d=d.merge(f[['SMILES','group','fold']],on='SMILES',validate='one_to_one')
+              assert len(d)==len(f)==dict(CDK2=1653,CDK4=1074,CDK6=660)[t]
+              assert d.SMILES.is_unique and d.group.notna().all() and d.fold.nunique()==4
+              assert not set(d.SMILES)&set(h.SMILES)
+              d=d.sort_values('SMILES').reset_index(drop=True)
+              data[t]=d
+              mols=[Chem.MolFromSmiles(s) for s in d.SMILES];assert all(m is not None for m in mols)
+              features[t]=np.stack([gen.GetFingerprintAsNumPy(m) for m in mols])
+          files['audits/C16/baseline_buffer/provenance.json']=sha('audits/C16/baseline_buffer/provenance.json')
+          def qabs(y,p,level):
+              e=np.sort(np.abs(np.asarray(y)-np.asarray(p)));k=math.ceil((len(e)+1)*level)
+              return float(e[k-1]) if k<=len(e) else float('inf')
+          def fit(t,folds,test,cal):
+              d=data[t];i=~np.isin(folds,[test,cal]);c=folds==cal;v=folds==test
+              assert i.any() and c.any() and v.any()
+              assert not set(d.group[i])&set(d.group[c]) and not set(d.group[i])&set(d.group[v]) and not set(d.group[c])&set(d.group[v])
+              m=SVR(**params[t]).fit(features[t][i],d.pIC50.to_numpy()[i])
+              def table(mask):
+                  z=d.loc[mask,['SMILES','pIC50']].copy();z['predicted']=m.predict(features[t][mask]);return z.set_index('SMILES')
+              return table(c),table(v),int(i.sum())
+          def join(ds):
+              j=pd.concat([ds[t].add_suffix('_'+t) for t in targets],axis=1,join='inner')
+              for z in ['pIC50','predicted']:j[z]=j[[z+'_CDK2',z+'_CDK4']].min(axis=1)-j[z+'_CDK6']
+              return j
+          rows=[];records=[]
+          def summarize(c,v,label,design,fold,ntrain,threshold):
+              assert len(c)>0 and len(v)>0
+              for lev in levels:
+                  q=qabs(c.pIC50,c.predicted,lev)
+                  y=v.pIC50.to_numpy();p=v.predicted.to_numpy();lo=p-q;hi=p+q
+                  covered=(y>=lo)&(y<=hi);above=lo>=threshold;below=hi<threshold;border=~(above|below);truth=y>=threshold
+                  rows.append(dict(design=design,target=label,test_fold=fold,nominal=lev,n_train=ntrain,n_cal=len(c),n_test=len(v),half_width=q,covered=int(covered.sum()),above=int(above.sum()),below=int(below.sum()),borderline=int(border.sum()),observed_above=int(truth.sum()),false_above=int((above&~truth).sum()),false_below=int((below&truth).sum())))
+                  for s,yy,pp,ll,hh,cv in zip(v.index,y,p,lo,hi,covered):
+                      records.append(dict(design=design,target=label,test_fold=fold,nominal=lev,SMILES=s,experimental=yy,predicted=pp,lower=ll,upper=hh,covered=bool(cv)))
+          # Primary: unchanged historical target-specific folds; one cyclic calibration fold per test fold.
+          for t in targets:
+              d=data[t];f=d.fold.to_numpy();order=sorted(np.unique(f))
+              for k,test in enumerate(order):
+                  cal=order[(k+1)%4];c,v,n=fit(t,f,test,cal)
+                  summarize(c,v,t,'locked_target_folds',int(test),n,6)
+          # Additional joint diagnostic: synchronize development-only scaffold groups across all targets.
+          # This is NOT a replacement for the original folds. No target's held-out labels are read.
+          combined=pd.concat([d[['SMILES','group']] for d in data.values()])
+          assert combined.groupby('SMILES').group.nunique().max()==1,'inconsistent grouping'
+          foldmap={g:int(hashlib.sha256(('C16-joint-v1|'+str(g)).encode()).hexdigest(),16)%4 for g in combined.group.unique()}
+          joint_folds={t:data[t].group.map(foldmap).to_numpy() for t in targets}
+          for test in range(4):
+              cal=(test+1)%4;cs={};vs={};ns={}
+              for t in targets:cs[t],vs[t],ns[t]=fit(t,joint_folds[t],test,cal)
+              c=join(cs);v=join(vs)
+              summarize(c,v,'logJSF','synchronized_joint_development',test,min(ns.values()),1)
+              for lev in levels:
+                  q={t:qabs(cs[t].pIC50,cs[t].predicted,1-(1-lev)/3) for t in targets}
+                  p={t:v['predicted_'+t].to_numpy() for t in targets};y={t:v['pIC50_'+t].to_numpy() for t in targets}
+                  lo={t:p[t]-q[t] for t in targets};hi={t:p[t]+q[t] for t in targets}
+                  jslo=np.minimum(lo['CDK2'],lo['CDK4'])-hi['CDK6'];jshi=np.minimum(hi['CDK2'],hi['CDK4'])-lo['CDK6']
+                  cov=np.logical_and.reduce([(y[t]>=lo[t])&(y[t]<=hi[t]) for t in targets])
+                  above=(lo['CDK2']>=6)&(lo['CDK4']>=6)&(jslo>=1)
+                  below=(hi['CDK2']<6)|(hi['CDK4']<6)|(jshi<1)
+                  truth=(y['CDK2']>=6)&(y['CDK4']>=6)&(v.pIC50.to_numpy()>=1)
+                  rows.append(dict(design='synchronized_joint_development',target='joint_profile_bonferroni',test_fold=test,nominal=lev,n_train=min(ns.values()),n_cal=len(c),n_test=len(v),half_width=np.nan,covered=int(cov.sum()),above=int(above.sum()),below=int(below.sum()),borderline=int((~(above|below)).sum()),observed_above=int(truth.sum()),false_above=int((above&~truth).sum()),false_below=int((below&truth).sum())))
+          df=pd.DataFrame(rows);df.to_csv(out/'fold_metrics.csv',index=False)
+          pd.DataFrame(records).to_csv(out/'intervals.csv',index=False)
+          assert all(df[(df.design=='locked_target_folds')&(df.target==t)&(df.nominal==0.9)].n_test.sum()==len(data[t]) for t in targets)
+          assert df[(df.target=='logJSF')&(df.nominal==0.9)].n_test.sum()==197
+          agg=df.groupby(['design','target','nominal'],as_index=False).agg(n_test=('n_test','sum'),covered=('covered','sum'),min_half_width=('half_width','min'),max_half_width=('half_width','max'),median_half_width=('half_width','median'),above=('above','sum'),below=('below','sum'),borderline=('borderline','sum'),observed_above=('observed_above','sum'),false_above=('false_above','sum'),false_below=('false_below','sum'))
+          agg['empirical_coverage']=agg.covered/agg.n_test
+          agg['false_discovery_fraction']=agg.false_above/agg.above.replace(0,np.nan)
+          agg['false_omission_fraction']=agg.false_below/agg.below.replace(0,np.nan)
+          agg.to_csv(out/'summary.csv',index=False)
+          assert all(sha(p)==s for p,s in files.items())
+          (out/'provenance.json').write_text(json.dumps(dict(run=os.environ.get('GITHUB_RUN_ID'),commit=os.environ.get('GITHUB_SHA'),input_sha256=files,params=params,nominal_levels=levels,method='split conformal absolute residual finite sample order statistic; disjoint scaffold groups; cyclic calibration fold',limitations=['scaffold shift may invalidate exchangeability; report empirical coverage, not guaranteed coverage','diagnostic fits use two folds; calibration does not directly validate interval widths for the unchanged full-training final models','pooled outer-fold diagnostics are not independent replicates','joint profile may have no observed positives; false discovery fraction undefined when no confident positives','no selection threshold change; no screening predictions used to choose interval widths'],holdouts='only SMILES identifiers read for exclusion; no holdout response values used',joint_grouping='deterministic hash of existing scaffold group; development-only diagnostic',joint_bonferroni='three marginal intervals at 1-(1-level)/3; joint bounds conservative under the required assumptions'),indent=2,allow_nan=False))
+          print(agg.to_string(index=False),flush=True)
+          
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c16-independent-calibration
+          path: audits/C16/independent_calibration/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f audits/C16/independent_calibration
+          git commit -m "Archive C16 independent scaffold calibration audit"
+          git pull --rebase
+          git push
