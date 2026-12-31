@@ -1,0 +1,83 @@
+name: Publish He2020 Portable to PyPI
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/he2020-pypi.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: he2020-pypi-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy scipy openpyxl build twine ipython
+      - run: python SystemsBiology/He2020_portable/build.py
+      - run: python -m build --outdir "$RUNNER_TEMP/pypi-dist" SystemsBiology/He2020_portable/dist
+      - run: python -m twine check --strict "$RUNNER_TEMP/pypi-dist/"*
+      - run: python -m pip install "$RUNNER_TEMP/pypi-dist/"*.whl
+      - name: Verify installed wheel, numerical output, metadata, and Jupyter banner
+        run: |
+          python - <<'PY'
+          import math
+          from importlib.metadata import metadata
+          from unittest.mock import patch
+          from IPython.core.interactiveshell import InteractiveShell
+          import he2020
+          m = metadata("he2020-portable")
+          assert m["Name"] == "he2020-portable" and m["Version"] == "0.1.2"
+          assert m["Author"] == "Anthony Peter"
+          assert m["Author-email"] == "anthony.pete@udsm.ac.tz"
+          assert m["Summary"] and m["License"] and m["Project-URL"]
+          model = he2020.load_model()
+          control = model.simulate(days=7)["cell"][-1]
+          treated = model.simulate(days=7, palbociclib=1)["cell"][-1]
+          assert abs(control - 23.406054) < .002
+          assert abs(treated - 3.626271) < .002
+          for variant in ("original_logistic", "recalibrated_logistic", "gompertz", "logistic_resistance"):
+              assert math.isfinite(he2020.load_model(variant).simulate(days=7, palbociclib=1)["cell"][-1])
+          s = InteractiveShell.instance()
+          s.run_line_magic("load_ext", "he2020")
+          s.run_line_magic("he2020", "show --no-color")
+          with patch("IPython.get_ipython", return_value=type("ZMQInteractiveShell", (), {})()), patch("IPython.display.display") as render:
+              he2020.show()
+              html = render.call_args.args[0].data
+              assert "Anthony Peter" in html and "0.1.2" in html and "<span" in html
+              assert chr(27) not in html
+          print("RELEASE GATE PASS", control, treated)
+          PY
+          python -m pip show he2020-portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: ${{ runner.temp }}/pypi-dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: he2020-portable-v0.1.2
+          path: SystemsBiology/He2020_portable/he2020-portable-v0.1.2.zip
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/he2020-portable/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
