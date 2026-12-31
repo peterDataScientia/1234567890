@@ -1,0 +1,1 @@
+Lowest cost vector chosen separately by each predeclared training-only objective. No holdout selection. Solid line is selected vector, not median. Grid is discrete; observed data comparison is not direct digitization of published solid lines. Original author vector identity remains unverified.
