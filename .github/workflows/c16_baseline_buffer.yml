@@ -1,0 +1,84 @@
+name: C16 baseline buffer grid
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c16_baseline_buffer.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install scikit-learn==1.8.0 numpy==2.3.5 pandas==2.2.3 rdkit==2025.09.4 joblib==1.5.3
+      - run: |
+          python - <<'PY'
+          import pandas as pd,numpy as np,json,joblib,hashlib
+          from pathlib import Path
+          from rdkit import Chem
+          from rdkit.Chem import rdFingerprintGenerator
+          from sklearn.svm import SVR
+          out=Path('audits/C16/baseline_buffer');out.mkdir(parents=True,exist_ok=True)
+          params=json.loads('{"CDK2":{"C":10,"cache_size":1024,"coef0":0,"degree":3,"epsilon":0.1,"gamma":0.02,"kernel":"rbf","max_iter":-1,"shrinking":true,"tol":0.001,"verbose":false},"CDK4":{"C":10,"cache_size":1024,"coef0":0,"degree":3,"epsilon":0.1,"gamma":0.01,"kernel":"rbf","max_iter":-1,"shrinking":true,"tol":0.001,"verbose":false},"CDK6":{"C":10,"cache_size":1024,"coef0":0,"degree":3,"epsilon":0.1,"gamma":0.01,"kernel":"rbf","max_iter":-1,"shrinking":true,"tol":0.001,"verbose":false}}')
+          gen=rdFingerprintGenerator.GetMorganGenerator(radius=2,fpSize=2048,includeChirality=False)
+          tables={}
+          for t,par in params.items():
+              d=pd.read_csv(f'files/{t}_provisional_model_ready.csv')
+              h=pd.read_csv(f'CDK_pilot_results/{t}_test_predictions.csv')
+              d=d[~d.SMILES.isin(h.SMILES)].copy()
+              assert len(d)=={'CDK2':1653,'CDK4':1074,'CDK6':660}[t]
+              f=pd.read_csv(f'audits/C13_fingerprints/locked_folds/{t}.csv')
+              f=f[f.k==4]
+              d=d.merge(f[['SMILES','group','fold']],on='SMILES',validate='one_to_one')
+              assert len(d)==len(f)
+              X=np.stack([gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(s)) for s in d.SMILES])
+              y=d.pIC50.to_numpy();p=np.full(len(d),np.nan)
+              for k in sorted(d.fold.unique()):
+                  i=d.fold!=k;j=~i
+                  assert not set(d.group[i]) & set(d.group[j])
+                  p[j]=SVR(**par).fit(X[i],y[i]).predict(X[j])
+              assert np.isfinite(p).all()
+              d['predicted']=p
+              tables[t]=d.set_index('SMILES')[['pIC50','predicted']]
+              d.to_csv(out/f'{t}_oof.csv',index=False)
+          j=pd.concat([d.add_suffix('_'+t) for t,d in tables.items()],axis=1,join='inner')
+          assert len(j)==197
+          for c in ['pIC50','predicted']:
+              j[c]=j[[c+'_CDK2',c+'_CDK4']].min(axis=1)-j[c+'_CDK6']
+          tables['logJSF']=j[['pIC50','predicted']]
+          j.to_csv(out/'joint_oof.csv')
+          rows=[];pol=[]
+          for q in [0]+list(range(10,100,5)):
+              b={t:float(np.quantile(abs(d.predicted-d.pIC50),q/100)) if q else 0 for t,d in tables.items()}
+              pol.append(dict(percentile=q,**b))
+              for t,d in tables.items():
+                  c=1 if t=='logJSF' else 6
+                  hi=d.predicted>=c+b[t];lo=d.predicted<c-b[t];truth=d.pIC50>=c
+                  a=int(hi.sum());z=int(lo.sum());n=len(d)
+                  rows.append(dict(percentile=q,target=t,buffer=b[t],n=n,above=a,below=z,borderline=n-a-z,FDP=float((~truth&hi).sum()/a) if a else None,FOP=float((truth&lo).sum()/z) if z else None,coverage=(a+z)/n))
+              ts=['CDK2','CDK4','logJSF']
+              p=np.column_stack([j.predicted_CDK2-6,j.predicted_CDK4-6,j.predicted-1])
+              y=np.column_stack([j.pIC50_CDK2-6,j.pIC50_CDK4-6,j.pIC50-1])
+              hi=(p>=np.array([b[t] for t in ts])).all(axis=1);lo=(p< -np.array([b[t] for t in ts])).any(axis=1);truth=(y>=0).all(axis=1)
+              a=int(hi.sum());z=int(lo.sum());n=len(j)
+              rows.append(dict(percentile=q,target='joint',n=n,above=a,below=z,borderline=n-a-z,FDP=float((~truth&hi).sum()/a) if a else None,FOP=float((truth&lo).sum()/z) if z else None,coverage=(a+z)/n))
+          pd.DataFrame(rows).to_csv(out/'metrics.csv',index=False)
+          pd.DataFrame(pol).to_csv(out/'buffers.csv',index=False)
+          (out/'provenance.json').write_text(json.dumps({'params':params,'config_commit':'0c8bae75e35e9f414ebb54ae014c8e51c68ca38e','folds':'locked four-fold per target; cross-target exposure possible','calibration':'descriptive development OOF; not independent calibration'},indent=2))
+          print(pd.DataFrame(rows).to_string(index=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c16-baseline-buffer
+          path: audits/C16/baseline_buffer/
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f audits/C16/baseline_buffer
+          git commit -m "Archive baseline C16 percentile grid"
+          git pull --rebase
+          git push
