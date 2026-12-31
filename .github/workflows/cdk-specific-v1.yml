@@ -1,0 +1,31 @@
+name: CDK specific v1
+on:
+  push:
+    paths: ['.github/workflows/cdk-specific-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
+          pip install /tmp/he2020
+          python SystemsBiology/CDK_specific/simulate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-specific-v1
+          path: SystemsBiology/CDK_specific/results/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f SystemsBiology/CDK_specific/results/
+          git commit -m 'Save CDK flux sensitivity results'
+          git push origin HEAD:main
