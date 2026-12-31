@@ -98,3 +98,8 @@ def banner(color=True):
     paragraph("This software is intended for scientific research and educational purposes. Computational predictions do not constitute clinical evidence or recommendations for patient treatment.")
     line("NOT CLINICALLY VALIDATED", "\033[1;33m", True)
     rule("╚","╝")
+
+
+def show(color=True):
+    """Display the complete package information banner."""
+    return banner(color=color)
