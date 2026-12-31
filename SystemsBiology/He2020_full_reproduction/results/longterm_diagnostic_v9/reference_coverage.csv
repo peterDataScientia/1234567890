@@ -1,0 +1,13 @@
+regimen,observable,count,min,max
+alternate_E2dep_palbo,cell,59,1,59
+alternate_E2dep_palbo,cyclinD1_total,59,1,59
+alternate_E2dep_palbo,ppRb,59,1,59
+alternate_ICI_palbo,cell,59,1,59
+alternate_ICI_palbo,cyclinD1_total,59,1,59
+alternate_ICI_palbo,ppRb,59,1,59
+continuous_no_resistance,cell,59,1,59
+continuous_no_resistance,cyclinD1_total,59,1,59
+continuous_no_resistance,ppRb,59,1,59
+continuous_resistance,cell,38,1,38
+continuous_resistance,cyclinD1_total,59,1,59
+continuous_resistance,ppRb,59,1,59
