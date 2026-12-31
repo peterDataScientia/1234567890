@@ -103,3 +103,19 @@ def banner(color=True):
 def show(color=True):
     """Display the complete package information banner."""
     return banner(color=color)
+
+
+def load_ipython_extension(ipython):
+    """Register the He2020 Jupyter line magic."""
+    def he2020_magic(line):
+        args = line.strip().split()
+        if args in ([], ["show"], ["banner"]):
+            return banner()
+        if args == ["show", "--no-color"]:
+            return banner(color=False)
+        raise ValueError("Usage: %he2020 show [--no-color]")
+    ipython.register_magic_function(he2020_magic, magic_kind="line", magic_name="he2020")
+
+
+def unload_ipython_extension(ipython):
+    ipython.magics_manager.magics["line"].pop("he2020", None)
