@@ -1,0 +1,13 @@
+observable,condition,reference_rows,first_day,last_day
+cell,alternate_E2dep_palbo,24,10,59
+cell,alternate_ICI_palbo,24,10,59
+cell,continuous_no_resistance,16,30,59
+cell,continuous_resistance,48,10,35
+cyclinD1_total,alternate_E2dep_palbo,24,10,59
+cyclinD1_total,alternate_ICI_palbo,24,10,59
+cyclinD1_total,continuous_no_resistance,24,10,59
+cyclinD1_total,continuous_resistance,72,10,59
+ppRb,alternate_E2dep_palbo,24,10,59
+ppRb,alternate_ICI_palbo,24,10,59
+ppRb,continuous_no_resistance,20,20,59
+ppRb,continuous_resistance,72,10,59
