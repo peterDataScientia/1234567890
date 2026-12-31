@@ -1,0 +1,81 @@
+name: Armand RNA-seq v3
+on:
+  push:
+    paths: ['.github/workflows/armand-rnaseq-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: armand-rnaseq-v2
+          run-id: 53028867182
+          github-token: ${{ github.token }}
+          path: de
+      - uses: actions/download-artifact@v4
+        with:
+          name: armand-resources-v1
+          run-id: 52995991524
+          github-token: ${{ github.token }}
+          path: acquisition
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install 'gseapy==1.1.8' 'pandas<3' 'numpy<3'
+          mkdir -p report
+          url=https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2025.1.Hs/h.all.v2025.1.Hs.symbols.gmt
+          curl -fL --retry 2 --max-time 90 "$url" -o /tmp/hallmark.gmt
+          echo "$url" > report/geneset_source.txt
+          sha256sum /tmp/hallmark.gmt >> report/geneset_source.txt
+          pip freeze > report/environment.txt
+          cat > /tmp/audit.py <<'PY'
+          import pandas as pd, numpy as np, pathlib, gseapy as gp, shutil
+          out=pathlib.Path('report')
+          raw=pd.read_csv('acquisition/GSE279160/GSE279160_countmatrix.txt.gz',sep='\t')
+          gene=raw.iloc[:,0]
+          dup=gene.duplicated(keep=False)
+          raw.loc[dup].to_csv(out/'duplicate_labels.csv',index=False)
+          print('Duplicate rows:',int(dup.sum()),'Distinct duplicate labels:',gene[dup].nunique())
+          for name in ['samples','size_factors','pca','pca_variance','sample_correlation']:
+              p=pathlib.Path('de')/(name+'.csv')
+              shutil.copy(p,out/p.name)
+              print(name,p.read_text())
+          sets={}
+          for line in pathlib.Path('/tmp/hallmark.gmt').read_text().splitlines():
+              a=line.split('\t')
+              sets[a[0]]=a[2:]
+          assert len(sets)==50
+          allres=[]
+          for p in sorted(pathlib.Path('de').glob('*_vs_*.csv')):
+              d=pd.read_csv(p)
+              d=d.loc[d.gene.notna() & np.isfinite(d.stat)].copy()
+              # Exclude all ambiguous labels from original count matrix, not just retained rows.
+              d=d.loc[~d.gene.isin(set(gene[dup]))]
+              assert not d.gene.duplicated().any()
+              ranks=d[['gene','stat']].sort_values(['stat','gene'],ascending=[False,True])
+              print(p.stem,'ranked unique genes',len(ranks))
+              r=gp.prerank(rnk=ranks,gene_sets=sets,min_size=15,max_size=500,permutation_num=1000,seed=2027,threads=2,outdir=None,verbose=False)
+              z=r.res2d.copy()
+              z.insert(0,'contrast',p.stem)
+              allres.append(z)
+          assert len(allres)==5
+          z=pd.concat(allres,ignore_index=True)
+          z.to_csv(out/'hallmark_all.csv',index=False)
+          targets=['HALLMARK_E2F_TARGETS','HALLMARK_G2M_CHECKPOINT','HALLMARK_ESTROGEN_RESPONSE_EARLY','HALLMARK_ESTROGEN_RESPONSE_LATE','HALLMARK_MYC_TARGETS_V1','HALLMARK_P53_PATHWAY']
+          q=z[z.Term.isin(targets)]
+          q.to_csv(out/'hallmark_focus.csv',index=False)
+          print(q[['contrast','Term','NES','NOM p-val','FDR q-val']].to_string(index=False))
+          PY
+          cp /tmp/audit.py report/
+          python /tmp/audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: armand-rnaseq-v3
+          path: report/
