@@ -49,13 +49,14 @@ def banner(color=True):
     try:
         v = version("he2020-portable")
     except PackageNotFoundError:
-        v = "0.1.1"
+        v = "0.1.2"
     width = 78
+    rows = []
     def line(s="", tone="", center=False):
         s = s.center(width) if center else "  " + s.ljust(width-2)
-        print("║" + (tone + s + "\033[0m" if color and tone else s) + "║")
+        rows.append(("║", s, "║", tone))
     def rule(left="╠", right="╣"):
-        print(left + "═"*width + right)
+        rows.append((left, "═"*width, right, ""))
     def section(s):
         rule()
         line(s, "\033[1;34m", True)
@@ -98,6 +99,27 @@ def banner(color=True):
     paragraph("This software is intended for scientific research and educational purposes. Computational predictions do not constitute clinical evidence or recommendations for patient treatment.")
     line("NOT CLINICALLY VALIDATED", "\033[1;33m", True)
     rule("╚","╝")
+    import sys
+    try:
+        from IPython import get_ipython
+        from IPython.display import HTML, display
+        notebook = type(get_ipython()).__name__ == "ZMQInteractiveShell"
+    except ImportError:
+        notebook = False
+    if notebook:
+        from html import escape
+        styles = {"\033[1;34m": "color:#2563eb;font-weight:bold", "\033[36m": "color:#0891b2", "\033[1;33m": "color:#b45309;font-weight:bold"}
+        rendered = []
+        for left, value, right, tone in rows:
+            middle = escape(value)
+            if color and tone in styles:
+                middle = '<span style="' + styles[tone] + '">' + middle + "</span>"
+            rendered.append(escape(left) + middle + escape(right))
+        display(HTML('<pre style="font-family:monospace;white-space:pre;overflow-x:auto;line-height:1.35">' + "\n".join(rendered) + "</pre>"))
+    else:
+        use_color = color and getattr(sys.stdout, "isatty", lambda: False)()
+        for left, value, right, tone in rows:
+            print(left + (tone + value + "\033[0m" if use_color and tone else value) + right)
 
 
 def show(color=True):
