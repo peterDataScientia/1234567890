@@ -1,0 +1,12 @@
+{
+  "rows": 1350,
+  "baseline": 23.406118429066417,
+  "weight_range": [
+    0.41000000000000003,
+    0.84
+  ],
+  "max_solver_error": 9.94305869994605e-06,
+  "full_ode_calibrated": false,
+  "independent_validation": false,
+  "interpretation": "Conditional scenario envelope, not statistical uncertainty. Empirical BrdU weight transfer is an unvalidated assumption. Direct flux inhibition, no PK or toxicity."
+}
