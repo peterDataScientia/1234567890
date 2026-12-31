@@ -1,0 +1,21 @@
+{
+  "source": "Hafner et al. 2019 doi:10.1016/j.chembiol.2019.05.005; HMS LINCS/Synapse syn18488097, syn18488094; NIH P50-GM107618 U54 CA225088 U54 HL127365",
+  "input_sha256": {
+    "TableS6_TimeDepGRvalues.tsv": "67de6ffe58906a8284bec48f13736e7f91e019c36c275874c1f0f6d27d1a4d9e",
+    "TableS6_GRvalues_panel.tsv": "99033569a79b57e42aeeec743c9020bd7f88e44d6b7480a28e45723ca26dcc17"
+  },
+  "predictions_sha256": "d9f0f4ef26cb62ff671ca5905edf95422163cbaf588016489e32efddb86020d3",
+  "time_dependent_MCF7_palbo_rows": 139,
+  "panel_MCF7_palbo_rows": 9,
+  "time_dependent_unique_dose_time": 64,
+  "replicate_ids": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "primary_dose": 3.1623,
+  "primary_window": "centered48 (time label assumption, earliest time 24h; authors describe 48h intervals but label alignment not confirmed)",
+  "sensitivity": "centered vs trailing on same >=48 h rows; do not select the better after seeing results",
+  "scope": "GR, not cell-count comparison. Assay/hormone conditions differ. 3.1623 uM exceeds He2020 calibration dose. Means weighted equally, repeated measurements correlated, descriptive only. Original raw files stay local. No fit. No statistical or clinical superiority claims."
+}
