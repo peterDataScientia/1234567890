@@ -1,0 +1,76 @@
+{
+  "run": "52904981228",
+  "commit": "b045a69224b414ce0715e38383502dc4931b672f",
+  "input_sha256": {
+    "files/CDK2_provisional_model_ready.csv": "771fdc4ad5d44862aaa04116fc71b9c4b6495cc402926b7ef83683ca59464995",
+    "CDK_pilot_results/CDK2_test_predictions.csv": "e6836dc4b2a833a09e288551e630056e08a2c8e6536e270f76e3b01d2cb562df",
+    "audits/C13_fingerprints/locked_folds/CDK2.csv": "b9b366ad914046f4d8bac17f8f000eaceb91b743aed5c6fbf7fe7575c0f217d7",
+    "CDK_pilot_results/CDK2_SVR.joblib": "778b742ac00eefc57ef51e32af44e0ea09c01a4f176dde92e74ee38940716af5",
+    "files/CDK4_provisional_model_ready.csv": "31d53a3afd796dac71d72f92498bc162e0dc0a7be960b8b4f5ba6b8dbbf647b2",
+    "CDK_pilot_results/CDK4_test_predictions.csv": "b6104b73b66f7f69455091896fa6cb075184ab28c2adafd54c0d4f766493b623",
+    "audits/C13_fingerprints/locked_folds/CDK4.csv": "d342a68e1e5fc96b88e430740fbfcc0f5f59858068b0511ab0dcee2a5f07ecf4",
+    "CDK_pilot_results/CDK4_SVR.joblib": "64c850e0b79e40cde7eabe0dfd269143434c7dcf0a852a2e84fe207c315230a2",
+    "files/CDK6_provisional_model_ready.csv": "6bcc496cd44334b862ffcb7be917b9e05858140bcd34b284cf53b930a74f2bc9",
+    "CDK_pilot_results/CDK6_test_predictions.csv": "9f8544a10cc3e4250eecdde637ec84a54522f80393b4b252358b7c4074bbc90e",
+    "audits/C13_fingerprints/locked_folds/CDK6.csv": "4711d77a025ee808c352ec53a0e412754cfc5e17b9870ec759c078c41cda6f48",
+    "CDK_pilot_results/CDK6_SVR.joblib": "4d8bded6f31ad2a3a53a64d6912504f3078f88121ab7c5a32a5e922c9c4f42eb",
+    "audits/C16/baseline_buffer/provenance.json": "5e48904f34175633d8f6987cceae00407a402b8693b1589fdbc7358335eb1bf5"
+  },
+  "params": {
+    "CDK2": {
+      "C": 10,
+      "cache_size": 1024,
+      "coef0": 0,
+      "degree": 3,
+      "epsilon": 0.1,
+      "gamma": 0.02,
+      "kernel": "rbf",
+      "max_iter": -1,
+      "shrinking": true,
+      "tol": 0.001,
+      "verbose": false
+    },
+    "CDK4": {
+      "C": 10,
+      "cache_size": 1024,
+      "coef0": 0,
+      "degree": 3,
+      "epsilon": 0.1,
+      "gamma": 0.01,
+      "kernel": "rbf",
+      "max_iter": -1,
+      "shrinking": true,
+      "tol": 0.001,
+      "verbose": false
+    },
+    "CDK6": {
+      "C": 10,
+      "cache_size": 1024,
+      "coef0": 0,
+      "degree": 3,
+      "epsilon": 0.1,
+      "gamma": 0.01,
+      "kernel": "rbf",
+      "max_iter": -1,
+      "shrinking": true,
+      "tol": 0.001,
+      "verbose": false
+    }
+  },
+  "nominal_levels": [
+    0.8,
+    0.9,
+    0.95
+  ],
+  "method": "split conformal absolute residual finite sample order statistic; disjoint scaffold groups; cyclic calibration fold",
+  "limitations": [
+    "scaffold shift may invalidate exchangeability; report empirical coverage, not guaranteed coverage",
+    "diagnostic fits use two folds; calibration does not directly validate interval widths for the unchanged full-training final models",
+    "pooled outer-fold diagnostics are not independent replicates",
+    "joint profile may have no observed positives; false discovery fraction undefined when no confident positives",
+    "no selection threshold change; no screening predictions used to choose interval widths"
+  ],
+  "holdouts": "only SMILES identifiers read for exclusion; no holdout response values used",
+  "joint_grouping": "deterministic hash of existing scaffold group; development-only diagnostic",
+  "joint_bonferroni": "three marginal intervals at 1-(1-level)/3; joint bounds conservative under the required assumptions"
+}
