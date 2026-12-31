@@ -1,0 +1,6 @@
+source,url,cell_lines,perturbation,endpoint,numerical_data_status
+Herrera-Abreu 2016,https://aacrjournals.org/cancerres/article/76/8/2301/616546/Early-Adaptation-and-Acquired-Resistance-to-CDK4-6,MCF7;T47D,CDK2 siRNA with or without palbociclib,BrdU;cell area;pRB,figures identified; raw unverified
+CDK4/6 autophagy 2017,https://pmc.ncbi.nlm.nih.gov/articles/PMC5490269/,MCF7;T47D,individual and combined CDK4 CDK6 knockdown,growth;Supplementary Fig 1,figures identified; raw unverified
+p21 dissociation 2021,https://pmc.ncbi.nlm.nih.gov/articles/pmid/34099663/,MCF7;T47D,palbociclib,p21 kinase co-IP,source data unverified
+INX-315 2024,https://pmc.ncbi.nlm.nih.gov/articles/PMC10905675/,MCF7;T47D,selective CDK2 inhibition parental and resistant,drug response,source data unverified
+RB independent CDK2 inhibition 2026,https://pmc.ncbi.nlm.nih.gov/articles/PMC13626184/,MCF7;T47D;other HR positive lines,selective CDK2 dual CDK46 triple CDK246 and RB depletion,pRB;dose response,source data unverified
