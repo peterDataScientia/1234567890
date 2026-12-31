@@ -1,0 +1,11 @@
+# Hafner GR normalization audit v16
+
+Implemented and executed locally against user-supplied TSV with its verified SHA256 and v15 MATLAB forecasts; no model fitting. Primary v15 results preserved. No raw data redistributed.
+
+Hafner 2016 introduces centered time-dependent GR intervals, DOI 10.1038/nmeth.3853 (https://pmc.ncbi.nlm.nih.gov/articles/PMC4887336/). Hafner 2019 explicitly specifies 48-hour windows for Fig 7a, DOI 10.1016/j.chembiol.2019.05.005. Thus t±24 h is supported and is the primary interpretation, although exact deposited time label convention has not been independently confirmed. The denominator is log2 of untreated cell-count fold change over the interval. If it is near zero the ratio becomes unstable. GR > 1 is permitted (https://www.grcalculator.org/grcalculator/); high values alone do not establish experimental error.
+
+Nine of fourteen GR values >5 across all 3054 rows are clustered at MCF7 replicate 3, 96h, across palbociclib, ribociclib, abemaciclib. The pattern is consistent with a common assay/normalization influence but cannot prove low control growth, nor whether plates/controls were shared across drugs. The deposited TSVs and official HMS LINCS catalogue describe normalized GR/dead-cell fractions, not time-matched counts per well for those controls; no absolute count reconstruction is possible from GR alone. No evidence sufficient to exclude any row. Request matched DMSO and treated nuclear counts, plate identifiers, timepoints and actual normalization pipeline from authors if needed.
+
+Arithmetic mean primary results (64 dose-time means, 139 entries) preserved; median and mean log2(1+GR) sensitivity use all entries, with no model refit. Their lower RMSE is not a claim of better modeling, because the targets or scale changed. Leave-one-replicate-out comparison uses a fixed common grid of 35 conditions, 105 observations (reps 2–4); rep1 uses different time labels. All three omission scenarios reported. Omitting replicate3 markedly lowers RMSE, while omitting others increases it; exploratory influence diagnostic only, not a revised primary dataset. All models are close and original logistic remains prudent baseline, not evidence of novel superiority.
+
+Attribution: Hafner et al. (2019), HMS LINCS/Synapse syn18488097, NIH P50-GM107618 U54 CA225088 U54 HL127365.
