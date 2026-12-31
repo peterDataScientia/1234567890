@@ -1,0 +1,68 @@
+name: He2020 selected vectors v7
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-selected-vectors-v7.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-selected-vectors-v7
+  cancel-in-progress: false
+jobs:
+  extension:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/He2020_full_reproduction
+          filter: blob:none
+      - name: Stage deposited source and check frozen inputs
+        run: |
+          mkdir -p "$RUNNER_TEMP/he2020_native"
+          cp SystemsBiology/datasets/He2020/12800858/rsif20200339_si_002.m "$RUNNER_TEMP/he2020_native/he2020_main.m"
+          cp SystemsBiology/datasets/He2020/12800870/rsif20200339_si_003.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_model.m"
+          cp SystemsBiology/datasets/He2020/12800855/rsif20200339_si_004.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_assignval.m"
+          test -s SystemsBiology/He2020_full_reproduction/results/checkpoints/stage_06.mat
+          test -s SystemsBiology/He2020_full_reproduction/results/calibration/calibration_partition.csv
+          mkdir -p SystemsBiology/He2020_full_reproduction/results/selected_vectors_v7
+          sha256sum SystemsBiology/He2020_full_reproduction/results/checkpoints/stage_06.mat SystemsBiology/He2020_full_reproduction/results/calibration/calibration_partition.csv "$RUNNER_TEMP"/he2020_native/*.m > SystemsBiology/He2020_full_reproduction/results/selected_vectors_v7/input_sha256.txt
+      - uses: matlab-actions/setup-matlab@v3
+        id: setup
+        timeout-minutes: 6
+        with:
+          release: R2025b
+      - name: Sensitivity
+        timeout-minutes: 5
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath(fullfile(getenv('GITHUB_WORKSPACE'),'SystemsBiology','He2020_full_reproduction')); selected_vectors_v7('sensitivity')
+      - name: Resistance
+        timeout-minutes: 5
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath(fullfile(getenv('GITHUB_WORKSPACE'),'SystemsBiology','He2020_full_reproduction')); selected_vectors_v7('resistance')
+      - run: pip install numpy pandas matplotlib
+      - run: python SystemsBiology/He2020_full_reproduction/compare_selected_v7.py
+      - name: Preserve completed extension files
+        if: always()
+        run: |
+          path=SystemsBiology/He2020_full_reproduction/results/selected_vectors_v7
+          test -d "$path" || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- "$path"
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_full_reproduction/results/selected_vectors_v7/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Archive reconstructed cohort, uncertainty, sensitivity and resistance outputs'
+          for retry in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
