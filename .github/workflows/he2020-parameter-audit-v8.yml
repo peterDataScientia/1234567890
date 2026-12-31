@@ -1,0 +1,60 @@
+name: He2020 parameter audit v8
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-parameter-audit-v8.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-parameter-audit-v8
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/He2020_full_reproduction
+          filter: blob:none
+      - name: Stage unchanged sources and record hashes
+        run: |
+          mkdir -p "$RUNNER_TEMP/he2020_native"
+          cp SystemsBiology/datasets/He2020/12800858/rsif20200339_si_002.m "$RUNNER_TEMP/he2020_native/he2020_main.m"
+          cp SystemsBiology/datasets/He2020/12800870/rsif20200339_si_003.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_model.m"
+          cp SystemsBiology/datasets/He2020/12800855/rsif20200339_si_004.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_assignval.m"
+          out=SystemsBiology/He2020_full_reproduction/results/parameter_audit_v8
+          mkdir -p "$out"
+          sha256sum "$RUNNER_TEMP"/he2020_native/*.m SystemsBiology/datasets/He2020/12800873/rsif20200339_si_007.xlsx SystemsBiology/He2020_full_reproduction/results/objective_v5/training_rows.csv > "$out/input_sha256.txt"
+      - uses: matlab-actions/setup-matlab@v3
+        timeout-minutes: 6
+        with:
+          release: R2025b
+      - name: Nominal and nearest cohort audit
+        uses: matlab-actions/run-command@v3
+        timeout-minutes: 4
+        with:
+          command: addpath(fullfile(getenv('GITHUB_WORKSPACE'),'SystemsBiology','He2020_full_reproduction')); parameter_audit_v8
+      - run: pip install numpy pandas matplotlib
+      - run: python SystemsBiology/He2020_full_reproduction/compare_parameter_audit_v8.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: he2020-parameter-audit-v8
+          path: SystemsBiology/He2020_full_reproduction/results/parameter_audit_v8
+          retention-days: 7
+      - name: Preserve audit outputs
+        if: success()
+        run: |
+          path=SystemsBiology/He2020_full_reproduction/results/parameter_audit_v8
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- "$path"
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_full_reproduction/results/parameter_audit_v8/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Archive source-preserving parameter audit v8'
+          git push origin HEAD:main
