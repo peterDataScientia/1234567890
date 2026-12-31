@@ -1,0 +1,65 @@
+name: Armand experimental resources
+on:
+  push:
+    paths: ['.github/workflows/armand-data-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Retrieve GEO and code
+        shell: bash
+        run: |
+          mkdir -p acquisition/GSE279160 acquisition/code
+          cd acquisition
+          for repo in tjdtn5160/image-analysis-kim-2023 Kim-Yang-Lab/CDK4-6i_CDK7i_paper; do
+            name=${repo##*/}
+            if git clone --depth 1 "https://github.com/$repo.git" "code/$name"; then
+              git -C "code/$name" rev-parse HEAD >> code/commits.txt
+              echo "$repo $(git -C "code/$name" rev-parse HEAD)" >> provenance.txt
+              rm -rf "code/$name/.git"
+            else
+              echo "FAILED $repo" >> provenance.txt
+            fi
+          done
+          base=https://ftp.ncbi.nlm.nih.gov/geo/series/GSE279nnn/GSE279160
+          for item in matrix/GSE279160_series_matrix.txt.gz soft/GSE279160_family.soft.gz suppl/; do
+            name=${item##*/}
+            if [ -z "$name" ]; then name=supplement_index.html; fi
+            if curl -fL --retry 2 --max-time 120 "$base/$item" -o "GSE279160/$name"; then
+              echo "OK $base/$item" >> provenance.txt
+            else
+              echo "FAILED $base/$item" >> provenance.txt
+            fi
+          done
+          python3 - <<'PY'
+          import re, pathlib, urllib.request, urllib.parse
+          p=pathlib.Path('GSE279160/supplement_index.html')
+          if p.exists():
+              base='https://ftp.ncbi.nlm.nih.gov/geo/series/GSE279nnn/GSE279160/suppl/'
+              for name in sorted(set(re.findall(r'href="([^"]+)"',p.read_text()))):
+                  name=urllib.parse.unquote(name)
+                  if not re.fullmatch(r'GSE279160_[A-Za-z0-9_.-]+',name): continue
+                  url=base+urllib.parse.quote(name)
+                  try:
+                      with urllib.request.urlopen(url,timeout=60) as r:
+                          if int(r.headers.get('Content-Length','0'))>100_000_000: raise ValueError('size limit')
+                          data=r.read(100_000_001)
+                          if len(data)>100_000_000: raise ValueError('size limit')
+                      (p.parent/name).write_bytes(data)
+                      status='OK'
+                  except Exception as e: status='FAILED '+str(e)
+                  with open('provenance.txt','a') as f:f.write(status+' '+url+'\n')
+          PY
+          find GSE279160 code -type f -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          cat provenance.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: armand-resources-v1
+          path: acquisition/
+          retention-days: 7
