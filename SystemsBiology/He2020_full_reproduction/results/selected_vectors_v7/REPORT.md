@@ -1,0 +1,1 @@
+Training-selected sets 36 and 76 replayed with inherited Eq43 and resistance implementation. Digitized references approximate. Resistance schedule starts endocrine in alternating arms; exact author schedule and lowest-cost identity remain unverified. No holdout selection or fitting.
