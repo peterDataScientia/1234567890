@@ -1,0 +1,31 @@
+name: CDK mechanistic propagation v4
+on:
+  push:
+    paths: ['.github/workflows/cdk-propagation-v4.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  propagate:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
+          pip install "$(dirname "$(find /tmp/he2020 -name pyproject.toml -print -quit)")"
+      - run: python SystemsBiology/CDK_specific/propagate_v4.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cdk-propagation-v4
+          path: SystemsBiology/CDK_specific/propagation_v4/
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f SystemsBiology/CDK_specific/propagation_v4/
+          git diff --cached --quiet || git commit -m 'Save mechanistic scenario envelopes v4'
+          git push origin HEAD:main
