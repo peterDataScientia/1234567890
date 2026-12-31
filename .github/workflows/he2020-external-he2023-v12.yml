@@ -1,0 +1,61 @@
+name: He2020 frozen He2023 transfer v12
+on:
+  push:
+    paths:
+      - '.github/workflows/he2020-external-he2023-v12.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: he2020-external-he2023-v12
+  cancel-in-progress: false
+jobs:
+  frozen-transfer:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            SystemsBiology/datasets/He2020
+            SystemsBiology/datasets/He2023
+            SystemsBiology/He2020_full_reproduction
+          filter: blob:none
+      - name: Stage unchanged sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/he2020_native"
+          cp SystemsBiology/datasets/He2020/12800858/rsif20200339_si_002.m "$RUNNER_TEMP/he2020_native/he2020_main.m"
+          cp SystemsBiology/datasets/He2020/12800870/rsif20200339_si_003.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_model.m"
+          cp SystemsBiology/datasets/He2020/12800855/rsif20200339_si_004.m "$RUNNER_TEMP/he2020_native/E2ICIpalbo_assignval.m"
+          out=SystemsBiology/He2020_full_reproduction/results/external_he2023_v12
+          mkdir -p "$out"
+          sha256sum "$RUNNER_TEMP"/he2020_native/*.m SystemsBiology/He2020_full_reproduction/results/e2_inverse_v11/fit_summary.csv > "$out/frozen_input_sha256.txt"
+      - uses: matlab-actions/setup-matlab@v3
+        timeout-minutes: 6
+        with:
+          release: R2025b
+      - name: Frozen MATLAB forecasts (no He2023 outcomes)
+        uses: matlab-actions/run-command@v3
+        timeout-minutes: 4
+        with:
+          command: addpath(fullfile(getenv('GITHUB_WORKSPACE'),'SystemsBiology','He2020_full_reproduction')); external_he2023_v12
+      - run: pip install numpy scipy pandas matplotlib
+      - run: python SystemsBiology/He2020_full_reproduction/compare_external_he2023_v12.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: he2020-external-he2023-v12
+          path: SystemsBiology/He2020_full_reproduction/results/external_he2023_v12
+          retention-days: 7
+      - name: Archive v12 only
+        if: success()
+        run: |
+          path=SystemsBiology/He2020_full_reproduction/results/external_he2023_v12
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- "$path"
+          git diff --cached --name-only | python -c "import sys; assert all(x.startswith('SystemsBiology/He2020_full_reproduction/results/external_he2023_v12/') for x in sys.stdin.read().splitlines())"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Archive frozen He2023 external transfer v12'
+          git push origin HEAD:main
