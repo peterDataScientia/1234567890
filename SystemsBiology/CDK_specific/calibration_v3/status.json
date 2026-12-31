@@ -1,0 +1,21 @@
+{
+  "best_grid_w4": 0.7000000000000001,
+  "rmse": 0.017967997555428904,
+  "near_optimal_w4_range": [
+    0.41000000000000003,
+    0.84
+  ],
+  "rmse_tolerance": 0.01,
+  "parameters": [
+    0.9403976748503142,
+    0.9930098971022107,
+    4.222959012211517,
+    1.5121804495867748,
+    0.012615215545757391
+  ],
+  "all_converged": true,
+  "observations": 12,
+  "full_ode_calibrated": false,
+  "independent_validation": false,
+  "interpretation": "Reduced empirical BrdU observation model only; unknown RNAi efficiency confounds weight; range is descriptive, not CI."
+}
