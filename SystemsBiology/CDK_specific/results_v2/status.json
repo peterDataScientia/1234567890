@@ -1,0 +1,8 @@
+{
+  "single_rows": 198,
+  "global_rows": 256,
+  "equivalent_flux_max_abs_error": 4.440892098500626e-15,
+  "structural_identifiability": "Only weighted combined CDK4/6 inhibition is observable in this model without additional constraints or target-specific perturbations.",
+  "calibrated": false,
+  "validated": false
+}
