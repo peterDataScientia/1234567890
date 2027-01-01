@@ -1,0 +1,73 @@
+name: Integrated ODE sensitivity v1.4
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/armand-integrated-v14.yml']
+jobs:
+  audit:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install numpy==2.6.0 scipy==1.18.1
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he
+          pip install --no-deps "$(dirname "$(find /tmp/he -name pyproject.toml | head -1)")"
+      - run: |
+          mkdir -p report
+          export PYTHONPATH="$PWD/SystemsBiology/CDK_specific/observation_v1.1.0"
+          python - <<'PY'
+          import ast,json,numpy as np
+          from pathlib import Path
+          from scipy.integrate import solve_ivp
+          from scipy.special import expit
+          from he2020 import load_model
+          import observation as o
+          d=load_model().data
+          p=np.array(d['parameters']); names=d['parameter_names']
+          idx=names.index('k_cyclinE')
+          codes=[compile(ast.parse(' '.join(e.split()),mode='eval'),'<arithmetic>','eval') for e in d['expressions']]
+          print("States:",d['states'])
+          print("Flux parameters:",names[38],names[41])
+          times=np.array([2,6,10,14,18,22,48,96,168])
+          conditions=[(0,0,0),(.9,0,0),(0,.9,0),(0,0,.9),(0,.9,.9),(.9,.9,0),(.9,.9,.9)]
+          def predict(q,method='BDF'):
+              e,c,kd=np.exp(q[:3]); w=expit(q[3])
+              def solve(y,I,t):
+                  z=p.copy();z[idx]*=e;z[38]*=kd*(w*(1-I[1])+(1-w)*(1-I[2]));z[41]*=c*(1-I[0])
+                  def rhs(t,x):
+                      env=dict(zip(names,z));env.update(zip(d['states'],x));env.update(E2=.01,ICI=0,palbo=0)
+                      return np.array([eval(v,{'__builtins__':{}},env) for v in codes])
+                  s=solve_ivp(rhs,(0,float(t[-1])),y,t_eval=t,method=method,rtol=1e-9,atol=1e-10)
+                  assert s.success and np.isfinite(s.y).all() and s.y.min()>-1e-7
+                  return s.y
+              y=np.ones(14);y[[2,5]]=0
+              y=solve(y,(0,0,0),[1000])[:,-1];y[[2,5]]=0;y[-1]=1
+              rows=[]
+              for I in conditions:
+                  x=solve(y,I,times)
+                  # Population count mapping uses fixed arbitrary unit initial count.
+                  # Bulk ppRb is retained as a latent diagnostic, not pRb-positive fraction.
+                  rows.extend(np.column_stack([np.log(o.cell_count(x[-1],1)),np.log1p(np.maximum(x[12],0))]))
+              return np.array(rows)
+          q=np.array([np.log(2),np.log(2),0,np.log(.7/.3)])
+          a=predict(q);b=predict(q,'Radau')
+          err=float(np.max(abs(a-b)));assert err<1e-3
+          out=Path('report'); results=[]
+          for h in [1e-3,1e-4]:
+              J=np.stack([(predict(q+h*v)-predict(q-h*v))/(2*h) for v in np.eye(4)],axis=-1)
+              for label,mat in [('growth',J[:,0,:]),('latent_ppRb',J[:,1,:]),('joint',J.reshape(-1,4))]:
+                  u,s,v=np.linalg.svd(mat,full_matrices=False)
+                  results.append(dict(step=h,output=label,singular_values=s.tolist(),rank=int(sum(s>s[0]*1e-7)),weak_direction=v[-1].tolist()))
+                  np.savetxt(out/f'{label}_{h}_jacobian.csv',mat,delimiter=',',header='log_cyclinE,log_CDK2_flux,log_D_flux,logit_w4',comments='')
+          result=dict(scope='local synthetic design; no experimental calibration; ppRb latent diagnostic only',parameters=['log_cyclinE','log_CDK2_flux','log_D_flux','logit_w4'],conditions=conditions,times_h=times.tolist(),solver_max_difference=err,results=results)
+          (out/'summary.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armand-integrated-v14
+          path: report/
