@@ -1,0 +1,61 @@
+name: Armand observation identifiability v1.3
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/armand-identifiability-v13.yml'
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.6.0 scipy==1.18.1
+      - run: |
+          mkdir -p report
+          export PYTHONPATH="$PWD/SystemsBiology/CDK_specific/observation_v1.1.0"
+          python - <<'PY'
+          import numpy as np,json,csv
+          import observation as o
+          from scipy.optimize import least_squares
+          from pathlib import Path
+          out=Path("report")
+          a=np.geomspace(.05,10,60)
+          p=np.outer(a,np.linspace(.5,1.5,21))
+          cases=[
+            ("reporter",lambda q:o.reporter(np.exp(q[0])*a,*np.exp(q[1:])),[1,.2,1.5,2],["activity_scale","baseline","amplitude","K"],0,3),
+            ("rb",lambda q:o.rb_positive_fraction(np.exp(q[0])*p,*np.exp(q[1:]))/100,[1,.5,.2],["state_scale","threshold","width"],0,1)]
+          summary=[]
+          with (out/"profiles.csv").open("w") as f:
+            w=csv.writer(f);w.writerow(["case","fixed_scale","synthetic_SSE"])
+            for name,fun,params,names,scale,k in cases:
+              q=np.log(params); y=fun(q); eps=1e-5
+              J=np.column_stack([(fun(q+eps*d)-fun(q-eps*d))/(2*eps) for d in np.eye(len(q))])
+              u,s,v=np.linalg.svd(J,full_matrices=False)
+              rank=int(np.sum(s>s[0]*1e-7))
+              keep=np.arange(1,len(q))
+              reduced=J[:,keep]; sr=np.linalg.svd(reduced,compute_uv=False)
+              norms=np.linalg.norm(J,axis=0)
+              corr=(J.T@J)/np.outer(norms,norms)
+              np.savetxt(out/(name+"_jacobian.csv"),J,delimiter=",",header=",".join(names),comments="")
+              np.savetxt(out/(name+"_sensitivity_cosines.csv"),corr,delimiter=",",header=",".join(names),comments="")
+              for c in np.geomspace(.1,10,21):
+                fixed=np.log(c)
+                def residual(z):return fun(np.r_[fixed,z])-y
+                fit=least_squares(residual,q[1:],max_nfev=1000,gtol=1e-12,ftol=1e-12,xtol=1e-12)
+                assert fit.success
+                w.writerow([name,c,float(np.sum(fit.fun**2))])
+              assert rank==len(q)-1
+              assert np.sum(sr>sr[0]*1e-7)==len(q)-1
+              summary.append(dict(case=name,parameters=names,singular_values=s.tolist(),rank=rank,null_direction=v[-1].tolist(),fixed_scale_singular_values=sr.tolist()))
+          result=dict(scope="synthetic observation mappings only; not full ODE or experimental likelihood",rank_relative_tolerance=1e-7,log_parameter_step=eps,results=summary)
+          (out/"summary.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armand-identifiability-v13
+          path: report/
