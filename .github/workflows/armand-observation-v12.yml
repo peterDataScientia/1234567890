@@ -1,0 +1,37 @@
+name: Armand observation verification v1.2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/armand-observation-v12.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy
+      - run: |
+          cd SystemsBiology/CDK_specific/observation_v1.1.0
+          python observation.py
+          python - <<'PY'
+          import numpy as np
+          import observation as o
+          a=np.linspace(0,10,101)
+          for c in [.1,1,10,100]:
+              np.testing.assert_allclose(o.reporter(a,.2,1.5,2),o.reporter(c*a,.2,1.5,c*2))
+              p=np.array([[.1,.5,1],[.2,.8,2]])
+              np.testing.assert_allclose(o.rb_positive_fraction(p,.5,.2),o.rb_positive_fraction(c*p,c*.5,c*.2))
+          assert np.all(np.diff(o.reporter(a,.2,1.5,2))>=0)
+          assert np.all((o.rb_positive_fraction(p,.5,.2)>=0)&(o.rb_positive_fraction(p,.5,.2)<=100))
+          for fn,args in [(o.reporter,([-1],0,1,1)),(o.reporter,([1],0,1,0)),(o.s_phase_fraction,([[0,0,0,0]],)),(o.rb_positive_fraction,([1,2],1,.1))]:
+              try: fn(*args)
+              except ValueError: pass
+              else: raise AssertionError("Invalid input accepted")
+          print("PASS: scaling invariance, monotonicity, bounds, invalid inputs")
+          print("Structural ambiguity: reporter activity and half saturation share a scale; RB state, threshold and width share a scale.")
+          print("No experimental fitting or full ODE identifiability assessment performed.")
+          PY
