@@ -1,0 +1,36 @@
+name: Save panManim JSF
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/panmanim-save.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: panManim-JSF
+          run-id: 53169726828
+          github-token: ${{ github.token }}
+          path: /tmp/panmanim
+      - run: |
+          set -euo pipefail
+          mapfile -t videos < <(find /tmp/panmanim -type f -name JSF.mp4)
+          test "${#videos[@]}" -eq 1
+          mkdir -p panManim/videos
+          test ! -e panManim/videos/JSF.mp4 || cmp "${videos[0]}" panManim/videos/JSF.mp4
+          cp "${videos[0]}" panManim/videos/JSF.mp4
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add panManim/videos/JSF.mp4
+          if ! git diff --cached --quiet; then
+            git commit -m 'Save rendered JSF animation'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
