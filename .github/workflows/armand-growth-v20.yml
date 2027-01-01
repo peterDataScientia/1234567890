@@ -1,0 +1,81 @@
+name: Armand growth formulation comparison v2.0
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/armand-growth-v20.yml']
+jobs:
+  fit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install numpy==2.6.0 scipy==1.18.1
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he
+          pip install --no-deps "$(dirname "$(find /tmp/he -name pyproject.toml | head -1)")"
+      - run: |
+          mkdir -p report
+          python - <<'PY'
+          import ast,json,numpy as np
+          from scipy.integrate import solve_ivp
+          from scipy.optimize import least_squares
+          from he2020 import load_model
+          from pathlib import Path
+          d=load_model().data
+          p=np.array(d['parameters']); names=d['parameter_names']
+          idx=names.index('k_cyclinE')
+          codes=[compile(ast.parse(' '.join(e.split()),mode='eval'),'<arithmetic>','eval') for e in d['expressions']]
+          # Figure 1B v1.7 verified preview estimates, day 8,10,12.
+          # CAMA parental day 12 excluded by reading tolerance.
+          data={'MCF-7':[[389610.3896,1233766.2338,4253246.7532],[162337.6623,519480.5195,1168831.1688],[389610.3896,1071428.5714,3993506.4935]],'T47D':[[29545.4545,43636.3636,60000],[12727.2727,17272.7273,19090.9091],[33636.3636,50909.0909,62272.7273]],'CAMA-1':[[519480.5195,1201298.7013,None],[None,357142.8571,844155.8442],[487012.9870,1168831.1688,4220779.2208]]}
+          # Fixed hypothetical 90% D-flux inhibition, not inferred occupancy.
+          # Fit resistant cyclin E and CDK2 multipliers only; parental unchanged.
+          def solve(q,resistant,treated):
+              z=p.copy()
+              if mode=='recalibrated': z[names.index('k_carrying')]=np.exp(q[2])
+              if resistant:
+                  z[idx]*=np.exp(q[0]);z[41]*=np.exp(q[1])
+              def integrate(y,z,t):
+                  def rhs(t,x):
+                      env=dict(zip(names,z));env.update(zip(d['states'],x));env.update(E2=.01,ICI=0,palbo=0)
+                      out=np.array([eval(v,{'__builtins__':{}},env) for v in codes])
+                      if mode=='exponential':
+                          out[-1]=env['k_pro']/1000*(1+env['k_proppRb']*x[12]**env['p_proppRb_2']/(env['p_proppRb_1']**env['p_proppRb_2']+x[12]**env['p_proppRb_2']))*x[-1]
+                      return out
+                  s=solve_ivp(rhs,(0,t[-1]),y,t_eval=t,method='BDF',rtol=1e-7,atol=1e-9)
+                  if not s.success: raise RuntimeError(s.message)
+                  return s.y
+              y=np.ones(14);y[[2,5]]=0
+              y=integrate(y,z,[1000])[:,-1];y[[2,5]]=0;y[-1]=1
+              if treated:z[38]*=.1
+              return integrate(y,z,[192,240,288])[-1]
+          def predict(q):
+              return np.array([solve(q,False,False),solve(q,True,True),solve(q,True,False)])
+          def residual(q,cell):
+              pred=predict(q); out=[]
+              for a,b in zip(pred,data[cell]):
+                  b=np.array(b,dtype=float); mask=np.isfinite(b)
+                  a=a[mask];b=b[mask]
+                  out.extend(np.log(a[1:]/a[0])-np.log(b[1:]/b[0]))
+              return np.array(out)
+          results=[]
+          for mode in ['original','recalibrated','exponential']:
+              lo=[-2,-2];hi=[np.log(5),np.log(3)]
+              starts=[[0,0],[0,1],[-1,-1]]
+              if mode=='recalibrated':
+                  lo+=[np.log(10)];hi+=[np.log(1e5)]
+                  starts=[v+[np.log(k)] for v,k in zip(starts,[100,1000,10000])]
+              fits=[least_squares(residual,v,args=('MCF-7',),bounds=(lo,hi),diff_step=1e-3,max_nfev=45) for v in starts]
+              converged=[f for f in fits if f.success]
+              fit=min(converged or fits,key=lambda f:f.cost)
+              row=dict(mode=mode,success=bool(fit.success),parameters=np.exp(fit.x).tolist(),starts=[dict(success=bool(f.success),cost=float(f.cost),parameters=np.exp(f.x).tolist()) for f in fits],predicted=predict(fit.x).tolist(),metrics={c:dict(n=len(residual(fit.x,c)),log_rmse=float(np.sqrt(np.mean(residual(fit.x,c)**2)))) for c in data})
+              results.append(row);print(json.dumps(row,indent=2),flush=True)
+          Path('report/summary.json').write_text(json.dumps(dict(scope='exploratory comparison on same digitized growth contrasts; no independent validation; fixed 90 percent inhibition',observations=data,results=results),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armand-growth-v20
+          path: report/
