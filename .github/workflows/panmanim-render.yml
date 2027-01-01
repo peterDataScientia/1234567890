@@ -1,0 +1,32 @@
+name: panManim render
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'panManim/*.py'
+      - '.github/workflows/panmanim-render.yml'
+permissions:
+  contents: read
+concurrency:
+  group: panmanim-render
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: panManim
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config texlive-latex-base texlive-latex-extra texlive-fonts-recommended texlive-science dvisvgm
+      - run: pip install manim==0.19.0
+      - run: manim -ql --disable_caching panManim/jsf.py JSF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panManim-JSF
+          path: media/videos/**/*.mp4
+          if-no-files-found: error
+          retention-days: 7
