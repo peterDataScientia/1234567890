@@ -1,0 +1,8 @@
+source,observable,model_mapping,required_information,status
+Fig1B,growth,cumulative expansion or well count,replating convention,blocked
+Fig1S3F,CDK reporters,shared reporter observation function,mitosis aligned initial states and reporter calibration,provisional
+Fig2,phase durations,cohort first passage times,censoring and cohort selection,blocked
+Fig3H,pRb positive percent,cell level detection probability,distribution of phosphorylation and threshold,blocked
+Fig3I,E2F1 mRNA,transcription degradation observation model,transcript scale and mitosis alignment,blocked
+Fig3DE,S phase entry,cohort first passage or occupancy depending on definition,cohort denominator and event definition,blocked
+GSE279160,RNAseq,condition level transcription contrasts,matched perturbations,descriptive
