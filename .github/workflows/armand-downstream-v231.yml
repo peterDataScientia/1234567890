@@ -1,0 +1,23 @@
+name: Armand downstream v2.31
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/armand-downstream-v231.yml']
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install numpy==2.6.0 scipy==1.18.1
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he
+          pip install --no-deps "$(dirname "$(find /tmp/he -name pyproject.toml | head -1)")"
+      - run: python SystemsBiology/CDK_specific/downstream_v2.31.0/audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downstream-v231
+          path: report/
