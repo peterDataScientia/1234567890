@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         e: [1, 2, 4, 5]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -25,6 +25,24 @@ jobs:
         run: |
           python - <<'PY'
           import duokin as d, numpy as np, csv, os, warnings, json
+          import ast
+          # Extend only state-based fractional powers to the nonnegative domain.
+          class Domain(ast.NodeTransformer):
+              def visit_BinOp(self,node):
+                  self.generic_visit(node)
+                  if isinstance(node.op,ast.Pow) and isinstance(node.left,ast.Name) and node.left.id in d.d['states']:
+                      exponent=eval(compile(ast.Expression(node.right),'<exponent>','eval'),{'__builtins__':{}},dict(zip(d.names,map(float,d.p))))
+                      if not float(exponent).is_integer():
+                          node.left=ast.Call(func=ast.Name(id='positive',ctx=ast.Load()),args=[node.left],keywords=[])
+                  return node
+          # Use arithmetic conditional instead of exposing builtins to eval.
+          class Inline(ast.NodeTransformer):
+              def visit_Call(self,node):
+                  if isinstance(node.func,ast.Name) and node.func.id=='positive':
+                      x=node.args[0]
+                      return ast.IfExp(test=ast.Compare(left=x,ops=[ast.Gt()],comparators=[ast.Constant(0.)]),body=x,orelse=ast.Constant(0.))
+                  return self.generic_visit(node)
+          d.codes=[compile(ast.fix_missing_locations(Inline().visit(Domain().visit(ast.parse(' '.join(expr.split()),mode='eval')))),'<real-domain>','eval') for expr in d.d['expressions']]
           original=d.solve_ivp
           def guard(fun,*args,**kwargs):
               def rhs(t,x):
@@ -32,7 +50,11 @@ jobs:
                   if np.iscomplexobj(y) and np.any(y.imag!=0):
                       raise ValueError("Nonreal derivative")
                   return np.asarray(y.real,dtype=float)
-              return original(rhs,*args,**kwargs)
+              kw=dict(kwargs)
+              kw.pop('t_eval',None)
+              sol=original(rhs,*args,**kw)
+              assert sol.success and np.isfinite(sol.y).all() and sol.y.min()>=-1e-7, 'Invalid accepted trajectory'
+              return sol
           d.solve_ivp=guard
           e=float(os.environ['E'])
           failures=[]
@@ -48,6 +70,8 @@ jobs:
                                   warnings.simplefilter('error',np.exceptions.ComplexWarning)
                                   r=d.load_model().simulate(*args,method='Radau')
                               assert np.isfinite(r['relative_cell'])
+                              if args==(.9,.9,0.,2.,3,.84):
+                                  assert abs(r['relative_cell']-.14607684139866245)<1e-5
                               results.append(dict(args=args,relative_cell=r['relative_cell']))
                           except Exception as exc:
                               failures.append(dict(args=args,error=repr(exc)))
