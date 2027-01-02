@@ -1,0 +1,92 @@
+name: DuoKin Figure 4
+on:
+  push:
+    paths:
+      - '.github/workflows/duokin-figure4.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DuoKin-Figure-03
+          run-id: 53283550844
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: approved
+      - run: |
+          set -eu
+          dest=SystemsBiology/DuoKin/figures/final
+          for f in DuoKin_Figure_03.png DuoKin_Figure_03.svg DuoKin_Figure_03.pdf DuoKin_ppRb_day7.csv; do
+            test -s "approved/$f"
+            cp "approved/$f" "$dest/$f"
+            git add "$dest/$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || (git commit -m "Archive DuoKin Figure 3" && git push origin main)
+  figure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+      - run: pip install figentra==0.2.1 matplotlib
+      - env:
+          MPLBACKEND: Agg
+        run: |
+          mkdir -p figure4_export
+          python - <<'PY'
+          import csv
+          import matplotlib as mpl
+          from matplotlib.font_manager import FontProperties
+          from figentra import new_figure, style_axes, legend_bold
+          keys=["cyclinE_synthesis_multiplier","CDK2_flux_multiplier","w4","inhibition"]
+          groups={}
+          with open("SystemsBiology/CDK_specific/resistance_v6/scenarios.csv") as f:
+              for r in csv.DictReader(f):
+                  k=tuple(float(r[x]) for x in keys)
+                  groups.setdefault(k,{})[r["strategy"]]=float(r["relative_cell"])
+          assert len(groups)==180 and all(len(g)==6 for g in groups.values())
+          assert sum(g["CDK24"]<g["CDK46"] for g in groups.values())==169
+          assert sum(g["CDK24"]<g["CDK2"] for g in groups.values())==180
+          fig,ax=new_figure(size_mm=(180,120))
+          styles={.25:("#64748B","o"),.5:("#D97706","s"),.75:("#7030A0","^"),.9:("#003399","D"),.99:("#006837","P")}
+          for inhibition,(color,marker) in styles.items():
+              subset=[g for k,g in groups.items() if k[-1]==inhibition]
+              ax.scatter([100*(1-g["CDK46"]) for g in subset],[100*(1-g["CDK24"]) for g in subset],s=25,c=color,marker=marker,alpha=.8,label=f"{inhibition:.0%}")
+          ax.plot([0,100],[0,100],color="black",linestyle="--",linewidth=1,label="Equal suppression")
+          style_axes(ax,xlabel="CDK4/6 growth suppression [%]",ylabel="CDK2/4 growth suppression [%]")
+          ax.set_xlim(-4,104)
+          ax.set_ylim(-4,104)
+          ax.set_xticks(range(0,101,20))
+          ax.set_yticks(range(0,101,20))
+          legend_bold(ax,loc="center left",bbox_to_anchor=(1.02,.5))
+          ax.get_legend().set_title("Inhibition fraction",prop=FontProperties(family="Liberation Serif",size=10,weight="bold"))
+          for labels,size in [([ax.xaxis.label,ax.yaxis.label],12),(ax.get_xticklabels()+ax.get_yticklabels(),11),(ax.get_legend().get_texts(),10)]:
+              for label in labels:
+                  label.set_fontproperties(FontProperties(family="Liberation Serif",size=size,weight="bold"))
+                  label.set_color("black")
+          with open("figure4_export/DuoKin_Sensitivity_day7.csv","w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(keys+["CDK46_suppression_percent","CDK24_suppression_percent","CDK2_suppression_percent","CDK246_suppression_percent"])
+              for k,g in sorted(groups.items()):
+                  w.writerow([*k,*[100*(1-g[s]) for s in ("CDK46","CDK24","CDK2","CDK246")]])
+          mpl.rcParams["svg.fonttype"]="path"
+          fig.tight_layout()
+          for ext in ("png","svg","pdf"):
+              fig.savefig("figure4_export/DuoKin_Figure_04."+ext,dpi=600)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoKin-Figure-04
+          path: figure4_export/
+          if-no-files-found: error
