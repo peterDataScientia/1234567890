@@ -56,6 +56,6 @@ class Resistance(Scene):
         self.play(Indicate(h,color=GREEN_E),Indicate(n,color=GREEN_E))
         self.play(Transform(caption,Text("Hypothesised outcomes; biochemical selectivity is not clinical safety",font_size=20).to_edge(DOWN)))
         self.wait(4)
-        self.play(FadeOut(VGroup(*self.mobjects)))
+        self.play(FadeOut(Group(*self.mobjects)))
         refs=VGroup(Text("Scientific basis",font_size=34),Text("Proposal Figure 2 and Section 2.3.2",font_size=25),Text("Herrera-Abreu et al. (2016); Dietrich et al. (2024)",font_size=22),Text("Maurer et al. (2021); Palmer et al. (2025)",font_size=22),Text("Conceptual mechanism, not a quantitative simulation",font_size=20,color=ManimColor("#854D0E"))).arrange(DOWN,buff=.35)
         self.play(FadeIn(refs)); self.wait(4)
