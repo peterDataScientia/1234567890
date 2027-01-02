@@ -41,7 +41,7 @@ jobs:
           for (name,values),(color,ls),marker in zip(curves.items(),styles,["o","s","^","v","D","P","X"]):
               ax.plot(range(15),values,color=color,linestyle=ls,linewidth=1.6,marker=marker,markersize=5,markerfacecolor="white",markeredgewidth=1.2,label=name)
           style_axes(ax,xlabel="Time [days]",ylabel="Normalized cell population")
-          ax.set_xlim(0,14)
+          ax.set_xlim(-0.4,14.4)
           ax.set_ylim(bottom=0)
           ax.set_xticks(range(0,15,2))
           legend_bold(ax,loc="upper left")
