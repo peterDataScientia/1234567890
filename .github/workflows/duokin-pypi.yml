@@ -1,4 +1,4 @@
-name: DuoKin PyPI release
+name: DuoKin PyPI release v1.0.1
 on:
   push:
     paths: ['.github/workflows/duokin-pypi.yml']
@@ -20,8 +20,9 @@ jobs:
           cd SystemsBiology/DuoKin
           cp -r "$(dirname "$(find /tmp/he2020 -path '*/he2020/model.json' -print -quit)")" duokin/_he2020
           sed -i 's/from he2020 import/from ._he2020 import/' duokin/__init__.py
-          printf '\n[tool.setuptools.package-data]\n"duokin._he2020" = ["model.json"]\n' >> pyproject.toml
-          cat >> README.md <<'EOF'
+          printf '\n[tool.setuptools.package-data]\n"duokin._he2020" = ["model.json"]\nduokin = ["NOTICE.txt"]\n' >> pyproject.toml
+          sed -i 's/1.0.0/1.0.1/g' pyproject.toml duokin/__init__.py
+          cat > duokin/NOTICE.txt <<'EOF'
 
           Attribution: adapted from He et al. (2020), https://doi.org/10.1098/rsif.2020.0339.
           Original supplementary materials: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
@@ -29,7 +30,29 @@ jobs:
           Standalone wheel includes the adapted He2020 dependency; no separate installation required.
           Research use only; not clinically validated.
           EOF
-          sed -i 's/Install bundled He2020 dependency first.*pip install \./Install with pip install duokin./' README.md
+          cat > README.md <<'EOF'
+          # DuoKin 1.0.1
+
+          Dual Kinase Inhibition Model for exploring CDK2/CDK4 inhibition with CDK6 sparing.
+
+          ## Installation
+
+          ```bash
+          pip install duokin
+          ```
+
+          ## Usage
+
+          ```python
+          from duokin import load_model
+          model = load_model()
+          results = model.simulate(.9, .9, 0, 2, 3, .84)
+          print(results["reduction_percent"])
+          ```
+
+          Supports configurable kinase inhibition fractions, resistance phenotype multipliers, and BDF or Radau numerical solvers. Inhibition fractions are not drug concentrations. Exploratory research software; not clinically validated.
+          EOF
+          sed -i '/^version=/a readme="README.md"\ndescription="Dual Kinase Inhibition Model"' pyproject.toml
           python -m pip install build twine
           python -m build
           python -m twine check dist/*
@@ -38,6 +61,7 @@ jobs:
           python -m venv /tmp/duokin-test
           /tmp/duokin-test/bin/pip install SystemsBiology/DuoKin/dist/*.whl
           cd /tmp
+          /tmp/duokin-test/bin/python -c "import duokin; from pathlib import Path; assert duokin.__version__ == '1.0.1'; assert (Path(duokin.__file__).parent / 'NOTICE.txt').is_file()"
           /tmp/duokin-test/bin/python - <<'PY'
           from duokin import load_model
           for method in ['BDF','Radau']:
