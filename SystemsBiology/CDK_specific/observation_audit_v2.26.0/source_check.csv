@@ -1,0 +1,2 @@
+cell_line,condition,day,prior_mean_y,prior_upper_y,prior_lower_y,source_mean_status,source_sd_status,fit_eligible
+T47D,parental,12,90,89,99,approximate_plausible,unresolved_overlapping_caps,false
