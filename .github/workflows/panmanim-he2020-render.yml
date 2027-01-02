@@ -1,0 +1,41 @@
+name: Render He2020 numerical animation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'panManim/he2020.py'
+      - '.github/workflows/panmanim-he2020-render.yml'
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: panManim
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config
+          pip install manim==0.19.0 he2020-portable==0.1.2
+      - run: manim -qh --disable_caching --fps 30 panManim/he2020.py He2020
+      - uses: actions/upload-artifact@v4
+        with:
+          name: He2020-numerical-animation
+          path: |
+            media/videos/**/He2020.mp4
+            he2020_trajectories.csv
+      - run: |
+          mkdir -p panManim/videos
+          cp "$(find media/videos -name He2020.mp4 -print -quit)" panManim/videos/He2020.mp4
+          cp he2020_trajectories.csv panManim/videos/
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add panManim/videos/He2020.mp4 panManim/videos/he2020_trajectories.csv
+          git commit -m "Archive He2020 numerical animation and trajectories"
+          git pull --rebase origin main
+          git push
