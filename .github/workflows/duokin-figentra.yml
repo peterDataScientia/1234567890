@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
       - run: pip install duokin==1.0.3 figentra==0.2.1 matplotlib
       - name: Generate figures
         env:
@@ -20,6 +21,8 @@ jobs:
           mkdir -p results
           python - <<'PY'
           import csv
+          import matplotlib as mpl
+          from matplotlib.font_manager import FontProperties
           from duokin import load_model
           from figentra import new_figure, style_axes, legend_bold, save_figure
           model = load_model()
@@ -34,7 +37,7 @@ jobs:
               w.writerow(["Day",*curves])
               w.writerows(zip(range(15),*curves.values()))
           fig, ax = new_figure(size_mm=(180,120))
-          styles = [("black","-"),("#9467BD","-"),("#FF7F0E","--"),("#8C564B",":"),("#D62728","-"),("#0072B2","-"),("#009E73","-")]
+          styles = [("black","-"),("#7030A0","-"),("#D97706","--"),("#64748B",":"),("#C00000","-"),("#003399","-"),("#006837","-")]
           for (name,values),(color,ls),marker in zip(curves.items(),styles,["o","s","^","v","D","P","X"]):
               ax.plot(range(15),values,color=color,linestyle=ls,linewidth=1.6,marker=marker,markersize=5,markerfacecolor="white",markeredgewidth=1.2,label=name)
           style_axes(ax,xlabel="Time [days]",ylabel="Normalized cell population")
@@ -42,6 +45,17 @@ jobs:
           ax.set_ylim(bottom=0)
           ax.set_xticks(range(0,15,2))
           legend_bold(ax,loc="upper left")
+          family = "Liberation Serif"
+          for label in (ax.xaxis.label, ax.yaxis.label):
+              label.set_fontproperties(FontProperties(family=family, size=12, weight="bold"))
+              label.set_color("black")
+          for label in ax.get_xticklabels()+ax.get_yticklabels():
+              label.set_fontproperties(FontProperties(family=family, size=11, weight="bold"))
+              label.set_color("black")
+          for label in ax.get_legend().get_texts():
+              label.set_fontproperties(FontProperties(family=family, size=10, weight="bold"))
+              label.set_color("black")
+          mpl.rcParams["svg.fonttype"] = "path"
           fig.tight_layout()
           for ext in ("png","svg","pdf"):
               fig.savefig("results/DuoKin_Figure_01."+ext,dpi=600)
