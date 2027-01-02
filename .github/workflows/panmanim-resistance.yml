@@ -1,0 +1,37 @@
+name: Render resistance pathway
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'panManim/resistance.py'
+      - '.github/workflows/panmanim-resistance.yml'
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config
+      - run: pip install manim==0.19.0
+      - run: manim -qh --disable_caching --fps 30 panManim/resistance.py Resistance
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resistance-pathway
+          path: media/videos/**/Resistance.mp4
+      - run: |
+          set -euo pipefail
+          mkdir -p panManim/videos
+          cp "$(find media/videos -name Resistance.mp4 -print -quit)" panManim/videos/Resistance.mp4
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add panManim/videos/Resistance.mp4
+          if ! git diff --cached --quiet; then
+            git commit -m 'Save resistance pathway animation'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
