@@ -18,7 +18,7 @@ jobs:
       - env:
           MPLBACKEND: Agg
         run: |
-          mkdir -p results
+          mkdir -p figure2_export
           python - <<'PY'
           import csv
           import matplotlib as mpl
@@ -32,7 +32,7 @@ jobs:
           values={name:[100*(1-float(r[name])/float(r["Untreated"])) for r in rows] for name in styles}
           assert all(abs(v[0])<1e-9 for v in values.values())
           assert abs(values["CDK2/4"][-1]-87.09)<.02
-          with open("results/DuoKin_Suppression_v1.0.3.csv","w",newline="") as f:
+          with open("figure2_export/DuoKin_Suppression_v1.0.3.csv","w",newline="") as f:
               w=csv.writer(f)
               w.writerow(["Day",*values])
               w.writerows(zip(days,*values.values()))
@@ -44,7 +44,7 @@ jobs:
           ax.set_ylim(-4,104)
           ax.set_xticks(range(0,15,2))
           ax.set_yticks(range(0,101,20))
-          legend_bold(ax,loc="center right")
+          legend_bold(ax,loc="center left",bbox_to_anchor=(1.02,0.5))
           for labels,size in [( [ax.xaxis.label,ax.yaxis.label],12),(ax.get_xticklabels()+ax.get_yticklabels(),11),(ax.get_legend().get_texts(),10)]:
               for label in labels:
                   label.set_fontproperties(FontProperties(family="Liberation Serif",size=size,weight="bold"))
@@ -52,10 +52,10 @@ jobs:
           mpl.rcParams["svg.fonttype"]="path"
           fig.tight_layout()
           for ext in ("png","svg","pdf"):
-              fig.savefig("results/DuoKin_Figure_02."+ext,dpi=600)
+              fig.savefig("figure2_export/DuoKin_Figure_02."+ext,dpi=600)
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: DuoKin-Figure-02
-          path: results/
+          path: figure2_export/
           if-no-files-found: error
