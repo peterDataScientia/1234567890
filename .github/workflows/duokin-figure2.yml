@@ -1,0 +1,61 @@
+name: DuoKin Figure 2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/duokin-figure2.yml'
+jobs:
+  figure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+      - run: pip install figentra==0.2.1 matplotlib
+      - env:
+          MPLBACKEND: Agg
+        run: |
+          mkdir -p results
+          python - <<'PY'
+          import csv
+          import matplotlib as mpl
+          from matplotlib.font_manager import FontProperties
+          from figentra import new_figure, style_axes, legend_bold
+          with open("SystemsBiology/DuoKin/figures/final/DuoKin_Growth_v1.0.3.csv") as f:
+              rows=list(csv.DictReader(f))
+          days=[int(r["Day"]) for r in rows]
+          assert days==list(range(15))
+          styles={"Untreated":("black","-","o"),"CDK2":("#7030A0","-","s"),"CDK4":("#D97706","--","^"),"CDK6":("#64748B",":","v"),"CDK4/6":("#C00000","-","D"),"CDK2/4":("#003399","-","P"),"CDK2/4/6":("#006837","-","X")}
+          values={name:[100*(1-float(r[name])/float(r["Untreated"])) for r in rows] for name in styles}
+          assert all(abs(v[0])<1e-9 for v in values.values())
+          assert abs(values["CDK2/4"][-1]-87.09)<.02
+          with open("results/DuoKin_Suppression_v1.0.3.csv","w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["Day",*values])
+              w.writerows(zip(days,*values.values()))
+          fig,ax=new_figure(size_mm=(180,120))
+          for name,(color,ls,marker) in styles.items():
+              ax.plot(days,values[name],color=color,linestyle=ls,marker=marker,markersize=5,markerfacecolor="white",markeredgewidth=1.2,linewidth=1.6,label=name)
+          style_axes(ax,xlabel="Time [days]",ylabel="Relative growth suppression [%]")
+          ax.set_xlim(-.4,14.4)
+          ax.set_ylim(-4,104)
+          ax.set_xticks(range(0,15,2))
+          ax.set_yticks(range(0,101,20))
+          legend_bold(ax,loc="center right")
+          for labels,size in [( [ax.xaxis.label,ax.yaxis.label],12),(ax.get_xticklabels()+ax.get_yticklabels(),11),(ax.get_legend().get_texts(),10)]:
+              for label in labels:
+                  label.set_fontproperties(FontProperties(family="Liberation Serif",size=size,weight="bold"))
+                  label.set_color("black")
+          mpl.rcParams["svg.fonttype"]="path"
+          fig.tight_layout()
+          for ext in ("png","svg","pdf"):
+              fig.savefig("results/DuoKin_Figure_02."+ext,dpi=600)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoKin-Figure-02
+          path: results/
+          if-no-files-found: error
