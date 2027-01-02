@@ -1,0 +1,60 @@
+name: DuoKin Figure 3
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/duokin-figure3.yml'
+jobs:
+  figure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+      - run: pip install figentra==0.2.1 matplotlib
+      - env:
+          MPLBACKEND: Agg
+        run: |
+          mkdir -p figure3_export
+          python - <<'PY'
+          import csv
+          import matplotlib as mpl
+          from matplotlib.font_manager import FontProperties
+          from figentra import new_figure, style_axes
+          with open("SystemsBiology/CDK_specific/resistance_v6/scenarios.csv") as f:
+              rows=[r for r in csv.DictReader(f) if tuple(float(r[k]) for k in ("cyclinE_synthesis_multiplier","CDK2_flux_multiplier","w4","inhibition"))==(2,3,.84,.9)]
+          assert len(rows)==6
+          data={r["strategy"]:100*float(r["ppRb_vs_initial"]) for r in rows}
+          keys=["CDK2","CDK4","CDK6","CDK46","CDK24","CDK246"]
+          names=["CDK2","CDK4","CDK6","CDK4/6","CDK2/4","CDK2/4/6"]
+          vals=[data[k] for k in keys]
+          colors=["#7030A0","#D97706","#64748B","#C00000","#003399","#006837"]
+          with open("figure3_export/DuoKin_ppRb_day7.csv","w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["Strategy","ppRb_percent_of_initial"])
+              w.writerows(zip(names,vals))
+          fig,ax=new_figure(size_mm=(180,120))
+          bars=ax.bar(names,vals,color=colors,width=.65,edgecolor="black",linewidth=.8)
+          ax.axhline(100,color="black",linestyle="--",linewidth=1)
+          style_axes(ax,xlabel="Inhibition strategy",ylabel="Day 7 ppRb [% of initial]")
+          ax.set_ylim(0,115)
+          ax.set_yticks(range(0,101,20))
+          for b,v in zip(bars,vals):
+              ax.text(b.get_x()+b.get_width()/2,v+2,f"{v:.2f}",ha="center",fontproperties=FontProperties(family="Liberation Serif",size=10,weight="bold"),color="black")
+          for labels,size in [([ax.xaxis.label,ax.yaxis.label],12),(ax.get_xticklabels()+ax.get_yticklabels(),11)]:
+              for label in labels:
+                  label.set_fontproperties(FontProperties(family="Liberation Serif",size=size,weight="bold"))
+                  label.set_color("black")
+          mpl.rcParams["svg.fonttype"]="path"
+          fig.tight_layout()
+          for ext in ("png","svg","pdf"):
+              fig.savefig("figure3_export/DuoKin_Figure_03."+ext,dpi=600)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoKin-Figure-03
+          path: figure3_export/
+          if-no-files-found: error
