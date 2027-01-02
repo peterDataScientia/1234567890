@@ -1,0 +1,56 @@
+name: DuoKin PyPI release
+on:
+  push:
+    paths: ['.github/workflows/duokin-pypi.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare standalone package
+        run: |
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
+          cd SystemsBiology/DuoKin
+          cp -r "$(dirname "$(find /tmp/he2020 -path '*/he2020/model.json' -print -quit)")" duokin/_he2020
+          sed -i 's/from he2020 import/from ._he2020 import/' duokin/__init__.py
+          printf '\n[tool.setuptools.package-data]\n"duokin._he2020" = ["model.json"]\n' >> pyproject.toml
+          cat >> README.md <<'EOF'
+
+          Attribution: adapted from He et al. (2020), https://doi.org/10.1098/rsif.2020.0339.
+          Original supplementary materials: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+          Python reconstruction and fixed kinase inhibition scenarios are modifications, not original author results.
+          Standalone wheel includes the adapted He2020 dependency; no separate installation required.
+          Research use only; not clinically validated.
+          EOF
+          sed -i 's/Install bundled He2020 dependency first.*pip install \./Install with pip install duokin./' README.md
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Test installed wheel
+        run: |
+          python -m venv /tmp/duokin-test
+          /tmp/duokin-test/bin/pip install SystemsBiology/DuoKin/dist/*.whl
+          cd /tmp
+          /tmp/duokin-test/bin/python - <<'PY'
+          from duokin import load_model
+          for method in ['BDF','Radau']:
+              r=load_model().simulate(.9,.9,0,2,3,.84,method=method)
+              print(method,r)
+              assert abs(r['relative_cell']-.14607684139866245)<1e-5
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duokin-pypi-dist
+          path: SystemsBiology/DuoKin/dist/
+      - name: Publish
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: python -m twine upload --non-interactive SystemsBiology/DuoKin/dist/*
