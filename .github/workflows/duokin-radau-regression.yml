@@ -1,0 +1,64 @@
+name: DuoKin Radau regression gate
+on:
+  push:
+    paths: ['.github/workflows/duokin-radau-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        e: [1, 2, 4, 5]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install numpy==2.2.6 scipy==1.16.1 duokin==1.0.2
+      - shell: bash
+        env:
+          E: ${{ matrix.e }}
+        run: |
+          python - <<'PY'
+          import duokin as d, numpy as np, csv, os, warnings, json
+          original=d.solve_ivp
+          def guard(fun,*args,**kwargs):
+              def rhs(t,x):
+                  y=fun(t,x)
+                  if np.iscomplexobj(y) and np.any(y.imag!=0):
+                      raise ValueError("Nonreal derivative")
+                  return np.asarray(y.real,dtype=float)
+              return original(rhs,*args,**kwargs)
+          d.solve_ivp=guard
+          e=float(os.environ['E'])
+          failures=[]
+          results=[]
+          strategies=[(1,0,0),(0,1,0),(0,0,1),(0,1,1),(1,1,0),(1,1,1)]
+          for c in [1,2,3]:
+              for w in [.41,.7,.84]:
+                  for i in [.25,.5,.75,.9,.99]:
+                      for s in strategies:
+                          args=(*[i*v for v in s],e,c,w)
+                          try:
+                              with warnings.catch_warnings():
+                                  warnings.simplefilter('error',np.exceptions.ComplexWarning)
+                                  r=d.load_model().simulate(*args,method='Radau')
+                              assert np.isfinite(r['relative_cell'])
+                              results.append(dict(args=args,relative_cell=r['relative_cell']))
+                          except Exception as exc:
+                              failures.append(dict(args=args,error=repr(exc)))
+          with open('regression.json','w') as f:
+              json.dump(dict(results=results,failures=failures),f)
+          print(json.dumps(dict(passed=len(results),failed=len(failures),examples=failures[:10])))
+          assert len(results)==270 and not failures
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-${{ matrix.os }}-${{ matrix.e }}
+          path: regression.json
