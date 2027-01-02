@@ -1,0 +1,2 @@
+# First-cycle cohort v2.29.0
+Initial G1=1; S=G2M=completed=0. Completed first mitosis is absorbing, no daughter recycling. Entry probability 1-G1 differs from S occupancy. Exponential residence times and arbitrary gates are synthetic; no Armand fitting, no molecular reset validated, no censoring correction for experimental cohorts. Model 6 untouched. Gate callback allows future molecular trajectory coupling. Tests compare analytic G1, mass conservation, monotonic entry and BDF/Radau.
