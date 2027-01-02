@@ -4,11 +4,16 @@ on:
   push:
     paths:
       - '.github/workflows/duokin-figentra.yml'
+permissions:
+  contents: write
+  actions: read
 jobs:
   figures:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -65,3 +70,22 @@ jobs:
           name: DuoKin-Figentra-final
           path: results/
           if-no-files-found: error
+  archive-approved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DuoKin-Figentra-final
+          run-id: 53278798871
+          github-token: ${{ github.token }}
+          path: SystemsBiology/DuoKin/figures/final
+      - name: Archive approved Run 4 files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SystemsBiology/DuoKin/figures/final
+          git diff --cached --quiet && exit 0
+          git commit -m "Archive approved DuoKin Figentra Run 4 figures and CSV"
+          git push origin HEAD:main
