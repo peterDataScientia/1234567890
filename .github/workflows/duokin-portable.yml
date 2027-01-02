@@ -1,0 +1,41 @@
+name: DuoKin portable v1.0.0
+on:
+  push:
+    paths: ['.github/workflows/duokin-portable.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
+          pip install "$(dirname "$(find /tmp/he2020 -name pyproject.toml -print -quit)")"
+          pip install ./SystemsBiology/DuoKin
+          cd /tmp
+          python - <<'PY'
+          from duokin import load_model
+          m=load_model()
+          for method in ['BDF','Radau']:
+              r=m.simulate(.9,.9,0,2,3,.84,method=method)
+              print(method,r)
+              assert abs(r['relative_cell']-.14607684139866245)<1e-5
+          PY
+      - run: |
+          mkdir -p /tmp/DuoKin-Portable-v1.0.0
+          cp -r SystemsBiology/DuoKin/. /tmp/DuoKin-Portable-v1.0.0/
+          cp SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip /tmp/DuoKin-Portable-v1.0.0/
+          cp SystemsBiology/CDK_specific/resistance_v6/scenarios.csv /tmp/DuoKin-Portable-v1.0.0/
+          cp -r SystemsBiology/CDK_specific/final_v1.0.0 /tmp/DuoKin-Portable-v1.0.0/
+          cd /tmp
+          zip -qr DuoKin-Portable-v1.0.0.zip DuoKin-Portable-v1.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoKin-Portable-v1.0.0
+          path: /tmp/DuoKin-Portable-v1.0.0.zip
