@@ -1,4 +1,4 @@
-name: DuoKin PyPI release v1.0.1
+name: DuoKin PyPI release v1.0.2
 on:
   push:
     paths: ['.github/workflows/duokin-pypi.yml']
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
       - name: Prepare standalone package
         run: |
           unzip -q SystemsBiology/He2020_portable/he2020-portable-v0.1.0.zip -d /tmp/he2020
@@ -21,7 +21,14 @@ jobs:
           cp -r "$(dirname "$(find /tmp/he2020 -path '*/he2020/model.json' -print -quit)")" duokin/_he2020
           sed -i 's/from he2020 import/from ._he2020 import/' duokin/__init__.py
           printf '\n[tool.setuptools.package-data]\n"duokin._he2020" = ["model.json"]\nduokin = ["NOTICE.txt"]\n' >> pyproject.toml
-          sed -i 's/1.0.0/1.0.1/g' pyproject.toml duokin/__init__.py
+          sed -i 's/1.0.0/1.0.2/g' pyproject.toml duokin/__init__.py
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("duokin/__init__.py")
+          s=p.read_text()
+          s=s.replace("env.update(zip(d['states'],x))","env.update(zip(d['states'],map(float,x)))").replace("env=dict(zip(names,q))","env=dict(zip(names,map(float,q)))")
+          p.write_text(s)
+          PY
           cat > duokin/NOTICE.txt <<'EOF'
 
           Attribution: adapted from He et al. (2020), https://doi.org/10.1098/rsif.2020.0339.
@@ -31,7 +38,7 @@ jobs:
           Research use only; not clinically validated.
           EOF
           cat > README.md <<'EOF'
-          # DuoKin 1.0.1
+          # DuoKin 1.0.2
 
           Dual Kinase Inhibition Model for exploring CDK2/CDK4 inhibition with CDK6 sparing.
 
@@ -59,9 +66,9 @@ jobs:
       - name: Test installed wheel
         run: |
           python -m venv /tmp/duokin-test
-          /tmp/duokin-test/bin/pip install SystemsBiology/DuoKin/dist/*.whl
+          /tmp/duokin-test/bin/pip install numpy==2.2.6 scipy==1.16.1 SystemsBiology/DuoKin/dist/*.whl
           cd /tmp
-          /tmp/duokin-test/bin/python -c "import duokin; from pathlib import Path; assert duokin.__version__ == '1.0.1'; assert (Path(duokin.__file__).parent / 'NOTICE.txt').is_file()"
+          /tmp/duokin-test/bin/python -c "import duokin; from pathlib import Path; assert duokin.__version__ == '1.0.2'; assert (Path(duokin.__file__).parent / 'NOTICE.txt').is_file()"
           /tmp/duokin-test/bin/python - <<'PY'
           from duokin import load_model
           for method in ['BDF','Radau']:
