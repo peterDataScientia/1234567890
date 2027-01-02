@@ -1,0 +1,32 @@
+name: Archive approved DuoKin Figure 4
+on:
+  push:
+    paths:
+      - '.github/workflows/duokin-figure4-archive.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DuoKin-Figure-04
+          run-id: 53293988045
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: approved
+      - run: |
+          set -eu
+          dest=SystemsBiology/DuoKin/figures/final
+          for f in DuoKin_Figure_04.png DuoKin_Figure_04.svg DuoKin_Figure_04.pdf DuoKin_Sensitivity_day7.csv; do
+            test -s "approved/$f"
+            cp "approved/$f" "$dest/$f"
+            git add "$dest/$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive approved DuoKin Figure 4"
+          git push origin main
