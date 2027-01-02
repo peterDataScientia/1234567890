@@ -1,0 +1,20 @@
+name: Armand cohort v2.29
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/armand-cohort-v229.yml']
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy
+      - run: python SystemsBiology/CDK_specific/cohort_v2.29.0/cohort.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cohort-v229
+          path: report/
