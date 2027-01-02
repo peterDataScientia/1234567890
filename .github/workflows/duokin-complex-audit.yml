@@ -1,0 +1,48 @@
+name: DuoKin complex derivative audit
+on:
+  push:
+    paths: ['.github/workflows/duokin-complex-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install numpy==2.2.6 scipy==1.16.1 duokin==1.0.2
+      - shell: bash
+        run: |
+          python - <<'PY'
+          import duokin as d, numpy as np, warnings, json, builtins
+          original=d.solve_ivp
+          stats={}
+          def instrument(fun,*args,**kwargs):
+              def rhs(t,x):
+                  y=fun(t,x)
+                  if np.iscomplexobj(y):
+                      for i in np.flatnonzero(np.imag(y)!=0):
+                          k=str(i)
+                          s=stats.setdefault(k,dict(count=0,max_imag=0.,min_state=0.,expression=d.d['expressions'][i]))
+                          s['count']+=1
+                          s['max_imag']=max(s['max_imag'],float(abs(y[i].imag)))
+                          s['min_state']=min(s['min_state'],float(min(x)))
+                          if 'example' not in s:
+                              s['example']=dict(t=float(t),states=dict(zip(d.d['states'],map(float,x))),real=float(y[i].real),imag=float(y[i].imag))
+                  return y
+              return original(rhs,*args,**kwargs)
+          d.solve_ivp=instrument
+          for method in ['BDF','Radau']:
+              stats.clear()
+              with warnings.catch_warnings(record=True) as w:
+                  warnings.simplefilter('always')
+                  r=d.load_model().simulate(.9,.9,0,2,3,.84,method=method)
+              print(json.dumps(dict(method=method,result=r['reduction_percent'],warnings=sorted(set(str(v.message) for v in w)),complex_derivatives=stats),indent=2))
+          PY
