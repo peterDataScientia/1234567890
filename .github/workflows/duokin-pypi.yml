@@ -1,7 +1,5 @@
 name: DuoKin PyPI release v1.0.2
 on:
-  push:
-    paths: ['.github/workflows/duokin-pypi.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,9 +55,13 @@ jobs:
           print(results["reduction_percent"])
           ```
 
-          Supports configurable kinase inhibition fractions, resistance phenotype multipliers, and BDF or Radau numerical solvers. Inhibition fractions are not drug concentrations. Exploratory research software; not clinically validated.
+          ## Author
+
+          Anthony A. Peter — Mkwawa University College of Education, University of Dar es Salaam, Tanzania.
+
+          See the technical documentation for model assumptions and interpretation.
           EOF
-          sed -i '/^version=/a readme="README.md"\ndescription="Dual Kinase Inhibition Model"' pyproject.toml
+          sed -i '/^version=/a readme="README.md"' pyproject.toml
           python -m pip install build twine
           python -m build
           python -m twine check dist/*
@@ -81,6 +83,7 @@ jobs:
           name: duokin-pypi-dist
           path: SystemsBiology/DuoKin/dist/
       - name: Publish
+        if: ${{ false }}
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
