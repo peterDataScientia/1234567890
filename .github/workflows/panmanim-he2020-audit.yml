@@ -1,0 +1,26 @@
+name: Locate He2020 animation inputs
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/panmanim-he2020-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory model and simulation files
+        shell: bash
+        run: |
+          git ls-files | grep -Ei 'he.?2020|wee1|palbociclib|resistance|logistic|gompertz' | tee he2020-inventory.txt || true
+          git grep -il -E 'logistic_resistance|WEE1Cdk46|5090975|recalibrated_logistic' -- '*.py' '*.m' '*.md' '*.json' '*.csv' | tee -a he2020-inventory.txt || true
+          sort -u he2020-inventory.txt -o he2020-inventory.txt
+          cat he2020-inventory.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: he2020-input-inventory
+          path: he2020-inventory.txt
+          retention-days: 7
