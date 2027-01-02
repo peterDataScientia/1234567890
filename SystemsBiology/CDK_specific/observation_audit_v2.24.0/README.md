@@ -1,0 +1,3 @@
+# v2.24.0 uncertainty audit
+Source: Armand et al. DOI 10.7554/eLife.104545, original Figure 1B crop visually inspected and main article Growth curve measurement and Figure 1 caption checked directly. Mean +/- SD, n=3 biological replicates; 5000 cells/well, 24-well, manual hemocytometer, replated as needed. Exact replating schedule unresolved.
+15 provisional visual cap pairs, 48 unresolved. SD=(lower_y-upper_y)/2 * axis scale; 262 pixels per panel height. Nominal +/-3 pixel cap reading tolerance propagated to halfspan; illustrative, not statistical uncertainty. Overlapping caps may be misassigned; independent verification and center symmetry checks required. No SD imputation, no fit eligible rows, no refit. Earlier mean estimates not revised here.
