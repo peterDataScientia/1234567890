@@ -3,7 +3,7 @@ requires=["setuptools>=68"]
 build-backend="setuptools.build_meta"
 [project]
 name="duokin"
-version="1.0.0"
+version="1.0.3"
 description="Mechanistic simulation of selective cyclin-dependent kinase inhibition and cell proliferation dynamics."
 requires-python=">=3.10"
 dependencies=["numpy","scipy"]
