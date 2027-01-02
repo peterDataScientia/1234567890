@@ -8,28 +8,6 @@ permissions:
   contents: write
   actions: read
 jobs:
-  archive3:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: DuoKin-Figure-03
-          run-id: 53283550844
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: approved
-      - run: |
-          set -eu
-          dest=SystemsBiology/DuoKin/figures/final
-          for f in DuoKin_Figure_03.png DuoKin_Figure_03.svg DuoKin_Figure_03.pdf DuoKin_ppRb_day7.csv; do
-            test -s "approved/$f"
-            cp "approved/$f" "$dest/$f"
-            git add "$dest/$f"
-          done
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --cached --quiet || (git commit -m "Archive DuoKin Figure 3" && git push origin main)
   figure:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -69,7 +47,7 @@ jobs:
           ax.set_ylim(-4,104)
           ax.set_xticks(range(0,101,20))
           ax.set_yticks(range(0,101,20))
-          legend_bold(ax,loc="center left",bbox_to_anchor=(1.02,.5))
+          legend_bold(ax,loc="lower right")
           ax.get_legend().set_title("Inhibition fraction",prop=FontProperties(family="Liberation Serif",size=10,weight="bold"))
           for labels,size in [([ax.xaxis.label,ax.yaxis.label],12),(ax.get_xticklabels()+ax.get_yticklabels(),11),(ax.get_legend().get_texts(),10)]:
               for label in labels:
